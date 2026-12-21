@@ -7,6 +7,8 @@
 <link rel="icon" href="/symbol.jpg">
 <link rel="stylesheet" href="/ui.css">
 <script src="/ui.js" defer></script>
+<link rel="stylesheet" href="/library.css">
+<script src="/library.js" defer></script>
 </head>
 <body>
 <aside>
@@ -15,6 +17,7 @@
 <nav aria-label="Hauptnavigation">
 <a href="#dashboard"><i data-icon="grid"></i>Dashboard</a>
 <a href="#studio"><i data-icon="phones"></i>Live Studio</a>
+<a href="#library"><i data-icon="phones"></i>Musikbibliothek</a>
 <a href="#plan"><i data-icon="calendar"></i>Sendeplan</a>
 <a href="#stream"><i data-icon="radio"></i>Streaming</a>
 <a href="#system"><i data-icon="monitor"></i>Monitoring</a>
@@ -22,7 +25,30 @@
 <a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
 </aside>
 <main id="dashboard">
-<header><h1>Dashboard</h1><div class="badge">Lokaler Test</div><time id="clock"></time></header>
+<header><h1 id="heading">Dashboard</h1><div class="badge">Lokaler Test</div><time id="clock"></time></header>
+<div id="library" hidden>
+<section class="libtop">
+<div class="libline"><h2 id="totals">Lokaler Katalog</h2><button id="refresh">Neu laden</button></div>
+<div id="coverage" class="caption" role="status"></div>
+<div class="libfilters">
+<input id="search" type="search" aria-label="Musik durchsuchen" placeholder="Titel, Interpret, Album …">
+<select id="genre" aria-label="Genre"><option value="">Alle Genres</option></select>
+<select id="key" aria-label="Camelot"><option value="">Alle Tonarten</option></select>
+<input id="minbpm" type="number" min="0" max="999" placeholder="BPM ab" aria-label="BPM ab">
+<input id="maxbpm" type="number" min="0" max="999" placeholder="BPM bis" aria-label="BPM bis">
+<button id="clear">Zurücksetzen</button>
+</div>
+<div class="libline"><div id="results" aria-live="polite"></div>
+<select id="order" aria-label="Sortierung">
+<option value="artist">Interpret A–Z</option><option value="title">Titel A–Z</option><option value="bpm">BPM aufsteigend</option><option value="key">Camelot</option><option value="year">Jahr absteigend</option>
+</select></div>
+</section>
+<section class="collection">
+<div id="preview" hidden><div><b id="previewtitle"></b><div class="caption" id="previewstatus">Nur lokal · keine Ausstrahlung</div></div>
+<audio id="trackaudio" controls preload="none"></audio><button id="endpreview" aria-label="Vorhören beenden">Schliessen</button></div>
+<div id="songs"></div>
+<div class="libline pages"><button id="previous">‹ Zurück</button><div id="page"></div><button id="forward">Weiter ›</button></div>
+</section></div>
 <div class="studio" id="studio">
 <section class="player">
 <div class="line"><h2>Now Playing</h2><small id="air">Prüfe …</small></div>

@@ -1,5 +1,7 @@
 # Übergabe an einen neuen Chat – MusiCX Streaming
 
+**21.12.2026 · Bibliothek #12** – [Lokaler MP3-Import](MUSIKBIBLIOTHEK.md), Filter und unabhängiges Vorhören im Browser geprüft. Keine automatische Freigabe für die Ausspielung. Sendeplan und Ersatzrotation bleiben separate Aufgaben (#9, #10).
+
 **21.12.2026 · Dashboard #11** – Lokale Anzeige und Vorhören auf Port 18081 am laufenden Teststream geprüft. Start mit `python dashboard.py` gemäss [Anleitung](TESTSTREAM.md#lokales-dashboard). Die Anzeige ist lesend. Rollen und Sendersteuerung sind nicht Teil des Piloten.
 
 **21.12.2026 · Architekturentscheid** – Interner Teststream mit Docker Compose, Liquidsoap und Icecast (#7). Start und Abnahme siehe [Teststream](TESTSTREAM.md). Nächste Schritte sind die lokale Planprüfung (#9) und der Test der Ersatzrotation (#10).

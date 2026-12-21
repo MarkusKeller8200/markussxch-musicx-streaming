@@ -1,5 +1,7 @@
 """Read-only MusiCX monitor for the local Docker pilot."""
 import json
+import re
+import music_library as library
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -10,7 +12,9 @@ PORT = 18081
 ICECAST = "http://127.0.0.1:18000"
 MOUNT = "/musicx.mp3"
 ROOT = Path(__file__).resolve().parent
-FILES = {"/": ("dashboard/index.html", "text/html; charset=utf-8"),
+FILES = {"/library.js": ("dashboard/library.js", "text/javascript"),
+         "/library.css": ("dashboard/library.css", "text/css"),
+         "/": ("dashboard/index.html", "text/html; charset=utf-8"),
          "/ui.css": ("dashboard/ui.css", "text/css"),
          "/ui.js": ("dashboard/ui.js", "text/javascript"),
          "/symbol.jpg": ("site/symbol.jpg", "image/jpeg")}
@@ -47,11 +51,77 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(size))
         self.end_headers()
 
+    def serve_track(self, kind, uid):
+        try:
+            catalog = library.load()
+            track = next(t for t in catalog["tracks"] if t["id"] == uid)
+            path = Path(track["path"]).resolve(strict=True)
+            root = Path(catalog["root"]).resolve(strict=True)
+            if not path.is_relative_to(root) or path.suffix.lower() != ".mp3":
+                raise ValueError()
+            stat = path.stat()
+            if stat.st_size != track["size"] or stat.st_mtime_ns != track["stamp"]:
+                raise ValueError()
+            source = path.open("rb")
+        except (StopIteration, OSError, KeyError, ValueError):
+            self.send_error(404)
+            return
+        with source:
+            if kind == "cover":
+                if not track["picture"]:
+                    self.send_error(404)
+                    return
+                start, length, mime = track["picture"]
+                self.headers_for(mime, length)
+            else:
+                size = track["size"]
+                start, end = 0, size - 1
+                spec = self.headers.get("Range")
+                if spec:
+                    parts = re.fullmatch(r"bytes=(\d{0,18})-(\d{0,18})", spec)
+                    if parts and parts[1]:
+                        start = int(parts[1])
+                        if parts[2]:
+                            end = min(int(parts[2]), end)
+                    elif parts and parts[2]:
+                        start = max(0, size - int(parts[2]))
+                    else:
+                        start = size
+                    if start > end:
+                        self.send_response(416)
+                        self.send_header("Content-Range", f"bytes */{size}")
+                        self.end_headers()
+                        return
+                length = end - start + 1
+                self.send_response(206 if spec else 200)
+                self.send_header("Accept-Ranges", "bytes")
+                if spec:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(length))
+                self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+            try:
+                source.seek(start)
+                while length > 0:
+                    chunk = source.read(min(length, 65536))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    length -= len(chunk)
+            except OSError:
+                pass
+
     def do_GET(self):
         if self.headers.get("Host") != f"{HOST}:{self.server.server_port}" or self.headers.get("Sec-Fetch-Site") == "cross-site":
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
+        match = re.fullmatch(r"/api/(cover|audio)/([a-f0-9]{24})", path)
+        if match:
+            self.serve_track(*match.groups())
+            return
         if path == MOUNT:
             try:
                 stream = upstream(MOUNT)
@@ -66,7 +136,14 @@ class Monitor(BaseHTTPRequestHandler):
                 except OSError:
                     pass
             return
-        if path == "/api/status":
+        if path == "/api/library":
+            try:
+                body = json.dumps(library.public_catalog(library.load())).encode()
+                mime = "application/json"
+            except (ValueError, KeyError, OSError):
+                self.send_error(503)
+                return
+        elif path == "/api/status":
             try:
                 with upstream("/status-json.xsl") as response:
                     data = snapshot(json.loads(response.read(262144)))

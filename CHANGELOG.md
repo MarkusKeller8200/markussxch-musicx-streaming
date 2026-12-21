@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Lokale MP3-Bibliothek mit ID3-Import, Cover, Camelot-Normalisierung, Filtern und Audio-Vorschau (#12).
+
 - Lokales Dashboard mit Verbindungsstatus, MP3-Vorhören und Stereopegeln (#11).
 
 - Interner MP3-Teststream mit synthetischem Signal und automatischer Audioprüfung (#7).
