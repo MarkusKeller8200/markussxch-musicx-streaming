@@ -14,8 +14,10 @@ def fixture(folder):
             f.setparams((2, 2, 44100, 0, "NONE", "PCM"))
             second = b"".join(struct.pack("<h", int(4000 * math.sin(math.tau * tone * n / 44100))) * 2
                               for n in range(44100))
-            f.writeframes(second * 12)
-    pairs = {f"/music/{a}.wav":dict(next=f"/music/{b}.wav", start=1, end=11,
+            guard = b"".join(struct.pack("<h", int(6000 * math.sin(math.tau * 1100 * n / 44100))) * 2
+                             for n in range(44100))
+            f.writeframes((guard if tone==660 else second)*2 + second*12 + guard*4)
+    pairs = {f"/music/{a}.wav":dict(next=f"/music/{b}.wav", start=2, end=14,
                                   fade=6, startFade=6) for a,b in [(440,660),(660,440)]}
     (folder / "mix.json").write_text(json.dumps(pairs))
     (folder / "rotation.m3u").write_text("/music/440.wav\n/music/660.wav\n", encoding="utf8")
@@ -24,7 +26,7 @@ def fixture(folder):
 def overlap(pcm):
     # Correlate 100 ms blocks with both tones at 8 kHz.
     waves = [[(math.cos(math.tau*f*n/8000), math.sin(math.tau*f*n/8000))
-              for n in range(800)] for f in (440, 660)]
+              for n in range(800)] for f in (440, 660, 1100)]
     both = run = 0
     for pos in range(0, len(pcm)-799, 800):
         block = pcm[pos:pos+800]
@@ -32,6 +34,8 @@ def overlap(pcm):
             a = sum(x*y[0] for x, y in zip(block, waveform))
             b = sum(x*y[1] for x, y in zip(block, waveform))
             return math.hypot(a, b) / 400
-        run = run + 1 if min(map(amplitude, waves)) > 300 else 0
+        if amplitude(waves[2]) > 130:
+            raise RuntimeError("Cue boundaries ignored")
+        run = run + 1 if min(map(amplitude, waves[:2])) > 300 else 0
         both = max(both, run)
     return both / 10
