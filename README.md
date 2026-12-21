@@ -9,6 +9,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 ## Einstieg
 
+[Hörerseite und iFrame](docs/PLAYER.md) mit `python player.py` auf Port 18082 starten.
+
 Für das laufend ergänzte Programm zuerst den lokalen Musikkatalog erstellen, dann `python pilot.py radio` und `python dashboard.py` starten.
 
 [Auto-DJ mit lokaler Musik starten und stoppen](docs/AUTO-DJ.md)
