@@ -44,7 +44,7 @@ sprachen_auslieferung = []
 # wenn sie fehlt. Öffentlich Pflicht (Konformität, apply.py --sichtbarkeit bricht ohne ab), privat empfohlen.
 lizenz = "GPL-3.0-or-later"
 lizenz_inhaber = "Markus Keller"  # Name in der LICENSE (leer = projekt.name)
-nur_doku = true                   # reines Dokumentations-Repository: tests/test_dokumente.py (Links, Geheimnisse), nur Linux
+nur_doku = false                   # reines Dokumentations-Repository: tests/test_dokumente.py (Links, Geheimnisse), nur Linux
 verhaltenskodex = true            # CODE_OF_CONDUCT.md (Contributor Covenant 2.1, Deutsch); Pflicht in jedem Repository
 verhaltenskodex_kontakt = ""      # wohin Verstösse melden (E-Mail); leer = sicherheit_kontakt
 sicherheit_antwortzeit = "5 Arbeitstagen"
@@ -64,7 +64,7 @@ beschreibung = "Spielt das Radioprogramm von MusiCX mit lokalem 48-Stunden-Puffe
 # Website bei «About» (Pflicht): eigene Adresse, "auto" = GitHub-Pages- bzw. App-Adresse (Variable APP_URL der Umgebung
 # «produktion»), sonst die README-Seite; "docs" = Ordner docs/ im Repository
 webseite = "auto"
-themen = ["musicx", "webradio", "azuracast", "liquidsoap", "icecast"] # Topics (Pflicht, mindestens 3), z. B. ["schule", "laravel", "web-app"]
+themen = ["musicx", "webradio", "docker-compose", "liquidsoap", "icecast"] # Topics (Pflicht, mindestens 3), z. B. ["schule", "laravel", "web-app"]
 vorlage = false                   # als Template-Repository markieren
 issues = true
 projekte = true
@@ -206,7 +206,7 @@ timeout_minuten = 60
 # Workflow «pruefungen»: Prüfbefehl auf allen Zielsystemen, Fehler als Anmerkungen. Als Pflichtprüfung bzw. für
 # release_nach den Namen «pruefungen» verwenden.
 aktiv = true
-befehl = ""                       # leer = projekt.pruefbefehl
+befehl = "python -m unittest discover -s tests && python pilot.py test" # lokaler Audiotest auf Linux
 vorbereiten = ""                  # z. B. "npm ci", "composer install --no-interaction", "pip install -r requirements.txt"
 betriebssysteme = ["ubuntu-latest"] # auto: web → ubuntu; desktop → windows + macos; beides → alle drei
 betriebssysteme_beta = []         # bei Vorabversionen nur diese, z. B. ["windows-latest"]; leer = wie oben

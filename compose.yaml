@@ -1,0 +1,30 @@
+name: musicx-pilot
+services:
+  icecast:
+    build:
+      context: ./pilot
+      target: server
+    environment:
+      MUSICX_SOURCE: ${MUSICX_SOURCE:?Start via python pilot.py up}
+    ports:
+      - "127.0.0.1:${MUSICX_PORT:-18000}:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1',8000),2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  liquidsoap:
+    build:
+      context: ./pilot
+      target: source
+    environment:
+      MUSICX_SOURCE: ${MUSICX_SOURCE:?Start via python pilot.py up}
+    depends_on:
+      icecast:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; assert u.urlopen('http://icecast:8000/musicx.mp3',timeout=4).read(1024)"]
+      start_period: 12s
+      interval: 15s
+      timeout: 6s
+      retries: 5
