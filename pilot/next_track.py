@@ -26,7 +26,8 @@ def choose(playlist, cursor):
             outgoing = {}
         tags = {"liq_fade_in":incoming.get("startFade",4),
                 "liq_fade_out":outgoing.get("fade",4),
-                "liq_cross_duration":outgoing.get("fade",4)}
+                "liq_cross_start_duration":incoming.get("startFade",4),
+                "liq_cross_end_duration":outgoing.get("fade",4)}
         if incoming.get("start"):
             tags["liq_cue_in"] = incoming["start"]
         if outgoing.get("end"):

@@ -12,7 +12,7 @@ def transition(a, b)
   add(normalize=false, [incoming, outgoing])
 end
 
-mix = cross(duration=4., transition, tracks)
+mix = cross(assume_autocue=false, duration=4., transition, tracks)
 mix = normalize(target=-15., gain_max=3., gain_min=-10., mix)
 output.icecast(
   %mp3(bitrate=192, stereo=true, samplerate=44100),

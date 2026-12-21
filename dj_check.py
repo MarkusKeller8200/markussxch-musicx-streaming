@@ -18,7 +18,7 @@ def fixture(folder):
                              for n in range(44100))
             f.writeframes((guard if tone==660 else second)*2 + second*12 + guard*4)
     pairs = {f"/music/{a}.wav":dict(next=f"/music/{b}.wav", start=2, end=14,
-                                  fade=6, startFade=6) for a,b in [(440,660),(660,440)]}
+                                  fade=6 if a==440 else 2, startFade=6 if a==440 else 2) for a,b in [(440,660),(660,440)]}
     (folder / "mix.json").write_text(json.dumps(pairs))
     (folder / "rotation.m3u").write_text("/music/440.wav\n/music/660.wav\n", encoding="utf8")
 
