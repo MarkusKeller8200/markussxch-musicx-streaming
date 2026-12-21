@@ -1,7 +1,11 @@
 settings.log.file.set(false)
 settings.log.stdout.set(true)
 
-tracks = playlist(mode="normal", "/music/rotation.m3u")
+def following()
+  path = process.read("python3 /opt/musicx/next_track.py")
+  request.create(path)
+end
+tracks = request.dynamic(following)
 def transition(a, b)
   outgoing = fade.out(type="lin", duration=4., a.source)
   incoming = fade.in(type="lin", duration=4., b.source)
@@ -9,6 +13,7 @@ def transition(a, b)
 end
 
 mix = cross(duration=4., transition, tracks)
+mix = normalize(target=-15., gain_max=3., gain_min=-10., mix)
 output.icecast(
   %mp3(bitrate=192, stereo=true, samplerate=44100),
   host="icecast", port=8000, password=environment.get("MUSICX_SOURCE"),

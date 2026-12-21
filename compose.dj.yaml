@@ -9,4 +9,8 @@ services:
         source: ./pilot/dj.liq
         target: /opt/musicx/dj.liq
         read_only: true
+      - type: bind
+        source: ./pilot/next_track.py
+        target: /opt/musicx/next_track.py
+        read_only: true
     command: ["liquidsoap", "/opt/musicx/dj.liq"]
