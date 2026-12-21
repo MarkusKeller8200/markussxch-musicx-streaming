@@ -40,7 +40,7 @@ def frames(file):
         pos += 10
         if pos + length > size:
             raise ValueError("Short frame")
-        if not flags and (key.startswith("T") or key == "APIC"):
+        if not flags and (key.startswith("T") or key in ("APIC", "GEOB")):
             yield key, data[pos:pos+length], pos + 10
         pos += length
 
@@ -75,7 +75,7 @@ def read_track(path):
     picture = None
     with path.open("rb") as file:
         for key, raw, offset in frames(file):
-            if not raw:
+            if not raw or key == "GEOB":
                 continue
             if key == "APIC":
                 end = raw.find(b"\0", 1)

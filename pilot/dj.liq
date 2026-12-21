@@ -17,6 +17,6 @@ mix = normalize(target=-15., gain_max=3., gain_min=-10., mix)
 output.icecast(
   %mp3(bitrate=192, stereo=true, samplerate=44100),
   host="icecast", port=8000, password=environment.get("MUSICX_SOURCE"),
-  mount="/musicx.mp3", name="MusiCX Auto-DJ", public=false,
+  mount="/musicx.mp3", name=environment.get("MUSICX_STATION"), public=false,
   fallible=true, mix
 )

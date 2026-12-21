@@ -18,6 +18,7 @@
 <a href="#dashboard"><i data-icon="grid"></i>Dashboard</a>
 <a href="#studio"><i data-icon="phones"></i>Live Studio</a>
 <a href="#library"><i data-icon="phones"></i>Musikbibliothek</a>
+<a href="#autodj"><i data-icon="repeat"></i>Auto-DJ</a>
 <a href="#plan"><i data-icon="calendar"></i>Sendeplan</a>
 <a href="#stream"><i data-icon="radio"></i>Streaming</a>
 <a href="#system"><i data-icon="monitor"></i>Monitoring</a>
@@ -75,6 +76,17 @@
 <section id="plan"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
 <section id="system"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">—</output></div><div class="row">Audioquelle <output id="source">—</output></div><div class="row">Sendestart <output id="start">—</output></div></section>
 </div>
+<section id="autodj">
+<h2><i data-icon="repeat"></i>Auto-DJ</h2>
+<p id="djStatus" role="status">Verbindung wird geprüft …</p>
+<div class="profiles">
+<button data-mode="auto">Tagesverlauf</button><button data-mode="soft">Ruhig · 119</button>
+<button data-mode="day">Tag · 124</button><button data-mode="club">Club · 128</button>
+</div>
+<p class="caption">Tempoziele in BPM · Automatisch ab 02 Uhr ruhig, ab 09 Uhr Tag, ab 18 Uhr Club. Änderungen gelten nach den drei angekündigten Titeln.</p>
+<p id="markers"></p>
+<details><summary>Programmvorschau</summary><div id="timeline"></div></details>
+</section>
 <footer>Nur zum Vorhören · Die Wiedergabe im Browser verändert den Sendebetrieb nicht.</footer>
 </main>
 </body></html>

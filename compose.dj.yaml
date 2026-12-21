@@ -1,5 +1,7 @@
 services:
   liquidsoap:
+    environment:
+      MUSICX_STATION: ${MUSICX_STATION:-MusiCX Auto-DJ}
     volumes:
       - type: bind
         source: ${MUSICX_DJ_DIR:?Use python pilot.py dj}

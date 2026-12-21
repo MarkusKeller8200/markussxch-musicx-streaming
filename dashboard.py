@@ -1,5 +1,8 @@
 """Read-only MusiCX monitor for the local Docker pilot."""
 import json
+import threading
+import time
+import rolling
 import re
 import music_library as library
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,9 +35,10 @@ def snapshot(payload):
                 "listeners", "bitrate", "listener_peak", "channels", "samplerate",
                 "title", "artist", "server_name", "stream_start_iso8601", "server_type")})
             break
-    if info.get("server_name") == "MusiCX Auto-DJ":
+    radio = info.get("server_name") == "MusiCX Radio"
+    if radio or info.get("server_name") == "MusiCX Auto-DJ":
         try:
-            plan = json.loads(library.CACHE.with_name("rotation.json").read_text(encoding="utf8"))
+            plan = rolling.load() if radio else json.loads(library.CACHE.with_name("rotation.json").read_text(encoding="utf8"))
             tracks = plan["tracks"]
             info["rotation"] = {"count": len(tracks), "ms": sum(t["ms"]-4000 for t in tracks)}
             title = (info.get("title") or "").strip().casefold()
@@ -43,6 +47,10 @@ def snapshot(payload):
                 if title == name or title.endswith(" - " + name):
                     info["current"] = t
                     info["queue"] = [tracks[(i+j) % len(tracks)] for j in (1, 2, 3)]
+                    if radio:
+                        info["rotation"].update(ms=rolling.duration(tracks[i+1:]), count=len(tracks)-i-1)
+                        info["radio"] = dict(rolling.status, mode=plan["mode"], index=i,
+                                             preview=tracks[i:i+12])
                     break
         except (OSError, ValueError, TypeError, KeyError):
             pass
@@ -127,6 +135,26 @@ class Monitor(BaseHTTPRequestHandler):
             except OSError:
                 pass
 
+    def do_POST(self):
+        host = f"{HOST}:{self.server.server_port}"
+        if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host
+                or self.headers.get("X-MusiCX") != "profile"):
+            self.send_error(403)
+            return
+        match = re.fullmatch(r"/api/profile/(auto|day|soft|club)", self.path)
+        if not match:
+            self.send_error(404)
+            return
+        try:
+            info = live_info()
+            if "radio" not in info or not rolling.launch(info["current"]["id"], match[1]):
+                self.send_error(409)
+                return
+            self.headers_for("application/json", 2)
+            self.wfile.write(b"{}")
+        except (OSError, ValueError, KeyError):
+            self.send_error(503)
+
     def do_GET(self):
         if self.headers.get("Host") != f"{HOST}:{self.server.server_port}" or self.headers.get("Sec-Fetch-Site") == "cross-site":
             self.send_error(403)
@@ -174,8 +202,25 @@ class Monitor(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def live_info():
+    with upstream("/status-json.xsl") as response:
+        return snapshot(json.loads(response.read(262144)))
+
+
+def monitor():
+    while True:
+        try:
+            info = live_info()
+            if info.get("radio", {}).get("index"):
+                rolling.launch(info["current"]["id"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+        time.sleep(20)
+
+
 if __name__ == "__main__":
     with ThreadingHTTPServer((HOST, PORT), Monitor) as server:
+        threading.Thread(target=monitor, daemon=True).start()
         print(f"MusiCX: http://{HOST}:{PORT}/", flush=True)
         try:
             server.serve_forever()

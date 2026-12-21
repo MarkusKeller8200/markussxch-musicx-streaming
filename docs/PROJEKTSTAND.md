@@ -1,5 +1,7 @@
 # MusiCX Streaming – Projektstand
 
+**22.12.2026 · Auto-DJ 2** – [Radio](AUTO-DJ.md) mit laufender Ergänzung, Profilen, Pegelregelung und Anzeige vorhandener Cues (#14–18). Noch offen sind Langzeitbetrieb und ein Hörtest der Übergänge. Keine automatische Anpassung der Beatphase.
+
 **22.12.2026 · Auto-DJ #13** – [Lokale Rotation](AUTO-DJ.md) mit vier Stunden Programm, Überblendung und Vorschau im Pilotbetrieb geprüft. Der rollierende 48-Stunden-Plan bleibt offen.
 
 **21.12.2026 · Bibliothek #12** – [Lokaler MP3-Import](MUSIKBIBLIOTHEK.md), Filter und unabhängiges Vorhören im Browser geprüft. Keine automatische Freigabe für die Ausspielung. Sendeplan und Ersatzrotation bleiben separate Aufgaben (#9, #10).

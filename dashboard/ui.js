@@ -143,10 +143,11 @@ async function refresh(){
    set("title",song.title);set("artist",song.artist);
    set("mixinfo",song.bpm+" BPM · "+song.key);
  }
+ renderDJ(data);
  const rotation=data.rotation;
  const minutes=Math.floor((rotation?.ms||0)/60000);
  set("coverageTime",rotation?Math.floor(minutes/60)+" h "+minutes%60+" min":"—");
- set("coverageLabel",rotation?rotation.count+" Titel · lokale Rotation":"Noch kein Core-Plan · Ziel 48 h");
+ set("coverageLabel",rotation?rotation.count+(data.radio?" Titel · vorausgeplant":" Titel · lokale Rotation"):"Noch kein Core-Plan · Ziel 48 h");
  $("upcoming").replaceChildren();
  if(data.queue?.length){
    const [next,...rest]=data.queue;
@@ -160,5 +161,34 @@ async function refresh(){
    }
  }
  setTimeout(refresh,5000);
+}
+const modes=document.querySelectorAll("[data-mode]");
+let posting=false;
+for(const button of modes) button.onclick=async()=>{
+ if(posting)return;
+ posting=true;
+ try{
+  const res=await fetch("/api/profile/"+button.dataset.mode,{method:"POST",headers:{"X-MusiCX":"profile"}});
+  if(!res.ok)throw Error();
+  set("djStatus","Neuer Plan wird vorbereitet …");
+ }catch{set("djStatus","Profilwechsel fehlgeschlagen. Senderstatus prüfen.")}
+ finally{posting=false}
+};
+function renderDJ(data){
+ const r=data.radio,t=data.current;
+ for(const b of modes){
+  b.disabled=!r||r.busy||posting;
+  b.setAttribute("aria-pressed",String(r?.mode===b.dataset.mode));
+ }
+ set("djStatus",r?(r.message||"Automatische Ergänzung aktiv · Ziel 48 Stunden"):
+  data.rotation?"Vier-Stunden-Rotation · Für Tagesprofile MusiCX Radio starten.":"Kein aktives Radioprogramm");
+ const stamp=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
+ set("markers",r?[(t.grid?t.grid.source+" · erster Beat "+t.grid.first+" s":"Kein Beatgrid"),
+   t.cues.length?"Cues bei "+t.cues.map(stamp).join(" · "):"Keine Cues"].join("   /   "):"");
+ $("timeline").replaceChildren(...(r?.preview||data.queue||[]).map((x,i)=>{
+  const line=document.createElement("div");
+  line.textContent=(r&&!i?"Jetzt":String(r?i:i+1))+" · "+x.artist+" – "+x.title+" · "+x.bpm+" BPM · "+x.key;
+  return line;
+ }));
 }
 refresh();

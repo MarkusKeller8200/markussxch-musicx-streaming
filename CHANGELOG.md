@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Radio mit laufend ergänztem 48-Stunden-Puffer, Tagesprofilen, Pegelregelung, Beatgrid- und Cue-Anzeige sowie Profilwahl im Dashboard (#14–18).
+
 - Auto-DJ mit harmonischer Vier-Stunden-Rotation, vier Sekunden Überblendung und drei Folgetiteln im Dashboard (#13).
 
 - Lokale MP3-Bibliothek mit ID3-Import, Cover, Camelot-Normalisierung, Filtern und Audio-Vorschau (#12).

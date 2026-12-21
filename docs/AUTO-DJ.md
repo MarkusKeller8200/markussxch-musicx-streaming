@@ -1,5 +1,17 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Radio mit laufender Ergänzung
+
+Bei vorhandenem Katalog und laufendem Docker Desktop `python pilot.py radio` ausführen, danach `python dashboard.py` starten und geöffnet lassen. Das [Dashboard](http://127.0.0.1:18081/#autodj) zeigt den aktuellen Titel und die Vorschau. Die Auswahl berücksichtigt das lokale Datum und die Uhrzeit des Rechners. Ab 02 Uhr liegt das Tempoziel bei 119 BPM, ab 09 Uhr bei 124 und ab 18 Uhr bei 128. Abweichungen sind zugunsten kompatibler Übergänge möglich. Ein manueller Profilwechsel behält den aktuellen und die nächsten drei Titel bei.
+
+Der Plan umfasst rechnerisch 49 Stunden inklusive Reserve. Das Dashboard prüft alle 20 Sekunden den Titel und ergänzt nach Titelwechseln den Plan. Ohne Dashboard oder bei nicht erkannter Titelmeldung wiederholt Liquidsoap die letzte lokale Liste. Am Ende dieser Ersatzschleife ist ein harmonischer Anschluss nicht garantiert. Die Pegelregelung von Liquidsoap zielt auf −15 dB mit maximal 3 dB Anhebung und 10 dB Absenkung. Das ist keine LUFS-Messung.
+
+Der Import liest TAGSTUDIO_BEATGRID und unterstützte Serato BeatGrid- und Markers2-Daten. Das Raster verfeinert die Tempoauswahl. Cues dienen der Anzeige. Die vier Sekunden Überblendung bleiben zeitgesteuert.
+
+Pro Radiostart entsteht ein neuer Ordner `radio-*` im MusiCX-Cache, der durch Nachladen bis zur Grösse der Bibliothek anwachsen kann. Vor jedem Kopiervorgang werden zwei GiB Reserve eingeplant. Alte Ordner bleiben erhalten. Erst nach dem Stoppen entfernen. Bei Änderungen an den MP3s den Katalog und den Radiopuffer neu erstellen. Die Dateien `timings.json` und `rolling.json` bleiben lokal.
+
+## Vier-Stunden-Pilot
+
 Docker Desktop starten. Bei noch fehlendem Katalog einmal `python music_library.py "D:\Musik"` mit dem eigenen Musikordner ausführen. Nach Änderungen an der Sammlung neu einlesen.
 
 1. Optional mit `python autodj.py` einen Beispielplan berechnen.

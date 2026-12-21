@@ -88,7 +88,7 @@ def checked(t, root):
     return path
 
 
-def plan_rotation(seed=None):
+def measure_library(details=False):
     data = library.load()
     if not data["tracks"]:
         raise ValueError("Zuerst Musikbibliothek einlesen")
@@ -96,12 +96,21 @@ def plan_rotation(seed=None):
     def measure(track):
         try:
             ms, method = length_ms(checked(track, root))
-            return dict(track, key=library.camelot(track["key"]), ms=ms, timing=method)
+            extra = {}
+            if details:
+                import dj_tags
+                extra = dj_tags.read(checked(track, root), ms)
+            return dict(track, key=library.camelot(track["key"]), ms=ms, timing=method, **extra)
         except (OSError, ValueError):
             return None
     with ThreadPoolExecutor(4) as pool:
         tracks = [t for t in pool.map(measure, data["tracks"]) if t]
     print(f"{len(tracks)} von {len(data['tracks'])} Dateien mit MPEG-Laufzeit", flush=True)
+    return tracks, root
+
+
+def plan_rotation(seed=None):
+    tracks, root = measure_library()
     return rotate(tracks, seed=seed), root
 
 

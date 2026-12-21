@@ -9,6 +9,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 ## Einstieg
 
+Für das laufend ergänzte Programm zuerst den lokalen Musikkatalog erstellen, dann `python pilot.py radio` und `python dashboard.py` starten.
+
 [Auto-DJ mit lokaler Musik starten und stoppen](docs/AUTO-DJ.md)
 
 [Lokale Musikbibliothek](docs/MUSIKBIBLIOTHEK.md) mit MP3-Import, Filtern und Vorhören. Der Katalog bleibt ausserhalb des Repositorys.
