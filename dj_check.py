@@ -1,5 +1,6 @@
 """Exercise the DJ override using synthetic tracks only."""
 import math
+import json
 from pathlib import Path
 import struct
 import wave
@@ -14,6 +15,9 @@ def fixture(folder):
             second = b"".join(struct.pack("<h", int(4000 * math.sin(math.tau * tone * n / 44100))) * 2
                               for n in range(44100))
             f.writeframes(second * 12)
+    pairs = {f"/music/{a}.wav":dict(next=f"/music/{b}.wav", start=1, end=11,
+                                  fade=6, startFade=6) for a,b in [(440,660),(660,440)]}
+    (folder / "mix.json").write_text(json.dumps(pairs))
     (folder / "rotation.m3u").write_text("/music/440.wav\n/music/660.wav\n", encoding="utf8")
 
 

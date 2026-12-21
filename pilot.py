@@ -69,6 +69,7 @@ def main():
         import dj_check
         with tempfile.TemporaryDirectory() as tmp:
             dj_check.fixture(tmp)
+            env["MUSICX_STATION"] = "MusiCX Check"
             files.extend(["-f", "compose.dj.yaml"])
             env["MUSICX_DJ_DIR"] = tmp
             run_check(compose, port, url, True)
@@ -98,7 +99,7 @@ def run_check(compose, port, url, dj):
             from dj_check import overlap
             seconds = overlap(pcm)
             print(f"Auto-DJ overlap: {seconds:.1f} s")
-            if seconds < 2:
+            if seconds < 4.3:
                 raise RuntimeError("Crossfade not detected")
         print(f"OK: {len(pcm)/8000:.2f} s MP3, 440 + 660 Hz, loopback only")
     except Exception:
