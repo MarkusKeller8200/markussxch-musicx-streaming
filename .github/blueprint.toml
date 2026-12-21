@@ -63,7 +63,7 @@ standard_branch = "main"          # Workflows des Blueprints erwarten «main»
 beschreibung = "Spielt das Radioprogramm von MusiCX mit lokalem 48-Stunden-Puffer und autonomer Ersatzrotation für Hörerinnen und Hörer aus." # Text bei «About» (Pflicht; Start-Checkliste: Zweck)
 # Website bei «About» (Pflicht): eigene Adresse, "auto" = GitHub-Pages- bzw. App-Adresse (Variable APP_URL der Umgebung
 # «produktion»), sonst die README-Seite; "docs" = Ordner docs/ im Repository
-webseite = "docs"
+webseite = "auto"
 themen = ["musicx", "webradio", "azuracast", "liquidsoap", "icecast"] # Topics (Pflicht, mindestens 3), z. B. ["schule", "laravel", "web-app"]
 vorlage = false                   # als Template-Repository markieren
 issues = true
@@ -406,7 +406,7 @@ oidc_claims = []                  # leer = Standard-Subject; z. B. ["repo", "con
 # Pflicht in jedem Repository, auch privat (#57); ab Schutzbedarf vertraulich/geheim freiwillig (#94), weil die Seite
 # öffentlich ist. Workflow pages.yml veröffentlicht den Ordner; fehlt dort index.html, legt apply.py eine einfache
 # Projektseite an. Achtung: auch die Seite eines privaten Repositorys ist öffentlich.
-aktiv = false                      # GitHub Pages über Workflow pages.yml
+aktiv = true                      # GitHub Pages über Workflow pages.yml
 ordner = "site"                   # nicht «docs»: dort liegen Übergabe, Projektstand und Datenschutz (würden öffentlich)
 # Unterseite «Repository-Einstellungen» (einstellungen.html, #169): Einstellungen nach den Blueprint-Vorgaben, bewusste
 # Ausnahmen und offene Abweichungen; pages.yml erzeugt sie bei jedem Deploy, nach Änderungen an dieser Datei bzw. einem

@@ -1,5 +1,7 @@
 # Übergabe an einen neuen Chat – MusiCX Streaming
 
+**21.12.2026 · GitHub Pages** – MusiCX Streaming erhält eine [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) mit Konzept, Beispielplan und Verweis auf MusiCX Core. Nur `site/` wird veröffentlicht. Der Workflow `pages` erzeugt zusätzlich `einstellungen.html`. Abnahme über Live-Seite und Konformitätsbericht #1.
+
 Stand: **JJJJ-MM-TT (hh:mm)** – ein Satz zum Stand (letztes Release, laufender Meilenstein, was im Beta-Test ist).
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen, spätestens wenn in einem Chat oder Thread alles erledigt ist –

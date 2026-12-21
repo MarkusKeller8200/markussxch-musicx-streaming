@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MusiCX Streaming · MarKusSX</title>
+<meta name="description" content="Lokale Ausspielung und Notbetrieb für das MusiCX-Radioprogramm.">
+<meta property="og:image" content="https://markuskeller8200.github.io/markussxch-musicx-streaming/symbol.jpg">
+<style>
+*{box-sizing:border-box}
+body{--v:#b59aff;--o:#ff8a00;--b:#32b8f2;--a:var(--b);color:#f2f5f8;background:#151b24;margin:auto;width:min(1120px,90%);font:1rem/1.6 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.28em}a:hover{color:var(--b)}a:focus-visible{outline:3px solid var(--o);outline-offset:5px}
+nav,footer,.links{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+nav,footer{padding:1.4rem 0;font-size:.94rem}
+nav{border-bottom:1px solid #354052}
+.brand{font-size:1.45rem;letter-spacing:-.045em;font-weight:800;margin-right:auto;text-decoration:none}
+b{color:var(--v)}strong{color:var(--o)}span{color:var(--b)}
+header{display:grid;grid-template-columns:55% 45%;align-items:center;padding:2rem 0;position:relative}
+header img{width:100%;height:auto;mask-image:radial-gradient(ellipse,#000 64%,transparent 72%)}
+h1{font-size:clamp(3.1rem,7.4vw,6.8rem);line-height:1;letter-spacing:-.06em;margin:1.3rem 0}
+em{font-style:normal;color:var(--a);display:block;font-size:.78em}
+small{color:var(--a);letter-spacing:.12em;font-weight:700;text-transform:uppercase}
+p{color:#c0ccdb;margin:.6rem 0 1.6rem;max-width:48ch}
+header p{font-size:1.18rem}
+.action{background:var(--a);color:#10141c;font-weight:700;border-radius:9px;padding:.7rem 1.1rem;text-decoration:none}.action:hover{background:#fff;color:#151b24}
+svg{width:100%;height:64px;display:block}
+section{padding:2rem 0 2.6rem}
+h2{font-size:clamp(1.65rem,3.3vw,2.45rem);letter-spacing:-.04em;margin:0 0 1.4rem}
+ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem}
+li{border-top:2px solid var(--v);padding-top:1rem}li:nth-child(2){border-color:var(--o)}li:last-child{border-color:var(--b)}
+h3{margin:0;font-size:1.18rem}
+footer{border-top:1px solid #354052;color:#c0ccdb}footer img{display:block}footer a:first-child{margin-right:auto}
+@media(max-width:740px){header,ol{grid-template-columns:1fr}header img{width:70%;justify-self:center;margin-top:1em}header{padding-bottom:0}nav{gap:.8rem;font-size:.86rem}li p{margin-bottom:0}.links{gap:1rem}h1{font-size:clamp(3rem,13vw,5.5rem)}}
+</style>
+</head>
+<body>
+<nav aria-label="Projekt"><a class="brand" href="https://markussx.ch/ai-music"><b>M</b>ar<strong>K</strong>us<span>SX</span></a><a href="https://markuskeller8200.github.io/markussxch-musicx/">MusiCX Core</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming">GitHub ↗</a></nav>
+<main>
+<header>
+<div>
+<small>Konzept · v0.1</small>
+<h1>Musi<span>CX</span> <em>Streaming</em></h1>
+<p>Das Radio soll auch dann weitersenden, wenn die Verbindung zur Programmplanung ausfällt. Dafür hält der Streamingserver den Sendeplan und die Musik lokal bereit.</p>
+<div class="links"><a class="action" href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/KONZEPT.md">Konzept lesen ↗</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx/blob/main/examples/sendeplan.json">Beispielplan ansehen</a></div>
+</div>
+<img src="symbol.jpg" width="960" height="960" alt="">
+</header>
+<svg viewBox="0 0 1100 80" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="wave"><stop stop-color="#b59aff"/><stop offset=".48" stop-color="#32b8f2"/><stop offset="1" stop-color="#b59aff"/></linearGradient></defs>
+<g stroke="url(#wave)" fill="none">
+<path opacity="0.28" d="M0 40 Q140 10 280 40 T550 40 C710 -35 730 115 890 40 S1040 12 1100 40"/>
+<path opacity="0.35000000000000003" d="M0 40 Q140 16 280 40 T550 40 C710 -22 730 102 890 40 S1040 18 1100 40"/>
+<path opacity="0.42000000000000004" d="M0 40 Q140 22 280 40 T550 40 C710 -9 730 89 890 40 S1040 24 1100 40"/>
+<path opacity="0.49000000000000005" d="M0 40 Q140 28 280 40 T550 40 C710 4 730 76 890 40 S1040 30 1100 40"/>
+<path opacity="0.56" d="M0 40 Q140 34 280 40 T550 40 C710 17 730 63 890 40 S1040 36 1100 40"/>
+<path opacity="0.6300000000000001" d="M0 40 Q140 40 280 40 T550 40 C710 30 730 50 890 40 S1040 42 1100 40"/>
+<path opacity="0.7000000000000001" d="M0 40 Q140 46 280 40 T550 40 C710 43 730 37 890 40 S1040 48 1100 40"/>
+<path opacity="0.77" d="M0 40 Q140 52 280 40 T550 40 C710 56 730 24 890 40 S1040 54 1100 40"/>
+<path opacity="0.8400000000000001" d="M0 40 Q140 58 280 40 T550 40 C710 69 730 11 890 40 S1040 60 1100 40"/>
+<path opacity="0.9100000000000001" d="M0 40 Q140 64 280 40 T550 40 C710 82 730 -2 890 40 S1040 66 1100 40"/>
+</g></svg>
+<section>
+<h2>So bleibt das Programm auf Sendung</h2>
+<ol><li><h3>Sendeplan prüfen</h3><p>Der Server prüft, ob alle geplanten Beiträge vollständig vorliegen.</p></li>
+<li><h3>Medien puffern</h3><p>Ein lokaler Vorrat für 48 Stunden überbrückt Unterbrüche der Verbindung zur Redaktion.</p></li>
+<li><h3>Ersatzprogramm starten</h3><p>Fehlt der nächste Sendeplan, übernimmt die lokale Musikrotation.</p></li></ol>
+<div class="links"><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming#readme">Dokumentation</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/BETRIEB.md">Betrieb und Tests</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/new/choose">Idee oder Fehler melden</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/CHANGELOG.md">Änderungen</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases">Releases</a></div>
+</section>
+</main>
+<footer><a href="einstellungen.html">Repository-Einstellungen</a><a href="https://github.com/sponsors/MarkusKeller8200"><img src="unterstuetzen-github-sponsors.svg" alt="GitHub Sponsors" height="38"></a><a href="https://ko-fi.com/markussxch"><img src="unterstuetzen-ko-fi.svg" alt="Unterstützen auf Ko-fi" height="38"></a></footer>
+</body>
+</html>
