@@ -31,3 +31,11 @@ Die Dienste laufen als getrennte Prozesse mit unprivilegierter UID. Debian Trixi
 ## Erster Nachweis
 
 Am 21.12.2026 hat der [Ubuntu-Runner](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/50915698995/job/157171574219) fünf Tests bestanden und 7,99 Sekunden MP3 mit 440 und 660 Hz über die lokale Bindung dekodiert. Die Testcontainer wurden danach entfernt. Ein lokaler Windows-Hörtest und der Langzeittest sind offen.
+
+## Lokales Dashboard
+
+Im zweiten Terminal im Projektordner `python dashboard.py` ausführen. [Dashboard öffnen](http://127.0.0.1:18081/). Zum Beenden im Terminal Strg+C drücken. Das beendet nur das Dashboard. Die Quelle läuft eigenständig weiter.
+
+Das Dashboard benötigt keine Icecast-Adminrechte. Es bindet ausschliesslich an 127.0.0.1, fragt alle fünf Sekunden den öffentlichen Status auf Port 18000 ab und reicht nur den Mount `/musicx.mp3` zum Vorhören durch. Der Link «Icecast Admin» führt separat zur geschützten Icecast-Seite. Kein Zugriff über das LAN und keine eigene Benutzerverwaltung. Keinen öffentlichen Proxy vorschalten.
+
+«Verbindungen» schliesst das Vorhören und gegebenenfalls Prüfverbindungen ein. Bei «Vorhören» einige Sekunden auf den Browserpuffer warten. Pegel und Verlauf zeigen das lokale Vorhörsignal nach der Lautstärkeeinstellung. «Stoppen» trennt nur diesen Player. Bei fehlendem Plan bleibt die Pufferanzeige leer. Die Angabe zur Testschleife stammt aus der Konfiguration des Piloten.

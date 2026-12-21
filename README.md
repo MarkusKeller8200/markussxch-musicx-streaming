@@ -9,6 +9,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 ## Einstieg
 
+Für das [MusiCX-Dashboard](http://127.0.0.1:18081/) nach dem Start des Streams in einem zweiten Terminal `python dashboard.py` ausführen. [Anleitung](docs/TESTSTREAM.md#lokales-dashboard).
+
 Mit Docker Compose und Python 3 startet `python pilot.py up` den [lokalen Teststream](http://127.0.0.1:18000/musicx.mp3). Vor dem Abhören die Lautstärke reduzieren. `python pilot.py down` beendet ihn.
 
 - [Streamingkonzept und Speicherbudget](docs/KONZEPT.md)

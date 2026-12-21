@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MusiCX · Dashboard</title>
+<link rel="icon" href="/symbol.jpg">
+<link rel="stylesheet" href="/ui.css">
+<script src="/ui.js" defer></script>
+</head>
+<body>
+<aside>
+<a class="brand" href="#dashboard"><b>M</b>ar<strong>K</strong>us<span>SX</span></a>
+<div class="product">MusiCX</div>
+<nav aria-label="Hauptnavigation">
+<a href="#dashboard"><i data-icon="grid"></i>Dashboard</a>
+<a href="#studio"><i data-icon="phones"></i>Live Studio</a>
+<a href="#plan"><i data-icon="calendar"></i>Sendeplan</a>
+<a href="#stream"><i data-icon="radio"></i>Streaming</a>
+<a href="#system"><i data-icon="monitor"></i>Monitoring</a>
+</nav>
+<a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
+</aside>
+<main id="dashboard">
+<header><h1>Dashboard</h1><div class="badge">Lokaler Test</div><time id="clock"></time></header>
+<div class="studio" id="studio">
+<section class="player">
+<div class="line"><h2>Now Playing</h2><small id="air">Prüfe …</small></div>
+<div class="track">
+<img src="/symbol.jpg" alt="" width="320" height="320">
+<div class="details">
+<h3 id="title">MusiCX</h3><div id="artist">Quelle wird geprüft</div>
+<div class="tags"><span id="format">MP3</span><span id="rate">—</span></div>
+<canvas id="wave" aria-label="Pegelverlauf beim Vorhören"></canvas>
+<div class="line caption"><div id="hint" role="status">Vorhören starten für Live-Pegel</div><time id="elapsed">00:00</time></div>
+<div class="line controls">
+<button id="play" disabled><i data-icon="play"></i>Vorhören</button>
+<button id="mute" aria-label="Stummschalten"><i data-icon="volume"></i></button>
+<input type="range" min="0" max="100" value="12" aria-label="Lautstärke" id="volume">
+</div></div></div></section>
+<section class="meters"><h2>Ausgang</h2><div class="vu"><div><label>L</label><div class="bar" id="left"></div></div><div class="scale"><label>dBFS</label><div id="db"></div></div><div><label>R</label><div class="bar" id="right"></div></div></div><div class="caption">Vorhörsignal</div></section>
+</div>
+<div class="stats" id="stream">
+<section><h2><i data-icon="users"></i>Verbindungen</h2><div class="value" id="listeners">—</div><div class="caption" id="peak">Verbindungen laut Icecast</div></section>
+<section><h2><i data-icon="server"></i>Programmpuffer</h2><div class="value muted">—</div><div class="caption">Noch kein Core-Plan · Ziel 48 h</div></section>
+<section><h2><i data-icon="radio"></i>Stream</h2><div class="value" id="bitrate">—</div><a href="http://127.0.0.1:18000/musicx.mp3" target="_blank" rel="noopener noreferrer">/musicx.mp3 ↗</a></section>
+</div>
+<div class="bottom">
+<section id="plan"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div></section>
+<section id="system"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">—</output></div><div class="row">Audioquelle <output id="source">—</output></div><div class="row">Sendestart <output id="start">—</output></div></section>
+</div>
+<footer>Nur zum Vorhören · Die Wiedergabe im Browser verändert den Sendebetrieb nicht.</footer>
+</main>
+</body></html>
