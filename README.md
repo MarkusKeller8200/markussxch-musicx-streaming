@@ -5,6 +5,8 @@ Dieser Teil von MusiCX soll auch dann Radio ausstrahlen, wenn die Programmplanun
 **Konzeptstand v0.1 · 21.12.2026**  
 Die Dokumente beschreiben den geplanten Betrieb. Deployment und Ausspielung sind noch nicht implementiert.
 
+[Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) · [Repository-Einstellungen](https://markuskeller8200.github.io/markussxch-musicx-streaming/einstellungen.html)
+
 ## Einstieg
 
 - [Streamingkonzept und Speicherbudget](docs/KONZEPT.md)

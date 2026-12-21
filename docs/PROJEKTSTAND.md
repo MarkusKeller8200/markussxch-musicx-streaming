@@ -1,5 +1,7 @@
 # MusiCX Streaming – Projektstand
 
+**21.12.2026 · GitHub Pages** – MusiCX Streaming erhält eine [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) mit Konzept, Beispielplan und Verweis auf MusiCX Core. Nur `site/` wird veröffentlicht. Der Workflow `pages` erzeugt zusätzlich `einstellungen.html`. Abnahme über Live-Seite und Konformitätsbericht #1.
+
 > Stand JJJJ-MM-TT (hh:mm): ein bis drei Sätze – was umgesetzt ist, was im Beta-Test ist, was als Nächstes kommt.
 >
 > Davor JJJJ-MM-TT: … (neueste Einträge oben; ältere gelegentlich nach PROJEKTSTAND-ARCHIV.md verschieben)

@@ -5,3 +5,5 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 **Unveröffentlicht**; `python3 .github/blueprint/release.py set X.Y.Z --commit` macht daraus eine Version.
 
 ## [Unveröffentlicht]
+
+- Projektseite für MusiCX Streaming mit GitHub Pages und automatischem Einstellungsbericht (#1).
