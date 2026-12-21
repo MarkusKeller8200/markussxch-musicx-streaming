@@ -50,7 +50,15 @@ def main():
     elif args.action == "down":
         compose("down")
     elif not test:
-        compose("up", "--build", "-d", "--wait", "--wait-timeout", "120")
+        try:
+            compose("up", "--build", "-d", "--wait", "--wait-timeout", "120")
+        except subprocess.CalledProcessError:
+            if args.action == "dj":
+                print("Auto-DJ nicht bereit. Testsignal wiederherstellen.")
+                compose("logs", "--tail", "20", "liquidsoap")
+                del files[2:]
+                compose("up", "-d", "--wait", "--wait-timeout", "120")
+            raise
         print(url)
     else:
         run_check(compose, port, url, False)

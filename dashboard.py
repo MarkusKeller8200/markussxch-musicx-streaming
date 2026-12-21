@@ -32,6 +32,20 @@ def snapshot(payload):
                 "listeners", "bitrate", "listener_peak", "channels", "samplerate",
                 "title", "artist", "server_name", "stream_start_iso8601", "server_type")})
             break
+    if info.get("server_name") == "MusiCX Auto-DJ":
+        try:
+            plan = json.loads(library.CACHE.with_name("rotation.json").read_text(encoding="utf8"))
+            tracks = plan["tracks"]
+            info["rotation"] = {"count": len(tracks), "ms": sum(t["ms"]-4000 for t in tracks)}
+            title = (info.get("title") or "").strip().casefold()
+            for i, t in enumerate(tracks):
+                name = t["title"].casefold()
+                if title == name or title.endswith(" - " + name):
+                    info["current"] = t
+                    info["queue"] = [tracks[(i+j) % len(tracks)] for j in (1, 2, 3)]
+                    break
+        except (OSError, ValueError, TypeError, KeyError):
+            pass
     return info
 
 

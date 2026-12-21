@@ -9,6 +9,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 ## Einstieg
 
+[Auto-DJ mit lokaler Musik starten und stoppen](docs/AUTO-DJ.md)
+
 [Lokale Musikbibliothek](docs/MUSIKBIBLIOTHEK.md) mit MP3-Import, Filtern und Vorhören. Der Katalog bleibt ausserhalb des Repositorys.
 
 Für das [MusiCX-Dashboard](http://127.0.0.1:18081/) nach dem Start des Streams in einem zweiten Terminal `python dashboard.py` ausführen. [Anleitung](docs/TESTSTREAM.md#lokales-dashboard).

@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Auto-DJ mit harmonischer Vier-Stunden-Rotation, vier Sekunden Überblendung und drei Folgetiteln im Dashboard (#13).
+
 - Lokale MP3-Bibliothek mit ID3-Import, Cover, Camelot-Normalisierung, Filtern und Audio-Vorschau (#12).
 
 - Lokales Dashboard mit Verbindungsstatus, MP3-Vorhören und Stereopegeln (#11).

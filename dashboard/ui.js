@@ -132,6 +132,33 @@ async function refresh(){
  const pilot=live&&data.server_name==="MusiCX Test"&&!data.title;
  set("next",pilot?"Testschleife":"Kein Sendeplan");
  set("description",pilot?"440 Hz und 660 Hz im Wechsel · je 2 Sekunden":"Noch keine Titel von MusiCX Core empfangen.");
+ const song=data.current;
+ const image=song?.cover?"/api/cover/"+song.id:"/symbol.jpg";
+ if($("artwork").getAttribute("src")!==image){
+   $("artwork").onerror=()=>{$("artwork").onerror=null;$("artwork").src="/symbol.jpg"};
+   $("artwork").src=image;
+ }
+ $("mixinfo").hidden=!song;
+ if(song){
+   set("title",song.title);set("artist",song.artist);
+   set("mixinfo",song.bpm+" BPM · "+song.key);
+ }
+ const rotation=data.rotation;
+ const minutes=Math.floor((rotation?.ms||0)/60000);
+ set("coverageTime",rotation?Math.floor(minutes/60)+" h "+minutes%60+" min":"—");
+ set("coverageLabel",rotation?rotation.count+" Titel · lokale Rotation":"Noch kein Core-Plan · Ziel 48 h");
+ $("upcoming").replaceChildren();
+ if(data.queue?.length){
+   const [next,...rest]=data.queue;
+   set("next",next.title);
+   set("description",next.artist+" · "+next.bpm+" BPM · "+next.key);
+   for(const t of rest){
+     const row=document.createElement("div");
+     row.className="row caption";
+     row.textContent=t.artist+" – "+t.title+" · "+t.bpm+" BPM · "+t.key;
+     $("upcoming").append(row);
+   }
+ }
  setTimeout(refresh,5000);
 }
 refresh();

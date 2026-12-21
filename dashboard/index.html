@@ -53,10 +53,10 @@
 <section class="player">
 <div class="line"><h2>Now Playing</h2><small id="air">Prüfe …</small></div>
 <div class="track">
-<img src="/symbol.jpg" alt="" width="320" height="320">
+<img id="artwork" src="/symbol.jpg" alt="" width="320" height="320">
 <div class="details">
 <h3 id="title">MusiCX</h3><div id="artist">Quelle wird geprüft</div>
-<div class="tags"><span id="format">MP3</span><span id="rate">—</span></div>
+<div class="tags"><span id="format">MP3</span><span id="rate">—</span><span hidden id="mixinfo"></span></div>
 <canvas id="wave" aria-label="Pegelverlauf beim Vorhören"></canvas>
 <div class="line caption"><div id="hint" role="status">Vorhören starten für Live-Pegel</div><time id="elapsed">00:00</time></div>
 <div class="line controls">
@@ -68,11 +68,11 @@
 </div>
 <div class="stats" id="stream">
 <section><h2><i data-icon="users"></i>Verbindungen</h2><div class="value" id="listeners">—</div><div class="caption" id="peak">Verbindungen laut Icecast</div></section>
-<section><h2><i data-icon="server"></i>Programmpuffer</h2><div class="value muted">—</div><div class="caption">Noch kein Core-Plan · Ziel 48 h</div></section>
+<section><h2><i data-icon="server"></i>Programmpuffer</h2><div id="coverageTime" class="value muted">—</div><div id="coverageLabel" class="caption">Noch kein Core-Plan · Ziel 48 h</div></section>
 <section><h2><i data-icon="radio"></i>Stream</h2><div class="value" id="bitrate">—</div><a href="http://127.0.0.1:18000/musicx.mp3" target="_blank" rel="noopener noreferrer">/musicx.mp3 ↗</a></section>
 </div>
 <div class="bottom">
-<section id="plan"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div></section>
+<section id="plan"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
 <section id="system"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">—</output></div><div class="row">Audioquelle <output id="source">—</output></div><div class="row">Sendestart <output id="start">—</output></div></section>
 </div>
 <footer>Nur zum Vorhören · Die Wiedergabe im Browser verändert den Sendebetrieb nicht.</footer>

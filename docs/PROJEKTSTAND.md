@@ -1,5 +1,7 @@
 # MusiCX Streaming – Projektstand
 
+**22.12.2026 · Auto-DJ #13** – [Lokale Rotation](AUTO-DJ.md) mit vier Stunden Programm, Überblendung und Vorschau im Pilotbetrieb geprüft. Der rollierende 48-Stunden-Plan bleibt offen.
+
 **21.12.2026 · Bibliothek #12** – [Lokaler MP3-Import](MUSIKBIBLIOTHEK.md), Filter und unabhängiges Vorhören im Browser geprüft. Keine automatische Freigabe für die Ausspielung. Sendeplan und Ersatzrotation bleiben separate Aufgaben (#9, #10).
 
 **21.12.2026 · Dashboard #11** – Lokale Anzeige und Vorhören auf Port 18081 am laufenden Teststream geprüft. Start mit `python dashboard.py` gemäss [Anleitung](TESTSTREAM.md#lokales-dashboard). Die Anzeige ist lesend. Rollen und Sendersteuerung sind nicht Teil des Piloten.
