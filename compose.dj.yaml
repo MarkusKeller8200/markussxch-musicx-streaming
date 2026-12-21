@@ -1,0 +1,12 @@
+services:
+  liquidsoap:
+    volumes:
+      - type: bind
+        source: ${MUSICX_DJ_DIR:?Use python pilot.py dj}
+        target: /music
+        read_only: true
+      - type: bind
+        source: ./pilot/dj.liq
+        target: /opt/musicx/dj.liq
+        read_only: true
+    command: ["liquidsoap", "/opt/musicx/dj.liq"]

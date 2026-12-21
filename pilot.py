@@ -5,6 +5,7 @@ import os
 import secrets
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def frequencies(samples):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["up", "down", "test", "config"])
+    parser.add_argument("action", choices=["up", "down", "test", "config", "dj"])
     args = parser.parse_args()
     test = args.action == "test"
     port = 18001 if test else 18000
@@ -34,8 +35,14 @@ def main():
     env = dict(os.environ, MUSICX_SOURCE=secrets.token_hex(24), MUSICX_PORT=str(port))
     url = f"http://127.0.0.1:{port}/musicx.mp3"
 
+    files = ["-f", "compose.yaml"]
+    if args.action == "dj":
+        from autodj import stage
+        env["MUSICX_DJ_DIR"] = str(stage())
+        files.extend(["-f", "compose.dj.yaml"])
+
     def compose(*cmd, **kwargs):
-        return subprocess.run(["docker", "compose", "-f", "compose.yaml", "-p", project, *cmd],
+        return subprocess.run(["docker", "compose", *files, "-p", project, *cmd],
                               cwd=ROOT, env=env, check=True, **kwargs)
 
     if args.action == "config":
@@ -46,31 +53,47 @@ def main():
         compose("up", "--build", "-d", "--wait", "--wait-timeout", "120")
         print(url)
     else:
-        try:
-            compose("up", "--build", "-d", "--wait", "--wait-timeout", "120")
-            port_info = compose("port", "icecast", "8000", capture_output=True, text=True)
-            if port_info.stdout.strip() != f"127.0.0.1:{port}":
-                raise RuntimeError("Incorrect port binding")
-            client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            with client.open(url, timeout=15) as stream:
-                if stream.headers.get_content_type() != "audio/mpeg":
-                    raise RuntimeError("Expected MP3")
-                audio = stream.read(192000)
-            data = compose("exec", "-T", "liquidsoap", "ffmpeg", "-v", "error",
-                           "-f", "mp3", "-i", "pipe:0", "-ar", "8000", "-ac", "1",
-                           "-f", "s16le", "pipe:1", input=audio, stdout=subprocess.PIPE,
-                           timeout=30).stdout
-            pcm = array.array("h", data)
-            if sys.byteorder != "little":
-                pcm.byteswap()
-            if len(pcm) < 7 * 8000 or frequencies(pcm) != {440, 660}:
-                raise RuntimeError("Audio too short or test tones missing")
-            print(f"OK: {len(pcm)/8000:.2f} s MP3, 440 + 660 Hz, loopback only")
-        except Exception:
-            compose("logs", "--tail", "40")
-            raise
-        finally:
-            compose("down")
+        run_check(compose, port, url, False)
+        import dj_check
+        with tempfile.TemporaryDirectory() as tmp:
+            dj_check.fixture(tmp)
+            files.extend(["-f", "compose.dj.yaml"])
+            env["MUSICX_DJ_DIR"] = tmp
+            run_check(compose, port, url, True)
+
+
+def run_check(compose, port, url, dj):
+    try:
+        compose("up", "--build", "-d", "--wait", "--wait-timeout", "120")
+        port_info = compose("port", "icecast", "8000", capture_output=True, text=True)
+        if port_info.stdout.strip() != f"127.0.0.1:{port}":
+            raise RuntimeError("Incorrect port binding")
+        client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with client.open(url, timeout=15) as stream:
+            if stream.headers.get_content_type() != "audio/mpeg":
+                raise RuntimeError("Expected MP3")
+            audio = stream.read(384000 if dj else 192000)
+        data = compose("exec", "-T", "liquidsoap", "ffmpeg", "-v", "error",
+                       "-f", "mp3", "-i", "pipe:0", "-ar", "8000", "-ac", "1",
+                       "-f", "s16le", "pipe:1", input=audio, stdout=subprocess.PIPE,
+                       timeout=30).stdout
+        pcm = array.array("h", data)
+        if sys.byteorder != "little":
+            pcm.byteswap()
+        if len(pcm) < 7 * 8000 or frequencies(pcm) != {440, 660}:
+            raise RuntimeError("Audio too short or test tones missing")
+        if dj:
+            from dj_check import overlap
+            seconds = overlap(pcm)
+            print(f"Auto-DJ overlap: {seconds:.1f} s")
+            if seconds < 2:
+                raise RuntimeError("Crossfade not detected")
+        print(f"OK: {len(pcm)/8000:.2f} s MP3, 440 + 660 Hz, loopback only")
+    except Exception:
+        compose("logs", "--tail", "40")
+        raise
+    finally:
+        compose("down")
 
 
 if __name__ == "__main__":
