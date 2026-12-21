@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Smart-Modus mit Audioanalyse, optionalem TagStudioSX-Cache, dynamischen Übergängen und Vorschau (#19–23).
+
 - Radio mit laufend ergänztem 48-Stunden-Puffer, Tagesprofilen, Pegelregelung, Beatgrid- und Cue-Anzeige sowie Profilwahl im Dashboard (#14–18).
 
 - Auto-DJ mit harmonischer Vier-Stunden-Rotation, vier Sekunden Überblendung und drei Folgetiteln im Dashboard (#13).

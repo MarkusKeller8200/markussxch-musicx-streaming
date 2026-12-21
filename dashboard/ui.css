@@ -38,3 +38,12 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 #markers{color:var(--green);overflow-wrap:anywhere}
 #autodj summary{cursor:pointer;color:var(--b)}
 #timeline div{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#smart{border:1px solid var(--line);background:#101620;padding:16px;border-radius:14px}
+.mixhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--green)}
+#mixCount{color:var(--soft);font-size:14px}
+#mixLine{margin:15px 0;display:flex;height:10px;gap:2px}
+#mixLine i{flex:1;background:var(--b);border-radius:2px}
+#mixLine .break{background:#46536b}
+#mixLine .edge{background:var(--v)}
+#mixLine .blend{background:var(--green)}
+#mixDetails{margin-bottom:0}

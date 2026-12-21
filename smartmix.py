@@ -1,0 +1,234 @@
+"""Beat and energy estimates for copied MP3s. No ID3 writes."""
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import studio_grid
+import struct
+import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import rolling
+
+CACHE = rolling.STATE.with_name("grids-v2.json")
+progress = {"message":"Analyse ausstehend"}
+guard = threading.Lock()
+
+
+def envelope(path):
+    # Stereo proxy: left = bass, right = original mono. 10 ms windows.
+    exe = os.environ.get("MUSICX_FFMPEG") or shutil.which("ffmpeg")
+    if not exe:
+        raise OSError("FFmpeg fehlt")
+    filters = ("[0:a:0]aresample=4000,aformat=channel_layouts=mono,asplit=2[a][b];"
+               "[a]lowpass=f=145,highpass=f=38,pan=mono|c0=c0[l];"
+               "[l][b]join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR[out]")
+    result = subprocess.run([exe,"-nostdin","-v","error","-threads","1","-protocol_whitelist","file",
+                             "-i",str(path),"-filter_complex",filters,"-map","[out]","-t","1800",
+                             "-f","s16le","-"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                            check=True,timeout=45,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+    raw = result.stdout
+    bass, level = [], []
+    for block in struct.iter_unpack("<80h", raw[:len(raw)//160*160]):
+        bass.append(sum(map(abs,block[::2])))
+        level.append(sum(map(abs,block[1::2])))
+    return bass,level
+
+
+def pulse(bass, bpm, offset):
+    period = 6000 / bpm
+    bins = round(period)
+    hist = [0.] * bins
+    for i in range(3,len(bass)):
+        rise = max(0,bass[i]-bass[i-3])
+        hist[round((offset+i)/period*bins)%bins] += rise
+    mass = sum(hist)
+    if not mass:
+        return 0.,0.
+    peaks = [sum(hist[(i+j)%bins] for j in range(-2,3)) for i in range(bins)]
+    idx = peaks.index(max(peaks))
+    return (idx*period/bins-2)%period/100, round(peaks[idx]/mass,3)
+
+
+def structure(level):
+    power = [sum(level[i:i+100])/100 for i in range(0,len(level)-99,100)]
+    if len(power)<30 or not max(power):
+        raise ValueError("Kein Signal")
+    ref = sorted(power)[int(.75*len(power))]
+    if ref <= 0:
+        raise ValueError("Zu wenig Signal")
+    active = [i for i,v in enumerate(power) if v > .12*ref]
+    strong = [i for i,v in enumerate(power) if v > .70*ref]
+    breaks = []
+    start = None
+    for i in range(strong[0],strong[-1]+1):
+        if power[i] < .45*ref:
+            if start is None:
+                start=i
+        elif start is not None:
+            if i-start >= 4:
+                breaks.append([start,i])
+            start=None
+    return dict(intro=strong[0],outro=strong[-1]+1,breaks=breaks,
+                sound=active[0],tail=active[-1]+1)
+
+
+def analyse(path, track):
+    bass,level = envelope(path)
+    info = structure(level)
+    grid = track.get("grid")
+    bpm = grid["bpm"] if grid else track["bpm"]
+    if not 65 <= bpm <= 200 or abs(len(level)*10-track["ms"])>3000:
+        raise ValueError("Unzuverlässige Zeitbasis")
+    info.update(seconds=len(level)/100,bpm=bpm,source=grid["source"] if grid else "Audio")
+    for edge in ("in","out"):
+        pos = info["sound"]*100 if edge=="in" else max(0,info["tail"]*100-2400)
+        phase,quality = pulse(bass[pos:pos+2400],bpm,pos)
+        if grid and abs((phase-grid["first"]+30/bpm)%(60/bpm)-30/bpm)<.06:
+            phase = grid["first"]%(60/bpm)
+        info[edge] = dict(phase=phase,quality=quality)
+    return verify_grid(path,track,info)
+
+
+def verify_grid(path,t,info):
+    result = dict(info)
+    tag = t.get("grid") or studio_grid.lookup(path)
+    if not tag or tag.get("conf",1)<.60 or abs(tag["bpm"]-t["bpm"])>1:
+        return result
+    result["studio"] = tag
+    period = 60/tag["bpm"]
+    # Keep the locally measured phase when the global grid has drifted.
+    good = []
+    for edge, anchor in (("in",info["sound"]+12),("out",info["tail"]-12)):
+        local = info[edge]["phase"]
+        beat = local + round((anchor-local)*info["bpm"]/60)*60/info["bpm"]
+        good.append(abs((beat-tag["first"]+period/2)%period-period/2)<=.045)
+    if all(good):
+        for edge in ("in","out"):
+            result[edge] = dict(info[edge],phase=tag["first"]%period)
+        result.update(source=tag["source"],bpm=tag["bpm"])
+    return result
+
+
+def transition(a,b,x,y):
+    if not x or not y or min(x["out"]["quality"],y["in"]["quality"]) < .26:
+        return None
+    pa,pb = 60/x["bpm"],60/y["bpm"]
+    # Bound the phase error at both ends, with exact alignment at the centre.
+    beats = next((n for n in (32,16,8) if n*abs(pa-pb) <= .105
+                  and 3 <= n*pa <= 16 and n*pa < min(x["seconds"],y["seconds"])/3
+                  and (n<=8 or x["seconds"]-x["outro"]+y["intro"]>=n*pa*.6)),0)
+    if not beats:
+        return None
+    duration = beats*pa
+    end_phase = x["out"]["phase"]
+    start_phase = y["in"]["phase"]
+    def snap(t,phase,period):
+        return phase + period*round((t-phase)/period)
+    limit = x["seconds"]
+    ends = [v/1000 for v in a["cues"] if limit-6 <= v/1000 <= limit and v/1000>=x["outro"]]
+    starts = [v/1000 for v in b["cues"] if v/1000 <= min(6,y["intro"])]
+    end = snap(max(ends,default=min(limit,x["tail"]+.25)),end_phase,pa)
+    if end>limit:
+        end-=pa
+    start = snap(min(starts,default=max(0,y["sound"]-.25)),start_phase,pb)+beats*(pb-pa)/2
+    if start<0:
+        start+=pb
+    if (limit-end>8 or start>8 or end-duration<12 or start+duration>y["seconds"]-12
+        or any(r>end-duration and l<end for l,r in x["breaks"])
+        or any(r>start and l<start+duration for l,r in y["breaks"])):
+        return None
+    return dict(start=round(start,5),end=round(end,5),fade=round(duration,5),
+                startFade=round(duration,5),beats=beats,drift=round(500*beats*abs(pa-pb)),
+                cue=bool(ends or starts))
+
+
+def media(t):
+    return "/music/"+t["id"]+".mp3"
+
+
+def update(state,cache):
+    tracks = state["tracks"]
+    folder = Path(state["folder"])
+    pairs = {}
+    for a,b in zip(tracks,tracks[1:]):
+        pair = transition(a,b,cache.get(a["id"]),cache.get(b["id"]))
+        if pair:
+            pairs[media(a)] = dict(pair,next=media(b))
+    rolling.atomic(folder/"mix.json",json.dumps(pairs))
+    rolling.atomic(CACHE,json.dumps(cache))
+    progress.update(message=f"{len(pairs)} adaptive Übergänge · {len(tracks)-1-len(pairs)} Standardblenden")
+    return pairs
+
+
+def metrics(plan, index):
+    tracks = plan["tracks"]
+    folder = Path(plan["folder"])
+    try:
+        pairs = json.loads((folder/"mix.json").read_text())
+        cache = json.loads(CACHE.read_text())
+    except (OSError, ValueError):
+        return {}, rolling.duration(tracks[index+1:])
+    total = 0
+    for j in range(index+1,len(tracks)):
+        t = tracks[j]
+        prev = pairs.get(media(tracks[j-1]),{})
+        start = prev.get("start",0) if prev.get("next")==media(t) else 0
+        pair = pairs.get(media(t),{})
+        if j+1==len(tracks) or pair.get("next")!=media(tracks[j+1]):
+            pair = {}
+        total += int((pair.get("end",t["ms"]/1000)-start-pair.get("fade",4))*1000)
+    current = tracks[index]
+    pair = pairs.get(media(current),{})
+    if index+1==len(tracks) or pair.get("next")!=media(tracks[index+1]):
+        pair = {}
+    return dict(pair=pair,analysis=cache.get(current["id"]),adaptive=len(pairs),
+                message=progress["message"]), total
+
+
+def bootstrap():
+    if not rolling.STATE.exists():
+        rolling.prepare()
+    state = rolling.load()
+    folder = Path(state["folder"])
+    if not folder.is_dir() or folder.resolve().parent != rolling.STATE.parent.resolve() or not folder.name.startswith("radio-"):
+        raise ValueError("Radiopuffer neu erstellen")
+    rolling.refill(state["tracks"][0]["id"], smart=True)
+    print("Analysiere lokale Titel …", flush=True)
+    pairs = run()
+    print(progress["message"],flush=True)
+    if not pairs:
+        raise ValueError("Keine Übergänge analysiert. FFmpeg prüfen.")
+    return folder
+
+
+def run():
+    with guard:
+        state=rolling.load()
+        folder=Path(state["folder"])
+        cache=json.loads(CACHE.read_text()) if CACHE.exists() else {}
+        stamp={t["id"]:t["stamp"] for t in json.loads(rolling.TIMINGS.read_text())}
+        cache={k:v for k,v in cache.items() if k in stamp and v.get("stamp")==stamp[k]}
+        pending=[t for t in state["tracks"] if cache.get(t["id"],{}).get("size") != t["size"]]
+        for t in pending:
+            cache.pop(t["id"],None)
+        def scan(t):
+            try:
+                return analyse(folder/(t["id"]+".mp3"),t)
+            except (OSError,ValueError,subprocess.SubprocessError):
+                return None
+        with ThreadPoolExecutor(3) as workers:
+            for i,result in enumerate(workers.map(scan,pending)):
+                if result:
+                    cache[pending[i]["id"]]=dict(result,size=pending[i]["size"],stamp=stamp[pending[i]["id"]])
+                if i%25==4:
+                    update(state,cache)
+                progress.update(message=f"Beatgrid · {i+1} / {len(pending)}")
+        return update(rolling.load(),cache)
+
+
+if __name__=="__main__":
+    run()
+    print(progress["message"])

@@ -1,5 +1,7 @@
 # Übergabe an einen neuen Chat – MusiCX Streaming
 
+**22.12.2026 · Intelligente Übergänge #19–23** – [Smart-Modus](AUTO-DJ.md) mit optionalem TagStudioSX-Cache, lokaler Audioanalyse, Mixpunkten und Standardblende. Noch offen sind Langzeittest, Hörvergleich und Messung der tatsächlichen Phasenabweichung bei Musik.
+
 **22.12.2026 · Auto-DJ 2** – [Radio](AUTO-DJ.md) mit laufender Ergänzung, Profilen, Pegelregelung und Anzeige vorhandener Cues (#14–18). Noch offen sind Langzeitbetrieb und ein Hörtest der Übergänge. Keine automatische Anpassung der Beatphase.
 
 **22.12.2026 · Auto-DJ #13** – [Lokale Rotation](AUTO-DJ.md) mit vier Stunden Programm, Überblendung und Vorschau im Pilotbetrieb geprüft. Der rollierende 48-Stunden-Plan bleibt offen.

@@ -126,11 +126,11 @@ def prepare(mode="auto"):
     return folder
 
 
-def refill(uid, mode=None):
+def refill(uid, mode=None, smart=False):
     state = load()
     tracks = state["tracks"]
     index = next(i for i,t in enumerate(tracks) if t["id"] == uid)
-    if not index and mode is None:
+    if not index and mode is None and not smart:
         return
     pool, root = pool_data()
     lookup = {t["id"]:t for t in pool}
@@ -140,20 +140,23 @@ def refill(uid, mode=None):
     mode = mode or state["mode"]
     previous = (state.get("recent", []) + tracks[:index])[-dj.GAP:]
     try:
-        plan = build(pool, prefix, mode, time.time(), history=history, previous=previous)
+        plan = build(pool, prefix, mode, time.time(), hours=51.5 if smart else 49, history=history, previous=previous)
     except ValueError:
         plan = build(pool, prefix[:max(4,len(prefix)-30)], mode, time.time(),
-                     history=history, previous=previous)
+                     hours=51.5 if smart else 49, history=history, previous=previous)
     publish(Path(state["folder"]), plan, root, mode, history, previous)
 
 
-def launch(uid, mode=None):
+def launch(uid, mode=None, smart=False):
     if not lock.acquire(blocking=False):
         return False
     status.update(busy=True, message="Berechne Programm …")
     def work():
         try:
-            refill(uid, mode)
+            refill(uid, mode, smart)
+            if smart:
+                import smartmix
+                smartmix.run()
             status["message"] = "Programm aktualisiert"
         except Exception:
             status["message"] = "Plan unverändert. Bibliothek und Speicher prüfen."

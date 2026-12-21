@@ -27,7 +27,7 @@ def frequencies(samples):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["up", "down", "test", "config", "dj", "radio"])
+    parser.add_argument("action", choices=["up", "down", "test", "config", "dj", "radio", "smart"])
     args = parser.parse_args()
     test = args.action == "test"
     port = 18001 if test else 18000
@@ -36,8 +36,11 @@ def main():
     url = f"http://127.0.0.1:{port}/musicx.mp3"
 
     files = ["-f", "compose.yaml"]
-    if args.action in ("dj", "radio"):
-        if args.action == "radio":
+    if args.action in ("dj", "radio", "smart"):
+        if args.action == "smart":
+            from smartmix import bootstrap as stage
+            env["MUSICX_STATION"] = "MusiCX Smart"
+        elif args.action == "radio":
             from rolling import prepare as stage
             env["MUSICX_STATION"] = "MusiCX Radio"
         else:
@@ -57,7 +60,7 @@ def main():
         try:
             compose("up", "--build", "-d", "--wait", "--wait-timeout", "120")
         except subprocess.CalledProcessError:
-            if args.action in ("dj", "radio"):
+            if args.action in ("dj", "radio", "smart"):
                 print("Auto-DJ nicht bereit. Testsignal wiederherstellen.")
                 compose("logs", "--tail", "20", "liquidsoap")
                 del files[2:]

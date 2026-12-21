@@ -35,7 +35,8 @@ def snapshot(payload):
                 "listeners", "bitrate", "listener_peak", "channels", "samplerate",
                 "title", "artist", "server_name", "stream_start_iso8601", "server_type")})
             break
-    radio = info.get("server_name") == "MusiCX Radio"
+    smart = info.get("server_name") == "MusiCX Smart"
+    radio = smart or info.get("server_name") == "MusiCX Radio"
     if radio or info.get("server_name") == "MusiCX Auto-DJ":
         try:
             plan = rolling.load() if radio else json.loads(library.CACHE.with_name("rotation.json").read_text(encoding="utf8"))
@@ -51,6 +52,9 @@ def snapshot(payload):
                         info["rotation"].update(ms=rolling.duration(tracks[i+1:]), count=len(tracks)-i-1)
                         info["radio"] = dict(rolling.status, mode=plan["mode"], index=i,
                                              preview=tracks[i:i+12])
+                        if smart:
+                            import smartmix
+                            info["mix"],info["rotation"]["ms"] = smartmix.metrics(plan,i)
                     break
         except (OSError, ValueError, TypeError, KeyError):
             pass
@@ -147,7 +151,7 @@ class Monitor(BaseHTTPRequestHandler):
             return
         try:
             info = live_info()
-            if "radio" not in info or not rolling.launch(info["current"]["id"], match[1]):
+            if "radio" not in info or not rolling.launch(info["current"]["id"], match[1], "mix" in info):
                 self.send_error(409)
                 return
             self.headers_for("application/json", 2)
@@ -212,7 +216,7 @@ def monitor():
         try:
             info = live_info()
             if info.get("radio", {}).get("index"):
-                rolling.launch(info["current"]["id"])
+                rolling.launch(info["current"]["id"], smart="mix" in info)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             pass
         time.sleep(20)

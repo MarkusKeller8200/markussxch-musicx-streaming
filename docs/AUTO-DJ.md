@@ -1,5 +1,15 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Intelligente Übergänge
+
+Den Katalog einmal einlesen. Für die Audioanalyse muss FFmpeg im Suchpfad oder über die Umgebungsvariable `MUSICX_FFMPEG` erreichbar sein. Einen laufenden Dashboard-Prozess vorher stoppen. `python pilot.py smart` nutzt den vorhandenen Radiopuffer oder legt ihn neu an. Danach `python dashboard.py` starten. Die Umstellung startet die Quelle neu. Für die feste Vier-Sekunden-Blende `python pilot.py radio` verwenden.
+
+Der Modus plant 51,5 Stunden vor Abzug von Schnitten und Blenden. Die Anzeige im Dashboard berücksichtigt die berechneten Übergänge und zeigt den Plan, keine Messung der Ausgabe. Der laufende Titel zählt nicht zum Vorrat.
+
+MusiCX liest optional den lokalen TagStudioSX-Wellenformcache unter `~/TagStudio/cache/wave` oder `MUSICX_WAVE`. Die Zuordnung folgt dem Audio-Schlüssel aus [waveform.py](https://github.com/MarkusKeller8200/markussxch-tagstudio/blob/main/waveform.py). Mindestens 0,60 Sicherheit, höchstens 1 BPM Unterschied zum Tag und eine Bestätigung der Phase durch den Bass am Anfang und Ende sind für die Übernahme eines externen Rasters erforderlich. Sonst verwendet MusiCX die lokal geschätzte Phase. Der Cache und die Originale werden nur gelesen. Nach Änderungen an den Analysewerten kann bei gestopptem Dashboard die lokale Datei `grids-v2.json` im MusiCX-Cache entfernt und der Smart-Modus neu gestartet werden.
+
+Die Audioanalyse bestimmt anhand des Pegelverlaufs mögliche Intros, Breaks und Outros. Sie bevorzugt passende Cues nahe den Rändern und begrenzt Schnitte auf acht Sekunden je Seite. Bei ausreichender Sicherheit werden 8, 16 oder 32 Beats überblendet. Die rechnerische Phasenabweichung durch unterschiedliche Tempi darf an den Rändern höchstens 52,5 ms betragen. Dies ist eine Schätzung bei konstantem Tempo. Es gibt kein Time-Stretching, keine automatische Erkennung der Takteins und keine Garantie gegen überlappenden Gesang. Bei unsicherer Analyse greift die normale Vier-Sekunden-Blende.
+
 ## Radio mit laufender Ergänzung
 
 Bei vorhandenem Katalog und laufendem Docker Desktop `python pilot.py radio` ausführen, danach `python dashboard.py` starten und geöffnet lassen. Das [Dashboard](http://127.0.0.1:18081/#autodj) zeigt den aktuellen Titel und die Vorschau. Die Auswahl berücksichtigt das lokale Datum und die Uhrzeit des Rechners. Ab 02 Uhr liegt das Tempoziel bei 119 BPM, ab 09 Uhr bei 124 und ab 18 Uhr bei 128. Abweichungen sind zugunsten kompatibler Übergänge möglich. Ein manueller Profilwechsel behält den aktuellen und die nächsten drei Titel bei.

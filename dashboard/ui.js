@@ -183,7 +183,20 @@ function renderDJ(data){
  set("djStatus",r?(r.message||"Automatische Ergänzung aktiv · Ziel 48 Stunden"):
   data.rotation?"Vier-Stunden-Rotation · Für Tagesprofile MusiCX Radio starten.":"Kein aktives Radioprogramm");
  const stamp=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
- set("markers",r?[(t.grid?t.grid.source+" · erster Beat "+t.grid.first+" s":"Kein Beatgrid"),
+ const mix=data.mix, a=mix?.analysis, p=mix?.pair;
+ $("smart").hidden=!mix;
+ if(mix){
+  set("mixTitle",p?.beats?"Geplant · "+p.beats+" Beats · "+p.fade.toFixed(1)+" s":"Standardblende · 4 s");
+  set("mixCount",(mix.adaptive||0)+" adaptive Übergänge im Plan");
+  set("mixTiming",p?.beats?"Blende ab "+stamp((p.end-p.fade)*1000)+" · Ende "+stamp(p.end*1000)+" · Einstieg Folgetitel "+p.start.toFixed(2)+" s":"Kein sicherer Beat-Abgleich für dieses Titelpaar");
+  set("mixDetails",a?"Analyse · "+a.source+" · "+a.bpm+" BPM · Intro bis "+stamp(a.intro*1000)+" · "+a.breaks.length+" Breaks · Outro ab "+stamp(a.outro*1000)+(p?.beats?" · Berechnete Tempoabweichung bis "+p.drift+" ms":""):"Audioanalyse ausstehend");
+  $("mixLine").replaceChildren(...Array.from({length:a?96:0},(_,i)=>{
+    const bar=document.createElement("i"),sec=(i+.5)*a.seconds/96;
+    bar.className=sec>=(p?.end??a.seconds)-(p?.fade??4)?"blend":sec<a.intro||sec>=a.outro?"edge":a.breaks.some(([lo,hi])=>lo<=sec&&sec<hi)?"break":"";
+    return bar;
+  }));
+ }
+ set("markers",r?[(a?"Beatphase am Anfang "+a.in.phase.toFixed(3)+" s":t.grid?t.grid.source+" · erster Beat "+t.grid.first+" s":"Kein Beatgrid"),
    t.cues.length?"Cues bei "+t.cues.map(stamp).join(" · "):"Keine Cues"].join("   /   "):"");
  $("timeline").replaceChildren(...(r?.preview||data.queue||[]).map((x,i)=>{
   const line=document.createElement("div");

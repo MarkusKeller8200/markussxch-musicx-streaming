@@ -1,0 +1,67 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import smartmix as m
+from test_rolling import choose
+
+
+class SmartTest(unittest.TestCase):
+    def setUp(self):
+        self.track = dict(cues=[1000,179000],bpm=120)
+        self.info = dict(bpm=120,seconds=180,intro=12,outro=168,tail=180,
+                         sound=0,breaks=[],**{"in":dict(phase=.02,quality=.8),
+                                           "out":dict(phase=.02,quality=.8)})
+
+    def test_edges(self):
+        seq = [0]*5000
+        for i in range(15,len(seq),50):
+            seq[i:i+5] = [999]*5
+        phase,quality = m.pulse(seq,120,0)
+        self.assertGreater(quality,.9)
+        self.assertAlmostEqual(phase,.15,delta=.035)
+        self.assertEqual(m.pulse([0]*1000,120,0),(0,0))
+        levels = [1]*500+[10]*1400+[2]*600+[12]*1000+[1]*400
+        s = m.structure(levels)
+        self.assertEqual((s["intro"],s["outro"],s["breaks"]),(5,35,[[19,25]]))
+
+    def test_phase_and_tempo(self):
+        for bpm in (120,121,122,123):
+            p=m.transition(self.track,self.track,self.info,dict(self.info,bpm=bpm))
+            self.assertIsNotNone(p)
+            self.assertTrue(p["cue"])
+            self.assertLessEqual(p["drift"],53)
+            self.assertAlmostEqual(p["start"]+p["fade"]/2-.02,
+                                   round((p["start"]+p["fade"]/2-.02)*bpm/60)*60/bpm,places=4)
+            self.assertAlmostEqual((p["end"]-.02)*2,round((p["end"]-.02)*2))
+        self.assertIsNone(m.transition(self.track,self.track,self.info,dict(self.info,bpm=128)))
+        self.assertIsNone(m.transition(self.track,self.track,self.info,dict(self.info,breaks=[[2,7]])))
+        self.assertIsNone(m.transition(self.track,self.track,self.info,None))
+
+    def test_studio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            track = root/"clip.mp3"
+            track.write_bytes(b"test"*40000)
+            key=m.studio_grid.audio_key(track)
+            (root/key[:2]).mkdir()
+            entry=root/key[:2]/(key+".json")
+            entry.write_text(json.dumps(dict(beat=dict(first=.02,bpm=120,conf=.9))))
+            with patch.dict(os.environ,MUSICX_WAVE=tmp):
+                self.assertEqual(m.verify_grid(track,self.track,self.info)["source"],"TagStudioSX")
+                entry.write_text("invalid")
+                self.assertIsNone(m.studio_grid.lookup(track))
+
+    def test_carry(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,MUSICX_STATION="MusiCX Smart"):
+            root=Path(tmp)
+            queue=root/"rotation.m3u"
+            queue.write_text("/music/1.mp3\n/music/2.mp3\n")
+            pair=dict(next="/music/2.mp3",end=179,start=.5,fade=8,startFade=8)
+            (root/"mix.json").write_text(json.dumps({"/music/1.mp3":pair}))
+            self.assertIn('liq_cross_duration="8.00000"',choose(queue,root/"cursor"))
+            (root/"mix.json").write_text("{}")
+            self.assertIn('liq_cue_in="0.50000"',choose(queue,root/"cursor"))
