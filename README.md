@@ -3,11 +3,13 @@
 Dieser Teil von MusiCX soll auch dann Radio ausstrahlen, wenn die Programmplanung vorübergehend ausfällt. Dafür hält der Server Musik, freigegebene Beiträge und einen rollierenden Sendeplan lokal bereit.
 
 **Konzeptstand v0.1 · 21.12.2026**  
-Die Dokumente beschreiben den geplanten Betrieb. Deployment und Ausspielung sind noch nicht implementiert.
+Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/TESTSTREAM.md) läuft als lokaler Pilot mit synthetischem Audio. Die Ausspielung eines Core-Plans ist noch nicht implementiert.
 
 [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) · [Repository-Einstellungen](https://markuskeller8200.github.io/markussxch-musicx-streaming/einstellungen.html)
 
 ## Einstieg
+
+Mit Docker Compose und Python 3 startet `python pilot.py up` den [lokalen Teststream](http://127.0.0.1:18000/musicx.mp3). Vor dem Abhören die Lautstärke reduzieren. `python pilot.py down` beendet ihn.
 
 - [Streamingkonzept und Speicherbudget](docs/KONZEPT.md)
 - [Betrieb, Störungen und Abnahmetests](docs/BETRIEB.md)

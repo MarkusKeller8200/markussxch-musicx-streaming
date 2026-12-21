@@ -1,6 +1,6 @@
 # Projektstart – MusiCX Streaming
 
-Stand: 2026-12-21 · Status: **OFFEN** – Grundgerüst erst nach Bestätigung durch Projektverantwortliche:r
+Stand: 2026-12-21 · Status: **BESTÄTIGT** durch Markus Keller für den internen Teststream (#7).
 
 Steckbrief aus der Start-Checkliste (`start.py --ziel …` im GitHub-Blueprint). Er ist die Grundlage für das Grundgerüst
 und für die Konfiguration in `.github/blueprint.toml`. Änderungen hier festhalten und `start.py` erneut ausführen.
@@ -40,17 +40,17 @@ Datenschutzstelle einbeziehen (z. B. Vorabkontrolle bzw. Datenschutz-Folgenabsch
 | Auf wen lautet die Lizenz?                                                | Markus Keller                                                                                                                |
 | Über welches Konto kann man das Projekt mit GitHub Sponsors unterstützen? | MarkusKeller8200                                                                                                             |
 | Und über welchen Namen bei Ko-fi?                                         | markussxch                                                                                                                   |
-| In welchen Programmiersprachen wird entwickelt?                           | keine (nur Dokumentation)                                                                                                    |
+| In welchen Programmiersprachen wird entwickelt?                           | Python 3, Liquidsoap                                                                                                    |
 | Welcher Grundsatz gilt für Abhängigkeiten?                                | geprüfte Pakete                                                                                                              |
 | Wo läuft die Web-Anwendung?                                               | eigener Server / VPS                                                                                                         |
 | Wie kommt die Anwendung zu den Nutzer:innen?                              | Server                                                                                                                       |
-| Welches Framework bzw. welche Grundlage?                                  | AzuraCast, Liquidsoap, Icecast (geplant)                                                                                     |
+| Welches Framework bzw. welche Grundlage?                                  | Docker Compose, Liquidsoap, Icecast                                                                                     |
 | Braucht es getrennte Umgebungen für Entwicklung, Test und Produktion?     | entwicklung, test, produktion                                                                                                |
 | Welche Daten verarbeitet die Anwendung?                                   | Personendaten                                                                                                                |
 | Welcher Schutzbedarf gilt für die Daten (Klassifizierung)?                | intern                                                                                                                       |
 | Welche Anmeldungen und Zugänge braucht es?                                | externe Dienste (API)                                                                                                        |
-| Welche Topics (Schlagwörter) kommen zu «About»? Mindestens drei.          | musicx, webradio, azuracast, liquidsoap, icecast                                                                             |
-| Welche Website steht bei «About»?                                         | Doku-Ordner                                                                                                                  |
+| Welche Topics (Schlagwörter) kommen zu «About»? Mindestens drei.          | musicx, webradio, docker-compose, liquidsoap, icecast                                                                             |
+| Welche Website steht bei «About»?                                         | GitHub Pages                                                                                                                  |
 | In welchen Sprachen wird die Oberfläche ausgeliefert?                     | de-CH                                                                                                                        |
 | Gibt es Plugins oder Module mit eigener Version?                          | nein                                                                                                                         |
 | Mit welchem Befehl laufen alle Prüfungen?                                 | python -m unittest discover -s tests                                                                                                        |
@@ -61,25 +61,19 @@ Datenschutzstelle einbeziehen (z. B. Vorabkontrolle bzw. Datenschutz-Folgenabsch
 | Mit welchen KI-Agenten wird gearbeitet?                                   | Claude                                                                                                                       |
 | Wie heisst der erste Meilenstein?                                         | 0.1.0                                                                                                                        |
 | Übergabe und Projektstand auch als Kopie im Claude-Projekt führen?        | nein                                                                                                                         |
-| Welche ersten Funktionen gehören in diesen Meilenstein?                   | Sendeplan lokal prüfen, Ersatzrotation testen                                                                                |
+| Welche ersten Funktionen gehören in diesen Meilenstein?                   | Teststream mit synthetischem Audio                                                                                |
 
 ## Grundgerüst
 
-Vorschlag für Aufbau, Ordner und erste Dateien – wird vor dem Anlegen mit Projektverantwortliche:r
-abgestimmt (Status je Punkt: BESCHLOSSEN, EMPFOHLEN, OFFEN, ZU PRÜFEN):
+- Docker Compose mit Liquidsoap und Icecast, Python für Start und Prüfung
+- Lokaler Test in `pilot/`, automatische Prüfungen in `tests/`, Anleitung in [TESTSTREAM.md](TESTSTREAM.md)
+- Keine Freigabe für VPS, öffentliche Ausspielung, Tags oder Releases
 
-| Punkt        | Vorschlag                                                            | Status |
-| ------------ | -------------------------------------------------------------------- | ------ |
-| Technik      | keine (nur Dokumentation) · AzuraCast, Liquidsoap, Icecast (geplant) | OFFEN  |
-| Ordner       | Quellcode, `tests/`, `docs/`                                         | OFFEN  |
-| Prüfungen    | `python -m unittest discover -s tests` (Workflow «pruefungen»)                      | OFFEN  |
-| Version      | `VERSION` mit 0.1.0                                                  | OFFEN  |
-| Auslieferung | Server                                                               | OFFEN  |
+## Erster Meilenstein 0.1.0
 
-## Erster Meilenstein: 0.1.0
+- [ ] #7 Internen Teststream bereitstellen und dekodiertes Audio prüfen
 
-- [ ] Sendeplan lokal prüfen
-- [ ] Ersatzrotation testen
+## Folgearbeiten
 
-Diese Punkte werden nach Bestätigung als Issues mit Testliste angelegt (vom Blueprint aus:
-`python3 .github/blueprint/apply.py --ziel ../projekt --funktionen-anlegen`; bereits vorhandene Titel werden übersprungen).
+- [ ] #9 Sendeplan lokal prüfen
+- [ ] #10 Ersatzrotation testen

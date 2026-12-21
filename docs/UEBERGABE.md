@@ -1,5 +1,7 @@
 # Übergabe an einen neuen Chat – MusiCX Streaming
 
+**21.12.2026 · Architekturentscheid** – Interner Teststream mit Docker Compose, Liquidsoap und Icecast (#7). Start und Abnahme siehe [Teststream](TESTSTREAM.md). Nächste Schritte sind die lokale Planprüfung (#9) und der Test der Ersatzrotation (#10).
+
 **21.12.2026 · GitHub Pages** – MusiCX Streaming erhält eine [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) mit Konzept, Beispielplan und Verweis auf MusiCX Core. Nur `site/` wird veröffentlicht. Der Workflow `pages` erzeugt zusätzlich `einstellungen.html`. Abnahme über Live-Seite und Konformitätsbericht #1.
 
 Stand: **JJJJ-MM-TT (hh:mm)** – ein Satz zum Stand (letztes Release, laufender Meilenstein, was im Beta-Test ist).

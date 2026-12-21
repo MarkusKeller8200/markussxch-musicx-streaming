@@ -1,0 +1,33 @@
+# MusiCX Streaming lokal testen
+
+Der Pilot (#7) nutzt eine lokale WAV-Schleife mit zwei sanft ein- und ausgeblendeten Sinustönen. Alle zwei Sekunden wechselt die Frequenz zwischen 440 und 660 Hz. Vor dem Abhören die Lautstärke reduzieren. Es werden keine Musikdateien oder Zugangsdaten benötigt.
+
+## Start
+
+Voraussetzungen sind Python ab 3.10 und Docker mit Compose v2 oder neuer und Linux-Containern. Im Stammordner des Streaming-Repos ausführen. Der erste Build lädt Debian-Pakete aus dem Netz.
+
+```console
+python pilot.py config
+python pilot.py up
+```
+
+[Stream im Browser oder in VLC öffnen](http://127.0.0.1:18000/musicx.mp3). Liquidsoap kodiert Stereo mit 44,1 kHz und 192 kbit/s. Icecast stellt den Mount lokal bereit. Mit `python pilot.py down` beide Container stoppen und entfernen. Bei einem belegten Port den Konflikt zuerst klären.
+
+## Abnahme
+
+```console
+python -m unittest discover -s tests
+python pilot.py test
+```
+
+Der Integrationstest startet ein eigenes Compose-Projekt auf 127.0.0.1 Port 18001, prüft die Bindung und den MIME-Typ und liest 192 000 Bytes. FFmpeg dekodiert sie im Quellcontainer. Mindestens sieben Sekunden dekodiertes Audio und beide Frequenzen sind erforderlich. Danach räumt der Test seine Container auf. Bei Fehlern erscheinen die letzten Logzeilen. Der Test benötigt weder Soundkarte noch Core.
+
+## Grenzen
+
+Die Ports sind nur an die IPv4-Loopback-Adresse gebunden. Die Container teilen sich einen pro Start erzeugten Quellschlüssel. Docker-Administratoren können die Umgebung einsehen. Dieser Aufbau ist nur für isolierte Tests vorgesehen. Kein Port-Forwarding, kein öffentliches Radio. Die Testschleife ersetzt keine echte Rotation. Für die spätere Pilotfreigabe gilt der [Betriebsplan](BETRIEB.md).
+
+Die Dienste laufen als getrennte Prozesse mit unprivilegierter UID. Debian Trixie liefert Icecast und Liquidsoap über die Paketverwaltung. Bei einem Basiswechsel sind MP3-Encoder, Skriptsyntax, Lizenzhinweise der installierten Pakete und die Audioprüfung erneut zu kontrollieren. Die Images werden lokal gebaut und nicht verteilt.
+
+## Erster Nachweis
+
+Am 21.12.2026 hat der [Ubuntu-Runner](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/50915698995/job/157171574219) fünf Tests bestanden und 7,99 Sekunden MP3 mit 440 und 660 Hz über die lokale Bindung dekodiert. Die Testcontainer wurden danach entfernt. Ein lokaler Windows-Hörtest und der Langzeittest sind offen.

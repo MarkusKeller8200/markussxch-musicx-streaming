@@ -18,6 +18,54 @@
       "use": "Dieses Projekt",
       "license": "GPL-3.0-or-later",
       "url": "https://github.com/MarkusKeller8200/markussxch-musicx-streaming"
+    },
+    {
+      "id": "liquidsoap",
+      "group": "laufzeit",
+      "name": "Liquidsoap",
+      "use": "WAV-Schleife und MP3-Kodierung",
+      "license": "GPL-2.0-or-later",
+      "url": "https://www.liquidsoap.info/"
+    },
+    {
+      "id": "icecast2",
+      "group": "laufzeit",
+      "name": "Icecast",
+      "use": "Lokaler MP3-Mount",
+      "license": "GPL-2.0",
+      "url": "https://icecast.org/"
+    },
+    {
+      "id": "compose",
+      "group": "extern",
+      "name": "Docker Compose",
+      "use": "Container starten und prüfen",
+      "license": "Apache-2.0",
+      "url": "https://github.com/docker/compose"
+    },
+    {
+      "id": "ffmpeg",
+      "group": "entwicklung",
+      "name": "FFmpeg",
+      "use": "MP3-Abnahmetest im Pilotimage",
+      "license": "GPL-2.0-or-later (Debian-Build, abhängig von den Buildoptionen)",
+      "url": "https://ffmpeg.org/"
+    },
+    {
+      "id": "python",
+      "group": "laufzeit",
+      "name": "Python 3",
+      "use": "Testsignal, Start und Abnahme",
+      "license": "PSF-2.0",
+      "url": "https://www.python.org/"
+    },
+    {
+      "id": "debian",
+      "group": "laufzeit",
+      "name": "Debian Trixie slim",
+      "use": "Basisimage, separate Paketlizenzen",
+      "license": "siehe /usr/share/doc/*/copyright",
+      "url": "https://www.debian.org/"
     }
   ]
 }

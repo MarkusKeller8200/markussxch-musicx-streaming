@@ -2,6 +2,8 @@
 
 Entwurf 0.1 · 21.12.2026 · Testszenarien für den Piloten, noch nicht durchgeführt.
 
+Der [interne Audiotest](TESTSTREAM.md) prüft zunächst nur den Weg von Liquidsoap über Icecast zum Client. Die folgenden Abnahmetests setzen zusätzlich echte Sendepläne und freigegebene lokale Medien voraus.
+
 ## Start und laufender Betrieb
 
 1. Freien Speicher und lokale Uhr prüfen. Medienverzeichnis, letzten gültigen Plan und zuletzt bestätigte Sperrliste laden.

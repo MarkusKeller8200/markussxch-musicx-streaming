@@ -6,4 +6,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Interner MP3-Teststream mit synthetischem Signal und automatischer Audioprüfung (#7).
+
 - Projektseite für MusiCX Streaming mit GitHub Pages und automatischem Einstellungsbericht (#1).
