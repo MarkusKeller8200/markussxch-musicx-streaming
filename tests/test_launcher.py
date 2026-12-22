@@ -15,6 +15,7 @@ class LauncherTest(unittest.TestCase):
         self.enterContext(patch.object(app, "smart", return_value=True))
         self.occupied = self.enterContext(patch.object(app, "occupied", return_value=False))
         self.launch = self.enterContext(patch.object(app, "launch"))
+        self.guard = self.enterContext(patch.object(app, "ensure_watchdog"))
 
     def test_restart_only_dashboard(self):
         def active(name):
@@ -30,6 +31,52 @@ class LauncherTest(unittest.TestCase):
         with app.lock("manual-dashboard"), self.assertRaises(RuntimeError):
             app.restart_dashboard()
         self.assertFalse((app.HOME / "dashboard.stop").exists())
+
+    def test_restart_queue(self):
+        (app.HOME / "dashboard.watch").touch()
+        with app.lock("dashboard"):
+            self.assertFalse(app.request_restart("dashboard"))
+            with app.lock("watchdog"):
+                self.assertFalse(app.request_restart("pilot"))
+                self.assertFalse(app.request_restart("player"))
+                self.assertTrue(app.request_restart("dashboard"))
+                self.assertFalse(app.request_restart("dashboard"))
+                self.assertEqual(app.service_status()["dashboard"], "pending")
+
+    def test_retry_limit_and_fallback(self):
+        attempts = []
+        self.launch.side_effect = RuntimeError("offline")
+        with patch.object(app, "launch_tab", side_effect=OSError("terminal")) as tab, \
+                patch.object(app.time, "monotonic", side_effect=[0, 1, 6, 17, 35]):
+            for _ in range(5):
+                app.supervise("dashboard", attempts)
+        tab.assert_called_once_with("dashboard")
+        self.assertEqual(self.launch.call_args_list, [call("dashboard"), call("dashboard")])
+        self.assertTrue((app.HOME / "dashboard.failed").exists())
+
+    def test_watchdog_respects_stop_manual_and_ports(self):
+        with patch.object(app, "launch_tab") as tab:
+            with app.lock("manual-player"):
+                app.supervise("player", [])
+            self.occupied.return_value = True
+            app.supervise("dashboard", [])
+            self.occupied.return_value = False
+            (app.HOME / "watchdog.stop").touch()
+            app.supervise("player", [])
+            tab.assert_not_called()
+            self.launch.assert_not_called()
+
+    def test_watchdog_restarts_requested_service_only(self):
+        started = []
+        def active(name):
+            return name == "player" and (started or not (app.HOME / "player.stop").exists())
+        (app.HOME / "player.restart").touch()
+        with patch.object(app, "running", side_effect=active), patch.object(app, "ready", return_value=True), \
+                patch.object(app, "launch_tab", side_effect=started.append):
+            app.supervise("player", [])
+        self.assertEqual(started, ["player"])
+        self.assertFalse((app.HOME / "player.restart").exists())
+        self.assertEqual(list(app.HOME.glob("*.stop")), [app.HOME / "player.stop"])
 
     def test_new_station_and_stop(self):
         self.ids.side_effect = [[], [], ["a", "b"], ["a", "b"]]

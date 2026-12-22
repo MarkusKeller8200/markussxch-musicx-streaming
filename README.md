@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Admin → Lokale Dienste** startet Dashboard oder Player einzeln neu. Der separate Windows-Watchdog prüft HTTP und versucht je Dienst bis zu drei automatische Starts in fünf Minuten, bei Terminalproblemen auch im Hintergrund. Bei Fehlern %LOCALAPPDATA%\\MusiCX\\pilot\\watchdog.log prüfen. Stop-MusiCX.cmd beendet die Überwachung vor den Diensten. Nur lokal verwenden.
+
 **Systeminformationen** im Monitoring zeigen Betriebssystem, Architektur und Kerne. Restart-Dashboard.cmd aktualisiert nur das verwaltete Dashboard.
 
 **[Admin](http://127.0.0.1:18081/#admin)** · Monatslimit, Zählrichtung und Netzwerkquelle einstellen. Das Monitoring zeigt Restvolumen, Gesamtsummen und die Systemausstattung. [Messgrenzen und Ausbauplan](docs/plan/ADMIN.md).

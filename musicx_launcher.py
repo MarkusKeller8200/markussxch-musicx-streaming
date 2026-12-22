@@ -1,4 +1,4 @@
-"""Local Windows pilot lifecycle. No PID killing, no network control endpoint."""
+"""Local Windows pilot lifecycle. Only the launcher controls managed services."""
 import argparse
 from contextlib import contextmanager, nullcontext
 import os
@@ -283,6 +283,7 @@ def ensure_sender():
 def start_services(check, tabs):
     spawn = launch_tab if tabs else launch
     for name in PORTS:
+        ensure_watchdog(name)
         spawn(name)
     if tabs:
         print("Dashboard:", DASHBOARD)
@@ -313,18 +314,134 @@ def start_services(check, tabs):
     print("Stream     http://127.0.0.1:18000/musicx.mp3")
 
 
+def ensure_watchdog(name):
+    if running("manual-" + name) or (not running(name) and occupied(PORTS[name])):
+        return
+    if running("watchdog"):
+        (HOME / (name + ".watch")).touch()
+        return
+    (HOME / "watchdog.stop").unlink(missing_ok=True)
+    for key in PORTS:
+        for suffix in (".restart", ".watch", ".failed"):
+            (HOME / (key + suffix)).unlink(missing_ok=True)
+        if running(key) and not running("manual-" + key):
+            (HOME / (key + ".watch")).touch()
+    (HOME / (name + ".watch")).touch()
+    with (HOME / "watchdog.log").open("ab") as log:
+        subprocess.Popen([sys.executable, "-u", __file__, "watchdog"], cwd=ROOT,
+                         stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    wait_for(lambda: running("watchdog"), 8, "Watchdog nicht bereit. Siehe watchdog.log.")
+
+
+def service_status():
+    active = running("watchdog") and not (HOME / "watchdog.stop").exists()
+    result = {"active": active}
+    for name in PORTS:
+        managed = running(name) and not running("manual-" + name)
+        pending = (HOME / (name + ".restart")).exists()
+        failed = (HOME / (name + ".failed")).exists()
+        managed = managed and (not active or (HOME / (name + ".watch")).exists())
+        result[name] = ("pending" if pending and active else "failed" if failed and active
+                        else "managed" if managed else "external" if running("manual-" + name) else "offline")
+    return result
+
+
+def request_restart(name):
+    if name not in PORTS:
+        return False
+    with lock("launcher") as acquired:
+        if not acquired:
+            return False
+        status = service_status()
+        if not status["active"] or status[name] != "managed" or "pending" in status.values():
+            return False
+        (HOME / (name + ".restart")).touch(exist_ok=False)
+        return True
+
+
+def supervise(name, attempts):
+    request = HOME / (name + ".restart")
+    failed = HOME / (name + ".failed")
+    if running("manual-" + name):
+        request.unlink(missing_ok=True)
+        failed.unlink(missing_ok=True)
+        attempts.clear()
+        return
+    if running(name) and not request.exists() and ready(name):
+        failed.unlink(missing_ok=True)
+        return
+    now = time.monotonic()
+    attempts[:] = [t for t in attempts if now - t < 300]
+    if not request.exists() and attempts and (len(attempts) >= 3 or now-attempts[-1] < 5*len(attempts)):
+        return
+    with lock("launcher") as acquired:
+        if not acquired or (HOME / "watchdog.stop").exists() or running("manual-" + name):
+            return
+        try:
+            if request.exists():
+                attempts.clear()
+            attempts.append(now)
+            if running(name):
+                if not request.exists() and ready(name):
+                    return
+                (HOME / (name + ".stop")).touch()
+                wait_for(lambda: not running(name), 15, f"{name} reagiert nicht.")
+            if occupied(PORTS[name]):
+                raise RuntimeError("Port belegt")
+            if len(attempts) == 1:
+                launch_tab(name)
+            else:
+                launch(name)  # A broken Terminal must not prevent recovery.
+            if not running(name) or not ready(name):
+                raise RuntimeError("Start nicht bestätigt")
+            failed.unlink(missing_ok=True)
+            print(time.ctime(), name, "bereit")
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            print(time.ctime(), name, exc)
+            failed.touch()
+        finally:
+            request.unlink(missing_ok=True)
+
+
+def watchdog():
+    with lock("watchdog") as acquired:
+        if not acquired:
+            return
+        watched = {}
+        while not (HOME / "watchdog.stop").exists():
+            for name in PORTS:
+                marker = HOME / (name + ".watch")
+                if marker.exists():
+                    watched.setdefault(name, [])
+                if running("manual-" + name):
+                    watched.pop(name, None)
+                    marker.unlink(missing_ok=True)
+                    (HOME / (name + ".restart")).unlink(missing_ok=True)
+                if name in watched:
+                    try:
+                        supervise(name, watched[name])
+                    except OSError as exc:
+                        print(time.ctime(), name, exc)
+            time.sleep(2)
+
+
 def restart_dashboard():
     if running("manual-dashboard") or (occupied(PORTS["dashboard"]) and not running("dashboard")):
         raise RuntimeError("Dashboard separat gestartet. Bitte nur dort Strg+C und python dashboard.py ausfuehren.")
+    ensure_watchdog("dashboard")
     if running("dashboard"):
         (HOME / "dashboard.stop").touch()
         wait_for(lambda: not running("dashboard"), 20, "Dashboard reagiert nicht.")
         wait_for(lambda: not ready("dashboard"), 6, "Dashboard ist noch aktiv.")
     launch_tab("dashboard")
+    (HOME / "dashboard.restart").unlink(missing_ok=True)
     os.startfile("http://127.0.0.1:18081/#system")
 
 
 def stop():
+    (HOME / "watchdog.stop").touch()
+    wait_for(lambda: not running("watchdog"), 10, "Watchdog reagiert nicht.")
     pending = []
     for name in (*reversed(SERVICES), "tab-dashboard", "tab-player"):
         if running(name):
@@ -348,10 +465,12 @@ def stop():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", "status", "restart-dashboard", *PORTS, "live_check"))
+    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", "status", "restart-dashboard", "watchdog", *PORTS, "live_check"))
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--live-check", action="store_true")
     args = parser.parse_args()
+    if args.action == "watchdog":
+        return watchdog()
     if args.action in SERVICES:
         if args.watch and args.action in PORTS:
             return watch(args.action)

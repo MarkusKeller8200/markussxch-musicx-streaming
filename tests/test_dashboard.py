@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 import unittest
 from http.client import HTTPConnection
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 import dashboard as d
 
@@ -15,6 +15,24 @@ REVIEW = dict(key="musicx.mix.v1:aa:180000:bb:200000:vote:fade:none:0:0:8:0:0:0:
 
 
 class ReviewTest(unittest.TestCase):
+    def test_local_restart_only(self):
+        handler = Mock(path="/api/services/player/restart", client_address=(d.HOST, 1234))
+        handler.server.server_port = d.PORT
+        host = f"{d.HOST}:{d.PORT}"
+        handler.headers = {"Host": host, "Origin": "http://other.example", "X-MusiCX": "restart"}
+        with patch.object(d.launcher, "request_restart") as restart:
+            d.Monitor.do_POST(handler)
+            handler.send_error.assert_called_with(403)
+            restart.assert_not_called()
+            handler.headers["Origin"] = "http://" + host
+            restart.return_value = False
+            d.Monitor.do_POST(handler)
+            handler.send_error.assert_called_with(409)
+            restart.return_value = True
+            d.Monitor.do_POST(handler)
+            restart.assert_called_with("player")
+            handler.headers_for.assert_called_once_with("application/json", 2)
+
     def test_review_variants(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling,"STATE",Path(tmp)/"state"):
             self.assertEqual(d.review_summary()["bad"],0)

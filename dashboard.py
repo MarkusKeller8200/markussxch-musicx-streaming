@@ -1,4 +1,5 @@
-"""Read-only MusiCX monitor for the local Docker pilot."""
+"""MusiCX monitor for the local Docker pilot."""
+import musicx_launcher as launcher
 import json
 import sqlite3
 from contextlib import closing
@@ -183,6 +184,22 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        restart = re.fullmatch(r"/api/services/(dashboard|player)/restart", self.path)
+        if restart:
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host
+                    or self.headers.get("X-MusiCX") != "restart" or self.client_address[0] != HOST):
+                self.send_error(403)
+                return
+            try:
+                if not launcher.request_restart(restart[1]):
+                    self.send_error(409)
+                    return
+            except OSError:
+                self.send_error(503)
+                return
+            self.headers_for("application/json", 2)
+            self.wfile.write(b"{}")
+            return
         if self.path in ("/api/reviews", "/api/traffic"):
             traffic = self.path == "/api/traffic"
             if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
@@ -233,6 +250,11 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
+        if path == "/api/services":
+            body = json.dumps(launcher.service_status()).encode()
+            self.headers_for("application/json", len(body))
+            self.wfile.write(body)
+            return
         match = re.fullmatch(r"/api/(cover|audio)/([a-f0-9]{24})", path)
         if match:
             self.serve_track(*match.groups())

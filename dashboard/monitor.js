@@ -204,6 +204,42 @@
   }catch{if(!req.signal.aborted)el(editing?"Feedback":"Status").textContent="Keine aktuellen Daten · Dashboard-Dienst prüfen"}
  }
  el("Period").onchange=refresh;
+ const services=["Dashboard","Player"];
+ const labels={managed:"Überwacht",external:"Manuell gestartet",offline:"Inaktiv",pending:"Neustart läuft …",failed:"Startproblem · watchdog.log prüfen"};
+ let sending=false,requestId=0;
+ async function checkServices(){
+  if(location.hash!=="#admin"||sending)return;
+  const id=++requestId;
+  try{
+   const response=await fetch("/api/services",{signal:AbortSignal.timeout(3500)});
+   if(!response.ok)throw Error();
+   const data=await response.json();
+   if(id!==requestId)return;
+   el("Guard").textContent=data.active?"Watchdog aktiv · bis zu drei automatische Startversuche in fünf Minuten":"Watchdog inaktiv · Restart-Dashboard.cmd ausführen";
+   for(const name of services){
+    const status=data[name.toLowerCase()];
+    el(name+"State").textContent=!data.active&&status==="managed"?"Ohne Überwachung":labels[status]||"Unbekannt";
+    el(name).disabled=!data.active||status!=="managed"||Object.values(data).includes("pending");
+   }
+  }catch{
+   if(id!==requestId)return;
+   el("Guard").textContent="Verbindung wird erneut geprüft. Bei längerem Ausfall Restart-Dashboard.cmd ausführen.";
+   for(const name of services){el(name).disabled=true;el(name+"State").textContent="–"}
+  }
+ }
+ for(const name of services)el(name).onclick=async()=>{
+  if(sending||!confirm(name+" neu starten? Die Verbindung wird kurz unterbrochen. Ungespeicherte Änderungen bitte vorher speichern."))return;
+  sending=true;requestId++;
+  for(const n of services)el(n).disabled=true;
+  el(name+"State").textContent="Neustart angefordert …";
+  try{
+   const res=await fetch("/api/services/"+name.toLowerCase()+"/restart",{method:"POST",headers:{"X-MusiCX":"restart"},signal:AbortSignal.timeout(5000)});
+   if(!res.ok)el(name+"State").textContent="Neustart abgelehnt";
+  }catch{el(name+"State").textContent="Verbindung wird geprüft …"}
+  finally{sending=false}
+ };
+ window.addEventListener("hashchange",checkServices);
+ setInterval(checkServices,4000);checkServices();
  window.addEventListener("hashchange",refresh);
  window.addEventListener("resize",()=>{if(location.hash==="#system")refresh()});
  setInterval(()=>{if(location.hash==="#system")refresh()},15000);refresh();

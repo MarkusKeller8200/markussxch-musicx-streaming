@@ -31,3 +31,7 @@
 #system #mtBar.over{accent-color:#ff7181}
 #mtBudget .mtRow{gap:6px 22px}
 #mtBudget .mtRow strong{font-size:16px}
+#admin .mtService{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:12px 0}
+#admin .mtService span{color:var(--soft);margin-right:auto}
+#admin .mtService button{width:auto;border:1px solid #365469;background:#172839;color:#80dfff;padding:9px 14px;border-radius:12px}
+#admin .mtService button:disabled{opacity:.45;cursor:default}
