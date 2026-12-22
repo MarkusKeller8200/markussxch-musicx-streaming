@@ -1,5 +1,15 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Live Studio
+
+Im [Live Studio](http://127.0.0.1:18081/#studio) zeigt der Mix Inspector die lokalen Wellenformen für den auslaufenden Titel A und den Folgetitel B. Die gemeinsame Achse beginnt den Mix bei 0 Sekunden. Die Linien zeigen die geplanten linearen Blenden, gelbe Markierungen die Cues. Beatlinien erscheinen nur bei vorliegendem Raster. Die Tempoabweichung ist eine Prognose. Zoom verkürzt den Kontext auf jeder Seite von acht auf anderthalb Sekunden.
+
+**Mix vorhören** lädt beide Originalspuren lokal in den Browser. Die Vorschau beginnt vier Sekunden vor dem Mix und endet vier Sekunden danach. Sie nutzt den Regler im Bereich Now Playing und stoppt beim Verlassen des Studios oder beim Wechsel des Titelpaars. Vorhören und Mixvorschau schliessen einander aus. Die lokale Mischung enthält weder die Normalisierung von Liquidsoap noch die MP3-Kodierung des Senders. Sie kann deshalb anders klingen als das Sendesignal.
+
+Die Pegelanzeige dekodiert den lokalen 192-kbit/s-MP3-Stream in kurzen Abschnitten und läuft bei sichtbarem Dashboard unabhängig von der Hörlautstärke. Sie zählt als zusätzliche Hörverbindung. Nach zwei Sekunden unter −60 dBFS erscheint ein Stillehinweis. Bei fehlenden Daten oder Abbruch erscheint ein Verbindungsfehler. Diese Anzeige ist kein lückenloses Messprotokoll. Beim Wechsel in die Bibliothek oder einen Hintergrund-Tab pausiert sie. Das Dashboard verwendet den gleichen Streamausschnitt für den Zeitabgleich.
+
+Lokale Tests mit `node tests/studio.test.cjs` prüfen Pegel, Zeitachse, Vorschau und mehrdeutige Signalstellen.
+
 ## Spätester Blendenbeginn im Smart-Modus (#75)
 
 Die Blende beginnt spätestens am gültigen Outro-Cue. Der Import liest die Serato-Markers2-Namen Outro, Outro Cue, Mix Out, Mix-Out und Mixout unabhängig von Gross- und Kleinschreibung. Der früheste passende Punkt zwischen zwölf Sekunden nach Titelstart und dem Dateiende hat Vorrang. Energy-Marker und unbenannte Cues bleiben gewöhnliche Markierungen. Beim nächsten Laden des Katalogs werden alte Zeitdaten einmal neu eingelesen.

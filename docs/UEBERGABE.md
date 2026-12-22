@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+**22.12.2026 · #34, #40, #41** — Live Studio mit passiver Signalanzeige, zwei Wellenformen und lokaler Mixvorschau. Im Browser bei Lautstärke null geprüft. Hörvergleich noch offen. Laufende Messungen unverändert, die ersten zwei zuverlässigen Werte der Serie liegen bei +34 und +26,5 ms. Keine Korrektur im Sendebetrieb aktiviert.
+
 **22.12.2026 · #76** — Zeitangaben kompakt unter der Playersteuerung. Desktop, schmale Ansicht und iFrame im Browser geprüft. Neuladen genügt.
 
 **22.12.2026 · #75** — Vorgabe von Markus: Spätestens am Outro-Cue mit der Blende beginnen. Beim beanstandeten 128→124-BPM-Wechsel lag keine benannte Outro-Marke vor. Analyse 5:32, vorheriger Start 5:50,4. Offline-Test mit 558 Paaren und rund 48 h 49 min effektiver Reserve. Den laufenden 48-Stunden-Test unverändert lassen. Erst nach dessen Auswertung den neuen Plan aktivieren, den Puffer prüfen und gegenhören. Die laufende Messserie #74 überspringt Standardblenden.

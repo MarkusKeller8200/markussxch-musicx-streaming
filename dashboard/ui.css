@@ -56,3 +56,38 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 .clockBar i{position:absolute;height:100%;left:0;background:linear-gradient(90deg,#aa83ff,#4cdbff)}
 #fadeZone{left:auto;right:0;background:var(--green)}
 .clockFoot{flex-wrap:wrap}
+
+#inspector{margin-bottom:16px;--deckA:#c4a5ff;--deckB:#52dfec}
+.inspectHead,.inspectActions,.deckName,.mixFacts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.inspectHead h2{margin:0}
+#inspectMode{color:var(--green);font-size:14px}
+.inspectActions{margin-left:auto}
+.inspectActions button{padding:7px 13px;border:1px solid var(--line);border-radius:9px;font-size:14px;color:#e2edf9;background:#172234}
+.inspectActions button:hover,.inspectActions button[aria-pressed=true]{border-color:var(--deckB)}
+#listenMix{background:var(--deckA);color:#120c1e}
+#listenMix:disabled{opacity:.5;cursor:default}
+#mixMessage,#mixLegend,.mixFacts,.deckName span,#levelReadout{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+#mixMessage:not(:empty){margin:8px 0}
+.deckName{margin:14px 0 9px;flex-wrap:nowrap}
+.deckName strong{color:var(--deckA);background:#bf9aff18;border-radius:6px;text-align:center;min-width:26px}
+.deckName.incoming{margin:9px 0 14px}
+.incoming strong{color:var(--deckB);background:#52dfec18}
+.deckName b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deckName span{margin-left:auto;white-space:nowrap}
+.mixPlot{position:relative;border-radius:10px;overflow:hidden;background:#0b1320;border:1px solid #303e54}
+#mixWaves{height:216px;margin:0}
+#needle{position:absolute;top:0;bottom:0;background:white;width:2px;box-shadow:0 0 6px #fff9}
+.mixFacts{gap:6px 22px;border-top:1px solid var(--line);padding-top:12px}
+#exitA{color:var(--deckA)}#enterB{color:var(--deckB)}
+#mixLegend{margin-top:6px;font-size:12px}
+#elapsed{white-space:nowrap}
+#hint[data-state=quiet]{color:#ffc575}
+#hint[data-state=error]{color:#ff9892}
+@media(max-width:710px){
+.inspectActions{margin:0;width:100%;justify-content:space-between}
+.deckName{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 6px}
+.deckName span{grid-column:2;margin:0}
+#mixWaves{height:184px}
+#inspector{padding:13px}
+#inspectMode{font-size:12px}
+}

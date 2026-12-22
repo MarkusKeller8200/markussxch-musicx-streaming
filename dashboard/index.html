@@ -59,8 +59,8 @@
 <div class="details">
 <h3 id="title">MusiCX</h3><div id="artist">Quelle wird geprüft</div>
 <div class="tags"><span id="format">MP3</span><span id="rate">—</span><span hidden id="mixinfo"></span></div>
-<canvas id="wave" aria-label="Pegelverlauf beim Vorhören"></canvas>
-<div class="line caption"><div id="hint" role="status">Vorhören starten für Live-Pegel</div><time id="elapsed">00:00</time></div>
+<canvas id="wave" aria-label="Signalverlauf des MP3-Streams"></canvas>
+<div class="line caption"><div id="hint" role="status">Prüfe Sendesignal …</div><time id="elapsed" hidden>00:00</time></div>
 <div id="trackClock" hidden>
 <div class="clockGrid">
 <div>Spielzeit<b id="songPosition">–</b></div>
@@ -76,8 +76,20 @@
 <button id="mute" aria-label="Stummschalten"><i data-icon="volume"></i></button>
 <input type="range" min="0" max="100" value="12" aria-label="Lautstärke" id="volume">
 </div></div></div></section>
-<section class="meters"><h2>Ausgang</h2><div class="vu"><div><label>L</label><div class="bar" id="left"></div></div><div class="scale"><label>dBFS</label><div id="db"></div></div><div><label>R</label><div class="bar" id="right"></div></div></div><div class="caption">Vorhörsignal</div></section>
+<section class="meters"><h2>Ausgang</h2><div class="vu"><div><label>L</label><div class="bar" id="left"></div></div><div class="scale"><label>dBFS</label><div id="db"></div></div><div><label>R</label><div class="bar" id="right"></div></div></div><div class="caption"><span id="levelReadout">– / –</span></div></section>
 </div>
+<section id="inspector" hidden aria-labelledby="inspectTitle">
+<div class="inspectHead"><h2 id="inspectTitle">Mix Inspector</h2><span id="inspectMode"></span>
+<div class="inspectActions"><button id="zoomMix" aria-pressed="false">Zoom</button><button id="listenMix" disabled>Mix vorhören</button></div></div>
+<div id="mixMessage" role="status">Lade Übergang …</div>
+<div id="mixPanel" hidden>
+<div class="deckName"><strong>A</strong><b id="deckA"></b><span id="metaA"></span></div>
+<div class="mixPlot"><canvas id="mixWaves" aria-label="Gemeinsame Zeitachse der beiden Titel mit Mixbereich und Blendenkurven"></canvas><div id="needle" hidden></div></div>
+<div class="deckName incoming"><strong>B</strong><b id="deckB"></b><span id="metaB"></span></div>
+<div class="mixFacts"><span id="exitA"></span><span id="enterB"></span><span id="difference"></span></div>
+<div id="mixLegend">Senkrechte Linien · Beats &nbsp; / &nbsp; Gelbe Marken · Cues &nbsp; / &nbsp; Kurven · Geplante Lautstärke</div>
+</div>
+</section>
 <div class="stats" id="stream">
 <section><h2><i data-icon="users"></i>Verbindungen</h2><div class="value" id="listeners">—</div><div class="caption" id="peak">Verbindungen laut Icecast</div></section>
 <section><h2><i data-icon="server"></i>Programmpuffer</h2><div id="coverageTime" class="value muted">—</div><div id="coverageLabel" class="caption">Noch kein Core-Plan · Ziel 48 h</div></section>

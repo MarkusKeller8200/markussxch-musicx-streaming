@@ -18,7 +18,7 @@ const icons = {
 function icon(name) {
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[name]+'"/></svg>';
 }
-document.querySelectorAll("i").forEach(el=>el.innerHTML=icon(el.dataset.icon));
+document.querySelectorAll("i[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
 function navigation(){
  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active",a.hash===(location.hash||"#dashboard")));
 }
@@ -27,7 +27,7 @@ window.addEventListener("hashchange",navigation);
 const time = date => date.toLocaleTimeString("de-CH",{timeZone:"Europe/Zurich",hour12:false});
 function tick(){$("clock").textContent=time(new Date())}
 tick();setInterval(tick,1000);
-let live=false, active=false, ctx, audio, analysers, frame;
+let live=false, active=false, audio;
 const historyBars=new Array(112).fill(0);
 const wave=$("wave"), paint=wave.getContext("2d");
 const bars=["left","right"].map(id=>Array.from({length:28},()=>
@@ -45,41 +45,105 @@ function draw(){
  });
 }
 new ResizeObserver(()=>{wave.width=wave.clientWidth*2;wave.height=140;draw()}).observe(wave);
-const samples=new Float32Array(2048);
-let last=0;
-function analyse(now){
- if(!active)return;
- if(now-last>48){
-  last=now;
-  let level=0;
-  analysers.forEach((a,j)=>{
-   a.getFloatTimeDomainData(samples);
-   let peak=0;
-   for(const x of samples)peak=Math.max(peak,Math.abs(x));
-   const db=20*Math.log10(peak||1e-6);
-   level=Math.max(level,Math.min(1,(db+48)/48));
-   bars[j].forEach((bar,k)=>bar.className=db>=-(k+1)*48/28?(k<4?"hot":"on"):"");
-  });
-  historyBars.shift();historyBars.push(level);draw();
-  const elapsed=Math.floor(audio.currentTime);
-  $("elapsed").textContent=[Math.floor(elapsed/60),elapsed%60].map(x=>String(x).padStart(2,"0")).join(":");
- }
- frame=requestAnimationFrame(analyse);
+// Passive MP3 monitor. Decoding never connects to the speakers.
+let monitor, signalQueue=[], lastSignal=0, quietSince=0;
+function signalStatus(label,state=""){
+ $("hint").dataset.state=state;
+ $("hint").textContent=label;
 }
-function stop(message="Vorhören starten für Live-Pegel"){
- active=false;cancelAnimationFrame(frame);
+function resetSignal(label,state){
+ signalQueue=[];lastSignal=quietSince=0;
+ historyBars.fill(0);draw();
+ bars.flat().forEach(el=>el.className="");
+ $("levelReadout").textContent="– / –";
+ signalStatus(label,state);
+}
+function peaks(buffer){
+ const channels=[0,Math.min(1,buffer.numberOfChannels-1)].map(i=>buffer.getChannelData(i));
+ const size=Math.round(buffer.sampleRate/20);
+ const rows=[];
+ for(let end=buffer.length-2*size;end>=size&&rows.length<10;end-=size){
+  rows.unshift(channels.map(ch=>{
+   let max=0;
+   for(let i=end-size;i<end;i++)max=Math.max(max,Math.abs(ch[i]));
+   return 20*Math.log10(max||1e-6);
+  }));
+ }
+ return rows;
+}
+async function monitorStream(session){
+ const ctx=new OfflineAudioContext(2,1,44100);
+ const res=await fetch("/musicx.mp3",{signal:session.signal});
+ if(!res.ok)throw Error();
+ const reader=res.body.getReader();
+ let tail=new Uint8Array(),pending=0;
+ while(!session.signal.aborted){
+  const {done,value}=await reader.read();
+  if(done)throw Error();
+  const block=new Uint8Array(tail.length+value.length);
+  block.set(tail);block.set(value,tail.length);
+  tail=block.slice(-264000);
+  pending+=value.length;
+  if(pending<12000||tail.length<24000)continue;
+  pending%=12000;
+  session.bytes=tail;session.at=Date.now();
+  const pcm=await ctx.decodeAudioData(tail.slice(-24000).buffer);
+  if(monitor!==session)return;
+  signalQueue=signalQueue.concat(peaks(pcm)).slice(-18);
+  lastSignal=Date.now();
+ }
+}
+function syncMonitor(){
+ const enabled=live&&!document.hidden&&location.hash!=="#library";
+ if(!enabled){
+  monitor?.abort();monitor=null;
+  resetSignal(live?"Anzeige pausiert":"Kein Signal",live?"":"error");
+ }else if(!monitor){
+  const session=monitor=new AbortController();
+  session.start=Date.now();signalStatus("Verbinde mit Icecast …");
+  monitorStream(session).catch(()=>{
+   if(monitor!==session)return;
+   session.abort();monitor=null;
+   resetSignal("Stream unterbrochen","error");
+  });
+ }
+}
+setInterval(()=>{
+ if(!monitor)return;
+ const now=Date.now();
+ if(now-(lastSignal||monitor.start)>6000){
+  monitor.abort();monitor=null;resetSignal("Keine Audiodaten","error");return;
+ }
+ const row=signalQueue.shift();
+ if(!row)return;
+ const peak=Math.max(...row);
+ if(peak<-60)quietSince=quietSince||now;else quietSince=0;
+ const silent=quietSince&&now-quietSince>=2000;
+ signalStatus(silent?"Stille · unter −60 dBFS":"Live-Signal · Icecast",silent?"quiet":"");
+ row.forEach((db,j)=>bars[j].forEach((bar,k)=>{
+  bar.className=db>=-(k+1)*48/28?(k<4?"hot":"on"):"";
+ }));
+ $("levelReadout").textContent=row.map(v=>v<-60?"−∞":Math.round(v)).join(" / ");
+ historyBars.shift();historyBars.push(Math.max(0,Math.min(1,10**(peak/40))));draw();
+},50);
+document.addEventListener("visibilitychange",syncMonitor);
+window.addEventListener("pagehide",()=>{monitor?.abort();monitor=null;stopMix()});
+function stop(message=""){
+ active=false;
  if(audio){audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();audio=null}
- if(ctx){ctx.close();ctx=null}
  document.body.classList.remove("playing");
  $("play").innerHTML=icon("play")+"Vorhören";
- $("hint").textContent=message;
- $("elapsed").textContent="00:00";
- bars.flat().forEach(el=>el.className="");historyBars.fill(0);draw();
+ $("elapsed").hidden=!message;
+ $("elapsed").textContent=message;
 }
+setInterval(()=>{
+ if(active&&audio&&!audio.paused)$("elapsed").textContent="Vorhören "+clockText(audio.currentTime);
+},500);
 let previous=12;
 function volume(){
  const value=Number($("volume").value);
  if(audio)audio.volume=value/100;
+ if(audition?.output)audition.output.gain.value=value/100;
  $("mute").innerHTML=icon(value?"volume":"mute");
  $("mute").ariaLabel=value?"Stummschalten":"Ton einschalten";
  if(value)previous=value;
@@ -89,23 +153,18 @@ $("mute").onclick=()=>{$("volume").value=Number($("volume").value)?0:previous;vo
 $("play").onclick=async()=>{
  if(active)return stop();
  if(!live)return;
+ if(audition){stopMix();set("mixMessage",scene.summary)}
  const player=new Audio();
  audio=player;active=true;volume();
  $("play").innerHTML=icon("stop")+"Stoppen";
- $("hint").textContent="Verbinde …";
+ $("elapsed").hidden=false;$("elapsed").textContent="Verbinde …";
  try{
-  ctx=new AudioContext();
-  const input=ctx.createMediaElementSource(player);
-  const split=ctx.createChannelSplitter(2);
-  input.connect(split);input.connect(ctx.destination);
-  analysers=[0,1].map(i=>{const a=ctx.createAnalyser();split.connect(a,i);return a});
   player.onerror=player.onended=()=>{if(audio===player)stop("Stream unterbrochen")};
   player.src="/musicx.mp3";
-  await Promise.all([ctx.resume(),player.play()]);
+  await player.play();
   if(audio!==player)return;
   document.body.classList.add("playing");
-  $("hint").textContent="Live-Pegel · Vorhördauer";
-  frame=requestAnimationFrame(analyse);
+  $("elapsed").hidden=false;
  }catch{if(audio===player)stop("Vorhören fehlgeschlagen")}
 };
 window.addEventListener("pagehide",()=>{if(active)stop()});
@@ -133,7 +192,7 @@ async function refresh(){
  set("next",pilot?"Testschleife":"Kein Sendeplan");
  set("description",pilot?"440 Hz und 660 Hz im Wechsel · je 2 Sekunden":"Noch keine Titel von MusiCX Core empfangen.");
  const song=data.current;
- syncClock(data);
+ syncMonitor();syncClock(data);inspect(data);
  const image=song?.cover?"/api/cover/"+song.id:"/symbol.jpg";
  if($("artwork").getAttribute("src")!==image){
    $("artwork").onerror=()=>{$("artwork").onerror=null;$("artwork").src="/symbol.jpg"};
@@ -234,28 +293,41 @@ function locateSong(full,clip){
  return (at+n)/50;
 }
 let clockTrack;
+const references=new Map();
+function reference(id){
+ if(!references.has(id)){
+  if(references.size>=2)references.delete(references.keys().next().value);
+  const loading=(async()=>{
+   const res=await fetch("/api/audio/"+id,{signal:AbortSignal.timeout(25000)});
+   if(!res.ok)throw Error();
+   const ctx=new OfflineAudioContext(1,1,8000);
+   const pcm=await ctx.decodeAudioData(await res.arrayBuffer());
+   const samples=pcm.getChannelData(0);
+   const outline=new Float32Array(Math.ceil(samples.length/80));
+   for(let i=0;i<samples.length;i++){
+    const k=Math.floor(i/80);
+    outline[k]=Math.max(outline[k],Math.abs(samples[i]));
+   }
+   return {outline,levels:energy(samples)};
+  })();
+  references.set(id,loading);
+  loading.catch(()=>{if(references.get(id)===loading)references.delete(id)});
+ }
+ return references.get(id);
+}
 async function matchLive(track){
  const signal=track.abort.signal;
  track.phase="Lade Referenz";
  const ctx=new OfflineAudioContext(1,1,8000);
- const source=await fetch("/api/audio/"+track.id,{signal});
- if(!source.ok)throw Error();
- const ref=energy((await ctx.decodeAudioData(await source.arrayBuffer())).getChannelData(0));
+ const ref=(await reference(track.id)).levels;
  track.phase="Erfasse Signal";
- const live=await fetch("/musicx.mp3",{signal});
- if(!live.ok)throw Error();
- const reader=live.body.getReader(),parts=[];
- let bytes=0;
- try{
-  while(bytes<240000){
-   const chunk=await reader.read();
-   if(chunk.done)break;
-   parts.push(chunk.value);bytes+=chunk.value.length;
-  }
- }finally{reader.cancel().catch(()=>{})}
- const now=Date.now();
+ while(!signal.aborted&&(!monitor?.bytes||monitor.bytes.length<240000)){
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ if(signal.aborted)return;
+ const now=monitor.at;
  track.phase="Vergleiche Signal";
- const samples=(await ctx.decodeAudioData(await new Blob(parts).arrayBuffer())).getChannelData(0);
+ const samples=(await ctx.decodeAudioData(monitor.bytes.slice().buffer)).getChannelData(0);
  let pos=null;
  for(const shift of [0,80,40,120]){
   pos=locateSong(ref,energy(samples.slice(-72000+shift)));
@@ -283,7 +355,7 @@ function syncClock(data){
  Object.assign(c,{seen:now,length:t.ms/1000,end:p?.end??t.ms/1000,fade:p?.fade??4,
    cue:p?.start??0,next:data.queue?.[0]?.id});
  $("trackClock").hidden=false;
- if(!c.matched&&c.tries<3&&now>=c.retry&&!c.busy&&data.live&&Number(data.bitrate)===192){
+ if(monitor&&!c.matched&&c.tries<3&&now>=c.retry&&!c.busy&&data.live&&Number(data.bitrate)===192){
   c.tries++;c.retry=now+22000;c.busy=true;c.abort=new AbortController();
   const timer=setTimeout(()=>c.abort.abort(),20000);
   matchLive(c).catch(()=>{c.phase+=" fehlgeschlagen"}).finally(()=>{clearTimeout(timer);c.busy=false});
@@ -307,5 +379,166 @@ function paintClock(){
  set("clockSync",c.matched?"≈ Live-Abgleich":pos!==null?"≈ Nach Titelwechsel":c.phase||"Warte auf Titelwechsel");
  set("mixAt",(pos===null?"Ab "+clockText(mix):"Mix ≈ "+time(new Date(c.origin+mix*1000)))+" · "+c.fade.toFixed(1)+" s");
 }
+let studioData, scene, audition, closeUp=false;
+function timeline(fade,zoom){
+ const side=zoom?1.5:8;
+ const span=fade+2*side;
+ return {side,span,fraction:t=>(t+side)/span};
+}
+function previewSchedule(end,start,fade,begin,lead){
+ const fadeAt=begin+lead;
+ return [
+  {when:begin,offset:end-fade-lead,duration:lead+fade,fadeAt},
+  {when:fadeAt,offset:start,duration:fade+4,fadeAt}
+ ];
+}
+function drawMix(){
+ const s=scene,canvas=$("mixWaves");
+ if(!s?.waves||$("inspector").hidden||!canvas.clientWidth)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(2,window.devicePixelRatio||1);
+ canvas.width=w*scale;canvas.height=h*scale;
+ const g=canvas.getContext("2d");g.scale(scale,scale);
+ const {side,span,fraction}=timeline(s.fade,closeUp);
+ const x=t=>w*fraction(t);
+ const line=(a,b,c,d,color)=>{
+  g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=color;g.stroke();
+ };
+ g.fillStyle="#52e5c510";g.fillRect(x(0),0,x(s.fade)-x(0),h);
+ const lane=(h-30)/2;
+ for(let i=0;i<2;i++){
+  const y=15+lane*(i+.5),ref=s.waves[i],origin=i?s.start:s.end-s.fade;
+  const from=i?0:-side,to=i?s.fade+side:s.fade;
+  const grid=s.grid[i];
+  if(grid&&grid.bpm>0&&grid.bpm<=300&&Number.isFinite(grid.first)){
+   const period=60/grid.bpm;
+   let k=Math.ceil((origin+from-grid.first)/period);
+   for(let t=grid.first+k*period-origin;t<to;t+=period){
+    line(x(t),y-lane*.45,x(t),y+lane*.45,"#b0c8ea35");
+   }
+  }
+  line(0,y,w,y,"#29394c");
+  if(ref){
+   g.fillStyle=i?"#52dfec":"#c4a5ff";
+   const step=w<550?2:3;
+   for(let px=Math.ceil(x(from));px<x(to);px+=step){
+    const sample=(origin+px/w*span-side)*100;
+    let peak=0;
+    for(let k=Math.floor(sample);k<Math.ceil(sample+step/w*span*100);k++)
+     peak=Math.max(peak,ref.outline[k]||0);
+    const height=Math.min(1,Math.sqrt(peak))*lane*.72;
+    g.fillRect(px,y-height/2,step-1,height);
+   }
+  }
+  for(const cue of s.tracks[i].cues||[]){
+   const t=cue/1000-origin;
+   if(t<from||t>to)continue;
+   g.fillStyle="#ffbe64";g.fillRect(x(t)-1,y-lane*.45,2,lane*.9);
+   g.fillRect(x(t)-1,y-lane*.45,6,4);
+  }
+  g.lineWidth=1.6;
+  line(x(0),y+(i?0:-lane*.41),x(s.fade),y+(i?-lane*.41:0),"#ffffffdd");
+  g.lineWidth=1;
+ }
+ g.font="600 11px Segoe UI, sans-serif";
+ for(const [t,label] of [[0,"MIX IN"],[s.fade,"MIX OUT"]]){
+  line(x(t),17,x(t),h-17,"#52e5c5aa");
+  g.textAlign="center";g.fillStyle="#75ebd6";
+  g.fillText(label,Math.max(28,Math.min(w-28,x(t))),12);
+ }
+ g.fillStyle="#afbed4";
+ for(let t=-Math.floor(side);t<=s.fade+side;t+=Math.ceil(span*53/w)){
+  if(x(t)>19&&x(t)<w-19)g.fillText((t>0?"+":"")+t+" s",x(t),h-4);
+ }
+}
+new ResizeObserver(drawMix).observe($("mixWaves"));
+function drawNeedle(){
+ const s=scene;
+ if(!s||!s.waves)return;
+ const t=audition?.started!=null?audition.ctx.currentTime-audition.started-audition.lead:
+  clockTrack?.origin!=null?(Date.now()-clockTrack.origin)/1000-(s.end-s.fade):null;
+ const pos=timeline(s.fade,closeUp).fraction(t);
+ $("needle").hidden=t==null||pos<0||pos>1;
+ $("needle").style.left=100*pos+"%";
+}
+setInterval(drawNeedle,100);
+$("zoomMix").onclick=()=>{
+ closeUp=!closeUp;$("zoomMix").setAttribute("aria-pressed",String(closeUp));drawMix();
+};
+function stopMix(){
+ const run=audition;audition=null;
+ if(run){run.abort.abort();run.ctx.close().catch(()=>{})}
+ $("listenMix").textContent="Mix vorhören";
+}
+$("listenMix").onclick=async()=>{
+ if(audition){stopMix();set("mixMessage",scene.summary);return}
+ if(!scene?.waves)return;
+ if(active)stop();
+ const s=scene,run=audition={ctx:new AudioContext(),abort:new AbortController(),lead:Math.min(4,s.end-s.fade)};
+ $("listenMix").textContent="Stopp";set("mixMessage","Lade Stereovorschau …");
+ try{
+  const ctx=run.ctx;
+  await ctx.resume();
+  const buffers=await Promise.all(s.tracks.map(async track=>{
+   const r=await fetch("/api/audio/"+track.id,{signal:run.abort.signal});
+   if(!r.ok)throw Error();
+   return ctx.decodeAudioData(await r.arrayBuffer());
+  }));
+  if(audition!==run)return;
+  const begin=run.started=ctx.currentTime+.1;
+  const plan=previewSchedule(s.end,s.start,s.fade,begin,run.lead);
+  run.output=ctx.createGain();run.output.gain.value=Number($("volume").value)/100;run.output.connect(ctx.destination);
+  buffers.forEach((buffer,i)=>{
+   const {when,offset,duration,fadeAt}=plan[i];
+   const src=ctx.createBufferSource(),gain=ctx.createGain();
+   src.buffer=buffer;src.connect(gain);gain.connect(run.output);
+   gain.gain.setValueAtTime(i?0:1,fadeAt);
+   gain.gain.linearRampToValueAtTime(i?1:0,fadeAt+s.fade);
+   if(i)src.onended=()=>{if(audition===run){stopMix();set("mixMessage",s.summary)}};
+   src.start(when,offset,duration);
+  });
+  set("mixMessage","Lokale Vorschau · Lautstärke über Now Playing");
+ }catch{if(audition===run){stopMix();set("mixMessage","Vorschau nicht verfügbar")}}
+};
+function inspect(data){
+ studioData=data;
+ const a=data?.current,b=data?.queue?.[0],p=data?.mix?.pair;
+ $("inspector").hidden=location.hash!=="#studio";
+ if($("inspector").hidden||!data?.live||!a?.ms||!b?.ms){
+  if(audition)stopMix();
+  scene=null;$("mixPanel").hidden=true;$("listenMix").disabled=true;
+  set("mixMessage","Kein Titelpaar im Sendeplan");set("inspectMode","");return;
+ }
+ const end=p?.end??a.ms/1000,fade=p?.fade??4,start=p?.start??0;
+ const key=JSON.stringify([a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason]);
+ if(scene?.key===key)return;
+ stopMix();
+ const phase=data.mix?.analysis;
+ const grid=[phase?.out?{bpm:phase.bpm,first:phase.out.phase}:a.grid,b.grid];
+ const s=scene={key,end,fade,start,grid,tracks:[a,b]};
+ $("mixPanel").hidden=false;$("listenMix").disabled=true;$("needle").hidden=true;
+ $("mixWaves").getContext("2d").clearRect(0,0,$("mixWaves").width,$("mixWaves").height);
+ set("inspectMode",(p?.beats?p.beats+" Beats":"Standardblende")+" · "+fade.toFixed(1)+" s");
+ [a,b].forEach((t,i)=>{
+  const id=i?"B":"A";
+  set("deck"+id,t.artist+" – "+t.title);
+  set("meta"+id,t.bpm+" BPM · "+t.key+(grid[i]?"":" · kein Raster"));
+ });
+ set("exitA","A · Blende "+clockText(end-fade)+" → "+clockText(end));
+ set("enterB","B · Einstieg "+start.toFixed(2)+" s");
+ set("difference","Δ "+Math.abs(a.bpm-b.bpm).toFixed(1)+" BPM");
+ s.summary=p?.beats?"Geplante Beatabweichung bis "+p.drift+" ms · "+(p.cue?"Cue berücksichtigt":"Automatische Mixpunkte"):
+  data.mix?.reason||"Standardblende ohne Beat-Abgleich";
+ set("mixMessage","Lade Wellenformen …");
+ Promise.all(s.tracks.map(t=>reference(t.id).catch(()=>null))).then(waves=>{
+  if(s!==scene)return;
+  s.waves=waves;
+  const ready=waves.every(Boolean);
+  $("listenMix").disabled=!ready;
+  set("mixMessage",ready?s.summary:"Wellenform unvollständig · Audioquelle prüfen");
+  drawMix();
+ });
+}
+window.addEventListener("hashchange",()=>{syncMonitor();inspect(studioData)});
+
 setInterval(paintClock,500);
 refresh();

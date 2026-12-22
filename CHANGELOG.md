@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Live Studio mit unabhängigem MP3-Pegel, Mix Inspector, Zoom und lokaler Stereovorschau (#34, #40, #41).
+
 - Zeitangaben im Hörerplayer und iFrame kompakt unter der Steuerung platziert (#76).
 
 - MusiCX Smart startet die Blende spätestens am benannten Outro-Cue oder am plausiblen analysierten Outro. Das gilt auch für die viersekündige Standardblende (#75).
