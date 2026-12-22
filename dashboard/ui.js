@@ -1065,6 +1065,7 @@ function qDrag(row,i){
    };
 }
 function qRender(){
+ $("weekImport").disabled=q.rows.length<=4;
  const times=queueTimes(q.rows,q.pair);
  $("qReset").disabled=!qDirty();$("qUndo").disabled=!q.undo.length;
  set("qBadge",qDirty()?"Entwurf · lokal":"Live-Plan · Vorschau");
@@ -1263,6 +1264,226 @@ function inspect(data){
  });
 }
 window.addEventListener("hashchange",()=>{syncMonitor();inspect(studioData)});
+
+// Weekly rules use Zurich wall-clock minutes. Split at midnight before checking collisions.
+function weekParts(rule){
+ const slices=[];
+ for(const day of rule.days){
+  const overnight=rule.end<rule.start;
+  slices.push({day,start:rule.start,end:overnight?1440:rule.end,carry:false});
+  if(overnight&&rule.end)slices.push({day:(day+1)%7,start:0,end:rule.end,carry:true});
+ }
+ return slices;
+}
+function weekConflict(rules,candidate){
+ const parts=weekParts(candidate);
+ for(const other of rules){
+  if(other.id===candidate.id)continue;
+  for(const a of parts)for(const b of weekParts(other)){
+   if(a.day===b.day&&a.start<b.end&&b.start<a.end)
+    return {name:other.name,day:a.day,minute:Math.max(a.start,b.start)};
+  }
+ }
+ return null;
+}
+function zurichDay(stamp){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Zurich",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(stamp);
+ const num=type=>Number(parts.find(p=>p.type===type).value);
+ return Date.UTC(num("year"),num("month")-1,num("day"));
+}
+function weekInstant(day,minutes){
+ const local=day+minutes*60000;
+ const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Zurich",hourCycle:"h23",hour:"2-digit",minute:"2-digit"});
+ const target=new Date(local).toISOString().slice(11,16);
+ // Modern Swiss civil time. The first match is the earlier occurrence in October.
+ return [120,60].map(offset=>local-offset*60000).filter(stamp=>fmt.format(stamp)===target);
+}
+function weekDuration(day,start,end){
+ const a=weekInstant(day,start),b=weekInstant(day,end+(end<=start?1440:0));
+ if(!a.length||!b.length)return {missing:true};
+ return {minutes:(b[0]-a[0])/60000,repeated:a.length>1||b.length>1};
+}
+function weekValid(r){
+ return r&&typeof r.id==="string"&&typeof r.name==="string"&&r.name.trim().length>0&&
+  ["auto","day","club","soft","set"].includes(r.mode)&&typeof r.setName==="string"&&
+  (r.mode!=="set"||r.setName.trim().length>0)&&
+  [r.start,r.end].every(v=>Number.isInteger(v)&&v>=0&&v<1440)&&r.start!==r.end&&
+  Array.isArray(r.days)&&r.days.length>0&&r.days.every(v=>Number.isInteger(v)&&v>=0&&v<7)&&
+  Array.isArray(r.songs)&&r.songs.every(t=>t&&typeof t.title==="string"&&Number.isFinite(t.ms)&&t.ms>0);
+}
+function weekMonday(day){
+ return day-((new Date(day).getUTCDay()+6)%7)*86400000;
+}
+function weekClock(m){
+ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+}
+function weekMinutes(value){
+ if(!/^\d\d:\d\d$/.test(value))return NaN;
+ return Number(value.slice(0,2))*60+Number(value.slice(3));
+}
+
+(()=>{
+ const names=["Mo","Di","Mi","Do","Fr","Sa","So"],dayMs=86400000;
+ const key="musicx.week.v1",form=$("weekForm");
+ let monday=weekMonday(zurichDay(Date.now())),rules=[],editing=null,songs=[],undo=null,version;
+ const date=(stamp,year=false)=>new Date(stamp).toLocaleDateString("de-CH",{timeZone:"UTC",day:"2-digit",month:"2-digit",...(year?{year:"numeric"}:{})});
+ const label=r=>r.mode==="set"?"DJ-Set · "+r.setName:({auto:"Tagesverlauf",soft:"Ruhig · 119 BPM",day:"Tag · 124 BPM",club:"Club · 128 BPM"})[r.mode];
+ const status=(msg,error=false)=>{
+  $("weekStatus").textContent=msg;$("weekStatus").classList.toggle("weekError",error);
+ };
+ function load(){
+  try{
+   const raw=localStorage.getItem(key),items=JSON.parse(raw??"[]");
+   if(!Array.isArray(items)||!items.every(weekValid))throw Error();
+   rules=items;version=raw;
+  }catch{version=undefined;status("Wochenplan nicht lesbar. Speichern gesperrt.",true)}
+ }
+ function persist(next,message){
+  try{
+   if(version===undefined||localStorage.getItem(key)!==version){
+    status("Plan wurde geändert oder ist nicht lesbar. Bitte Seite neu laden.",true);return false;
+   }
+   const raw=JSON.stringify(next);
+   localStorage.setItem(key,raw);version=raw;undo=rules;rules=next;
+   form.hidden=true;status(message);drawWeek();return true;
+  }catch{status("Speichern im Browser fehlgeschlagen.",true);return false}
+ }
+ function read(){
+  const mode=$("weekMode").value;
+  return {id:editing||"",name:$("weekName").value.trim(),mode,
+   start:weekMinutes($("weekStart").value),end:weekMinutes($("weekEnd").value),
+   days:checks.flatMap((box,i)=>box.checked?[i]:[]),
+   setName:mode==="set"?$("weekSetName").value.trim():"",
+   songs:mode==="set"?songs:[]};
+ }
+ function check(){
+  const r=read(),isSet=r.mode==="set";
+  $("weekSet").hidden=!isSet;$("weekSetName").required=isSet;
+  $("weekSongs").hidden=!songs.length;$("weekSetHelp").hidden=!!songs.length;
+  const length=(r.end-r.start+1440)%1440;
+  const conflict=length&&r.days.length&&weekConflict(rules,r);
+  let issue="";
+  if(!r.days.length)issue="Mindestens einen Starttag wählen.";
+  else if(!length)issue="Unterschiedliche Start- und Endzeiten eingeben.";
+  else if(conflict)issue="Konflikt mit «"+conflict.name+"» am "+names[conflict.day]+" um "+weekClock(conflict.minute)+".";
+  let info=length+" min"+(r.end<r.start?" · Ende am Folgetag":"");
+  if(isSet&&songs.length){
+   const seconds=queueTimes(songs,null).at(-1).until;
+   $("weekSetInfo").textContent=songs.length+" Titel · ca. "+clockText(seconds)+" · Kopie ab Platz 4";
+   if(seconds>length*60)info+=" · Set voraussichtlich zu lang";
+  }
+  $("weekCheck").textContent=issue||info;$("weekCheck").classList.toggle("weekError",!!issue);
+  $("weekSave").disabled=!!issue||!weekValid(r)||version===undefined;
+  return !$("weekSave").disabled;
+ }
+ const checks=names.map(name=>{
+  const day=qNode("label",""),box=qNode("input","");
+  box.type="checkbox";day.append(box,name);$("weekDays").append(day);return box;
+ });
+ function openRule(r,day=0,start=1080,tracks=[]){
+  editing=r?.id||null;songs=r?.songs||tracks;
+  $("weekEdit").textContent=r?"Sendung bearbeiten":"Neue Sendung";
+  $("weekName").value=r?.name||"";
+  $("weekMode").value=r?.mode||(songs.length?"set":"auto");
+  $("weekSetName").value=r?.setName||"";
+  $("weekTracks").replaceChildren(...songs.map(t=>qNode("li",t.artist+" – "+t.title)));
+  $("weekStart").value=weekClock(r?.start??start);
+  const duration=songs.length?Math.ceil(queueTimes(songs,null).at(-1).until/60):60;
+  $("weekEnd").value=weekClock(r?.end??((start+Math.min(1439,duration))%1440));
+  checks.forEach((box,i)=>box.checked=r?r.days.includes(i):day===i);
+  form.hidden=false;check();$("weekName").focus();
+ }
+ form.oninput=check;
+ form.onsubmit=e=>{
+  e.preventDefault();if(!check())return;
+  const r=read();
+  if(editing&&!rules.some(item=>item.id===editing)){
+   status("Die Sendung wurde zwischenzeitlich entfernt. Bitte neu anlegen.",true);return;
+  }
+  if(!editing)r.id=crypto.randomUUID();
+  persist([...rules.filter(x=>x.id!==editing),r],"Wöchentliche Sendung im Browser gespeichert.");
+ };
+ $("weekCancel").onclick=()=>{form.hidden=true};
+ $("weekAdd").onclick=()=>openRule(null);
+ function drawWeek(){
+  const grid=$("weekGrid"),today=zurichDay(Date.now());
+  $("weekRange").textContent=date(monday)+" – "+date(monday+6*dayMs,true);
+  const scale=qNode("div","","weekScale");
+  for(let hour=0;hour<=24;hour+=2)scale.append(qNode("span",String(hour).padStart(2,"0")));
+  grid.replaceChildren(scale);
+  const notices=new Set(),lanes=[];
+  for(let i=0;i<7;i++){
+   const stamp=monday+i*dayMs;
+   const row=qNode("div","","weekRow"),lane=qNode("div","","weekLane");
+   const tag=qButton(names[i]+" "+date(stamp),"Sendung hinzufügen · "+names[i],()=>openRule(null,i));
+   if(stamp===today)tag.className="weekToday";
+   const span=weekDuration(stamp,0,0);
+   if(span.minutes!==1440)notices.add(names[i]+" "+date(stamp)+" · "+span.minutes/60+" Stunden. Fehlt die Start- oder Endzeit, entfällt die Sendung. Doppelte Zeiten gelten beim ersten Auftreten.");
+   lane.onclick=e=>{
+    if(e.target!==lane)return;
+    const slot=Math.max(0,Math.min(47,Math.floor(e.offsetX/lane.clientWidth*48)));
+    openRule(null,i,slot*30);
+   };
+   lanes.push(lane);row.append(tag,lane);grid.append(row);
+  }
+  const list=$("weekList");list.replaceChildren();
+  if(!rules.length)list.append(qNode("p","Noch keine Sendungen. Wähle einen Tag oder eine freie Stelle im Raster."));
+  const ordered=rules.slice().sort((a,b)=>a.days[0]-b.days[0]||a.start-b.start);
+  for(const r of ordered){
+   const range=weekClock(r.start)+"–"+weekClock(r.end)+(r.end<r.start?" +1":"");
+   for(const p of weekParts(r)){
+    const stamp=monday+(p.day-(p.carry?1:0))*dayMs;
+    const span=weekDuration(stamp,r.start,r.end);
+    const title=names[p.day]+" · "+r.name+" · "+range+" · "+label(r);
+    const block=qButton(r.name,title,()=>openRule(r));
+    block.dataset.profile=r.mode;block.className="weekBlock";
+    block.style.left=p.start/14.4+"%";block.style.width=(p.end-p.start)/14.4+"%";
+    if(span.missing){
+     block.classList.add("weekSkip");
+     notices.add(r.name+" · "+date(stamp)+" entfällt in dieser Vorschau wegen der Zeitumstellung.");
+    }else if(span.repeated||span.minutes!==(r.end-r.start+1440)%1440)
+     notices.add(r.name+" · "+date(stamp)+" · "+span.minutes+" min tatsächliche Laufzeit.");
+    lanes[p.day].append(block);
+   }
+   const line=qNode("div","","qBar weekEntry"),info=qNode("div","");
+   info.append(qNode("b",r.name),qNode("div",r.days.map(i=>names[i]).join(", ")+" · "+range+" · "+label(r)+(r.mode==="set"?" · "+(r.songs.length?r.songs.length+" Titel":"Reservierung"):"")));
+   line.dataset.profile=r.mode;
+   line.append(info,qButton("Bearbeiten","Bearbeiten · "+r.name,()=>openRule(r)),
+    qButton("Entfernen","Entfernen · "+r.name,()=>persist(rules.filter(x=>x.id!==r.id),"Wöchentliche Sendung entfernt.")));
+   list.append(line);
+  }
+  $("weekNote").replaceChildren(...Array.from(notices,text=>qNode("div",text)));
+  if(undo){
+   $("weekStatus").append(" ",qButton("Rückgängig","Letzte Planänderung rückgängig machen",()=>{
+    if(persist(undo,"Änderung rückgängig gemacht.")){undo=null;status("Änderung rückgängig gemacht.")}
+   }));
+  }
+ }
+ for(const [id,step] of [["weekPrev",-1],["weekNext",1],["weekToday",0]])$(id).onclick=()=>{
+  monday=step?monday+step*7*dayMs:weekMonday(zurichDay(Date.now()));
+  if(undo)$("weekStatus").querySelector("button")?.remove();
+  drawWeek();
+ };
+ let pending=null;
+ $("weekImport").onclick=()=>{
+  if(q.rows.length<=4)return;
+  pending=q.rows.slice(4).map(({id,artist,title,ms})=>({id,artist,title,ms}));
+  location.hash="#week";
+ };
+ function routeWeek(){
+  $("week").hidden=location.hash!=="#week";
+  if($("week").hidden)return;
+  const previous=version;
+  undo=null;status("");load();drawWeek();
+  if(!form.hidden&&previous!==version){
+   form.hidden=true;status("Plan in einem anderen Tab geändert. Bitte Sendung erneut öffnen.",true);
+  }
+  if(pending){openRule(null,0,1080,pending);pending=null}
+  else if(!form.hidden)check();
+ }
+ window.addEventListener("hashchange",routeWeek);
+ routeWeek();
+})();
 
 setInterval(paintClock,500);
 refresh();

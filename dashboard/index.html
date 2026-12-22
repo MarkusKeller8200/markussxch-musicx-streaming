@@ -22,6 +22,7 @@
 <a href="#library"><i data-icon="phones"></i>Musikbibliothek</a>
 <a href="#autodj"><i data-icon="repeat"></i>Auto-DJ</a>
 <a href="#plan"><i data-icon="calendar"></i>Sendeplan</a>
+<a href="#week"><i data-icon="calendar"></i>Wochenplan</a>
 <a href="#stream"><i data-icon="radio"></i>Streaming</a>
 <a href="#system"><i data-icon="monitor"></i>Monitoring</a>
 </nav>
@@ -52,6 +53,39 @@
 <div id="songs"></div>
 <div class="libline pages"><button id="previous">‹ Zurück</button><div id="page"></div><button id="forward">Weiter ›</button></div>
 </section></div>
+<section id="week" hidden aria-labelledby="weekTitle">
+<div class="qBar"><h2 id="weekTitle">Wochenplan</h2><span class="weekTag">Lokaler Entwurf</span><a href="#plan">Zum Sendeplan →</a></div>
+<p class="caption">Jede Woche · Schweizer Ortszeit · freie Zeiten folgen dem Tagesverlauf. Der Live-Sender bleibt unverändert.</p>
+<div class="qBar weekNav">
+<button id="weekPrev" aria-label="Vorherige Woche">‹</button><b id="weekRange"></b><button id="weekNext" aria-label="Nächste Woche">›</button>
+<button id="weekToday">Heute</button><button id="weekAdd">+ Sendung</button>
+</div>
+<div id="weekScroll" tabindex="0" role="region" aria-label="Wochenraster von Montag bis Sonntag"><div id="weekGrid"></div></div>
+<div class="qBar weekLegend"><span data-profile="auto">Tagesverlauf</span><span data-profile="soft">Ruhig</span><span data-profile="day">Tag</span><span data-profile="club">Club</span><span data-profile="set">DJ-Set</span></div>
+<div id="weekNote"></div>
+<form id="weekForm" hidden>
+<div class="qBar"><b id="weekEdit">Neue Sendung</b><span>Wöchentlich wiederholen</span></div>
+<div class="weekFields">
+<label>Sendung<input id="weekName" required maxlength="70" placeholder="Name der Sendung"></label>
+<label>Programm<select id="weekMode">
+<option value="auto">Tagesverlauf</option><option value="soft">Ruhig · 119 BPM</option>
+<option value="day">Tag · 124 BPM</option><option value="club">Club · 128 BPM</option><option value="set">DJ-Set</option>
+</select></label>
+<label>Beginn<input type="time" id="weekStart" required></label>
+<label>Ende<input type="time" id="weekEnd" required></label>
+</div>
+<div id="weekSet" hidden>
+<label>Set-Name<input id="weekSetName" maxlength="70" placeholder="Name des DJ-Sets"></label>
+<details id="weekSongs"><summary id="weekSetInfo"></summary><ol id="weekTracks"></ol></details>
+<span id="weekSetHelp">Ohne Titelliste wird ein Platz für das Set reserviert. Für ein Set mit Titeln wähle in der Warteschlange «Als DJ-Set planen».</span>
+</div>
+<fieldset id="weekDays"><legend>Starttage</legend></fieldset>
+<div id="weekCheck" role="status"></div>
+<div class="qBar"><button id="weekSave">Speichern</button><button type="button" id="weekCancel">Abbrechen</button></div>
+</form>
+<div id="weekStatus" role="status"></div>
+<div id="weekList"></div>
+</section>
 <section id="queue" hidden aria-labelledby="queueTitle">
 <div class="qBar" id="plan"><h2 id="queueTitle">Warteschlange</h2><span id="qBadge">Lokaler Entwurf</span><a id="qSwitch" href="#plan">Zeitachse →</a><span id="qTotal"></span></div>
 <div id="schedule" hidden>
@@ -78,6 +112,7 @@
 <div class="qBar">
 <input type="search" id="qSearch" aria-label="Titel aus der Bibliothek einfügen" placeholder="Titel oder Interpret suchen …" maxlength="120">
 <button id="qUndo" disabled>Rückgängig</button><button id="qReset" disabled>Zum Live-Plan</button>
+<button id="weekImport" disabled>Als DJ-Set planen</button><a href="#week">Wochenplan →</a>
 </div>
 <div id="qResults"></div>
 <div id="qStatus" role="status">Warte auf den Sendeplan …</div>

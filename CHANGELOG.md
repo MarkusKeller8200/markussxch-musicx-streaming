@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Lokaler Wochenplan mit Musikprofilen, DJ-Sets, Konfliktprüfung und Schweizer Zeitumstellung (#45).
+
 - Sendeplan mit zwei Decks, grafischen Überblendungen, Live-Position, Zoom und verschiebbaren Blöcken im lokalen Entwurf (#44).
 
 - Warteschlange als lokaler Entwurf mit geschützten Plätzen, Bibliothekssuche, Rückgängig und Übergangsvorschau (#43).

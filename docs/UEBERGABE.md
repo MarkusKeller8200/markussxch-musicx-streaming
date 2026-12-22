@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+**22.12.2026 · #45** — Lokaler Wochenplan mit wiederkehrenden Profilen, DJ-Set-Kopien aus der Warteschlange, Konfliktprüfung und Schweizer Zeitumstellung. 22 Studio-Tests bestanden. Browser-Test mit Nachtfenster, Neuladen, Folgewoche, Konflikt, Set-Übernahme und mobiler Breite. Automatische Ausstrahlung offen. #67 unverändert.
+
 **22.12.2026 · #44** — Sendeplan und Warteschlange teilen einen lokalen Entwurf. Zwei Decks, Zeitachse mit vier Zoomstufen, Mixbereiche, Live-Position und geschützte Plätze. 18 Studio-Tests bestanden, inklusive Schweizer Tageswechsel. Browser-Test auf Desktop und 375 px, Titelwechsel, Verschieben per Schaltfläche und Rückgängig über beide Ansichten geprüft. Nach dem ersten Übergang weiterhin 4 s als Schätzung. Keine Live-Übernahme, #67 läuft unverändert.
 
 **22.12.2026 · #43** — Warteschlange als lokaler Entwurf mit Suche, Verschieben, Einfügen, Entfernen, Rückgängig und Mixvorschau. Laufender und drei angekündigte Titel geschützt. 16 Studio-Tests bestanden. Im Browser Reihenfolge per Pfeil, Neuladen, Einfügen, Rücknahme, schmale Ansicht und stumme Vorschau geprüft. Live-Übernahme und Neuberechnung realer Mixpunkte und Reserve offen. #67 unverändert. #74 abgeschlossen, sieben von zehn Messungen zuverlässig, Median +17 ms, Bereich −10 bis +59,5 ms. Keine pauschale Korrektur aktiviert.

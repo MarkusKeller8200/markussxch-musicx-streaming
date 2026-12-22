@@ -6,7 +6,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
-for (const name of ["axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
+for (const name of ["weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+                    "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
   assert.notEqual(start,-1);
@@ -14,6 +15,36 @@ for (const name of ["axisLayout","axisLabel","queueChange","queueTimes","queueRe
 }
 
 const queue = Array.from("abcdef",id=>({id,title:id,ms:200000}));
+const sunday={id:"a",name:"Night",mode:"club",start:1380,end:60,days:[6],setName:"",songs:[]};
+test("Sunday overnight overlaps Monday but touching boundaries and self edits are allowed",()=>{
+  const monday={...sunday,id:"b",start:30,end:120,days:[0,2]};
+  assert.equal(studio.weekConflict([sunday],monday).minute,30);
+  assert.equal(studio.weekConflict([monday],sunday).day,0);
+  assert.equal(studio.weekConflict([sunday],{...monday,start:60}),null);
+  assert.equal(studio.weekConflict([sunday],sunday),null);
+  assert.equal(studio.weekParts({...sunday,end:0}).length,1);
+});
+test("weekly series validate times, start days, profiles and set names",()=>{
+  assert.ok(studio.weekValid(sunday));
+  for(const change of [{start:60},{days:[]},{days:[7]},{mode:"other"},{mode:"set"},{end:1440}])
+    assert.ok(!studio.weekValid({...sunday,...change}));
+  assert.ok(studio.weekValid({...sunday,mode:"set",setName:"Test",songs:queue}));
+  assert.equal(studio.weekClock(studio.weekMinutes("09:05")),"09:05");
+});
+test("Swiss daylight saving skips missing times and chooses the first repeated hour",()=>{
+  const spring=Date.UTC(2027,2,28),fall=Date.UTC(2027,9,31);
+  assert.equal(studio.weekDuration(spring,0,0).minutes,1380);
+  assert.ok(studio.weekDuration(spring,150,180).missing);
+  assert.ok(studio.weekDuration(spring-86400000,1380,150).missing);
+  assert.equal(studio.weekDuration(spring,60,240).minutes,120);
+  assert.equal(studio.weekDuration(fall,0,0).minutes,1500);
+  assert.equal(studio.weekDuration(fall,150,210).minutes,120);
+  assert.equal(studio.weekInstant(fall,150)[0],Date.UTC(2027,9,31,0,30));
+});
+test("Zurich week starts on local Monday across year boundary",()=>{
+  assert.equal(studio.weekMonday(studio.zurichDay(Date.UTC(2027,0,3,23,15))),Date.UTC(2027,0,4));
+  assert.equal(studio.weekMonday(Date.UTC(2027,0,1)),Date.UTC(2026,11,28));
+});
 test("alternate lanes overlap by the outgoing fade at every zoom",()=>{
   const times=studio.queueTimes(queue,{end:185,fade:8.0679,start:.1});
   for(const minutes of [2,15,30,60]){

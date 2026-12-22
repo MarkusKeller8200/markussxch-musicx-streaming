@@ -1,5 +1,13 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Wochenplan
+
+Im [Wochenplan](http://127.0.0.1:18081/#week) legt «+ Sendung» ein wiederkehrendes Zeitfenster an. Ein Klick ins Raster übernimmt Wochentag und Beginn im Halbstundenraster. Das Formular erlaubt minutengenaue Zeiten und mehrere Starttage. Ein früheres Ende liegt am Folgetag. Gleiche Anfangs- und Endzeiten sowie Überschneidungen sind gesperrt. Direkt angrenzende Sendungen sind zulässig. Änderungen gelten für die ganze Serie, auch wenn eine andere Woche angezeigt wird.
+
+Zur Auswahl stehen Tagesverlauf, Ruhig, Tag, Club und DJ-Set. «Als DJ-Set planen» kopiert die Titel ab Position 4 der Warteschlange. Die vorgeschlagene Länge beruht auf geschätzten Vier-Sekunden-Blenden. Ein Set ohne Titelliste reserviert das Zeitfenster. Die Liste ist eine Kopie der Titelinformationen ohne Audiodateien und ohne nachträgliche Synchronisation.
+
+Der Entwurf bleibt im Browser und steuert den Sender nicht. Die Vorschau verwendet Europe/Zurich. Bei der Zeitumstellung im Frühling entfällt ein Termin mit nicht existierendem Beginn oder Ende. Bei doppelt vorkommenden Uhrzeiten im Herbst gilt jeweils das erste Auftreten. Das Raster zeigt die Ortszeiten, Hinweise unter dem Raster zeigen abweichende Laufzeiten.
+
 ## Visueller Sendeplan
 
 Der [Sendeplan](http://127.0.0.1:18081/#plan) zeigt die Warteschlange auf zwei abwechselnden Spuren. Orange Flächen markieren den gemeinsamen Mixbereich. Wähle einen Block, um Einsatz, Ende und eingehende Blende zu prüfen. Mit «Früher» oder «Später» oder durch Ziehen auf einen freien Block änderst du die Reihenfolge. Die ersten vier Blöcke bleiben geschützt. «Rückgängig» gilt in beiden Ansichten bis zur nächsten Aktualisierung des Plans oder zum Neuladen.

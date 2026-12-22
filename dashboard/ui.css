@@ -39,6 +39,48 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 #autodj summary{cursor:pointer;color:var(--b)}
 #timeline div{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 #queue{margin-bottom:16px;font-size:14px;scroll-margin-top:12px}
+#week{margin-bottom:16px;font-size:14px;scroll-margin-top:12px}
+#week .qBar h2{margin:0}
+#week .weekTag{color:#d2bcff;background:#382b54;border-radius:7px;padding:4px 9px;font-size:12px}
+#week .qBar>a,#weekAdd{margin-left:auto}
+#week button,#week input:not([type=checkbox]),#week select{font:inherit;border:1px solid #394d67;border-radius:8px;padding:8px 11px;color:white;background:#202e42;cursor:pointer}
+#week button:hover:enabled{border-color:var(--v)}
+#week button:disabled{opacity:.45;cursor:default}
+#week #weekSave,#week #weekAdd{background:#684aaa;border-color:#9278ca;font-weight:600}
+#weekScroll{overflow-x:auto;scrollbar-color:#465572 #101622;margin-top:12px}
+#weekGrid{min-width:714px;border-radius:10px;background:#0e1725;padding:10px 12px 6px 0}
+.weekScale{display:flex;margin:0 -6px 4px 87px;justify-content:space-between;font-size:11px;color:var(--soft)}
+.weekRow{display:grid;grid-template-columns:94px 1fr;align-items:center;border-top:1px solid #253245}
+#week .weekRow>button{position:sticky;left:0;background:#0e1725;border:none;z-index:1;color:#c3d2e6;font-size:13px;font-weight:600;text-align:left;height:43px}
+#week .weekRow>button.weekToday{color:var(--green)}
+.weekLane{height:43px;position:relative;cursor:crosshair;background:linear-gradient(90deg,#36445d 1px,transparent 1px) 0 0/8.333333% 100%}
+.weekLane:hover{background-color:#192436}
+#week [data-profile=auto]{--tone:#9cb2d2}
+#week [data-profile=soft]{--tone:#56dfbf}
+#week [data-profile=day]{--tone:#56c8ff}
+#week [data-profile=club]{--tone:#be9aff}
+#week [data-profile=set]{--tone:#ffbc66}
+#week .weekBlock{position:absolute;top:4px;height:35px;min-width:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0;text-indent:5px;text-align:left;font-size:12px;font-weight:600;border:1px solid var(--tone);border-radius:6px;background:color-mix(in srgb,var(--tone) 24%,#101b2a);color:var(--tone)}
+#week .weekBlock.weekSkip{border-style:dashed;opacity:.5;text-decoration:line-through}
+#week .weekLegend{margin:12px 0;gap:14px;font-size:12px;color:var(--soft)}
+.weekLegend span:before{content:"";display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:3px;background:var(--tone)}
+#weekForm{padding:15px;border:1px solid var(--line);background:#101b2a;border-radius:12px;margin:15px 0}
+.weekFields{display:grid;grid-template-columns:2fr 1.5fr 1fr 1fr;gap:10px;margin-top:10px}
+#weekForm label,#weekForm legend,#weekForm span,#weekList,#weekCheck{font-size:13px;color:var(--soft)}
+#week input:not([type=checkbox]),#week select{display:block;width:100%;min-width:0;margin-top:5px;background:#0c1420}
+#week input[type=checkbox]{accent-color:#a887ff}
+#weekDays{padding:0;border:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+#weekDays label{display:flex;align-items:center;gap:3px;padding:5px 9px;background:#1c2c40;cursor:pointer;border-radius:7px}
+#weekDays label:has(:checked){color:white;background:#4f3879}
+#weekStatus,#weekCheck{margin:10px 0;color:var(--green)}
+#week .weekError,#weekNote{color:#ffb975}
+#weekSet{margin-top:8px;overflow-wrap:anywhere}
+#weekSongs{margin:8px 0}
+#week .weekEntry{border-left:3px solid var(--tone);padding:9px 12px;background:#121d2d;margin-top:7px;border-radius:6px}
+.weekEntry>div{flex:1 1 210px;overflow-wrap:anywhere}
+.weekEntry b{color:white;font-size:15px}
+@media(max-width:950px){.weekFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#week .qBar>a,#weekAdd{margin-left:0}#week .weekNav button{padding:6px 8px}.weekFields label:nth-child(-n+2){grid-column:1/-1}#week{padding:13px}}
 .qBar,.qActions,.qResult{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .qBar h2{margin:0 5px 0 0}
 #qBadge{color:var(--v);background:#362c51;padding:4px 9px;border-radius:8px;font-size:12px;font-weight:650}
