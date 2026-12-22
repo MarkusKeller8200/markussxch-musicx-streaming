@@ -27,8 +27,12 @@ def frequencies(samples):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["up", "down", "test", "config", "dj", "radio", "smart"])
+    parser.add_argument("action", choices=["up", "down", "test", "config", "dj", "radio", "smart", "rehearse", "adaptive"])
     args = parser.parse_args()
+    if args.action in ("rehearse", "adaptive"):
+        import adaptive_main
+        adaptive_main.run(args.action == "adaptive")
+        return
     test = args.action == "test"
     port = 18001 if test else 18000
     project = "musicx-check-" + secrets.token_hex(4) if test else "musicx-pilot"

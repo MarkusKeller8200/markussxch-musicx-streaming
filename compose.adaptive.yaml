@@ -1,0 +1,9 @@
+services:
+  icecast:
+    environment:
+      MUSICX_ADAPTIVE: "1"
+  liquidsoap:
+    environment:
+      MUSICX_MOUNT: /smart.mp3
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; assert u.urlopen('http://icecast:8000/smart.mp3',timeout=4).read(1024)"]

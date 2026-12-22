@@ -19,12 +19,18 @@ def write_audio(path):
                 out.writeframesraw(struct.pack("<hh", sample, sample))
 
 
-def icecast_config(key):
+def icecast_config(key, adaptive=False):
     if len(key) != 48 or any(c not in "0123456789abcdef" for c in key):
         raise ValueError("Invalid pilot key")
+    fallback = """<mount type="normal">
+    <mount-name>/musicx.mp3</mount-name>
+    <fallback-mount>/smart.mp3</fallback-mount>
+    <fallback-override>1</fallback-override>
+  </mount>""" if adaptive else ""
     return f"""<icecast>
   <location>Local</location><admin>radio@example.invalid</admin>
-  <limits><clients>12</clients><sources>1</sources><burst-size>4096</burst-size></limits>
+  <limits><clients>12</clients><sources>{2 if adaptive else 1}</sources><burst-size>4096</burst-size></limits>
+  {fallback}
   <authentication>
     <source-password>{key}</source-password>
     <relay-password>{secrets.token_hex(24)}</relay-password>
@@ -45,7 +51,7 @@ if __name__ == "__main__":
     os.umask(0o077)
     if sys.argv[1] == "icecast":
         config = Path("/tmp/musicx.xml")
-        config.write_text(icecast_config(os.environ.pop("MUSICX_SOURCE")))
+        config.write_text(icecast_config(os.environ.pop("MUSICX_SOURCE"), os.getenv("MUSICX_ADAPTIVE") == "1"))
         os.execl("/usr/bin/icecast2", "icecast2", "-c", str(config))
     elif sys.argv[1] == "liquidsoap":
         write_audio("/tmp/musicx.wav")

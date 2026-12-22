@@ -14,9 +14,10 @@ end
 
 mix = cross(assume_autocue=false, duration=4., transition, tracks)
 mix = normalize(target=-15., gain_max=3., gain_min=-10., mix)
+destination = if environment.get("MUSICX_MOUNT") == "/smart.mp3" then "/smart.mp3" else "/musicx.mp3" end
 output.icecast(
   %mp3(bitrate=192, stereo=true, samplerate=44100),
   host="icecast", port=8000, password=environment.get("MUSICX_SOURCE"),
-  mount="/musicx.mp3", name=environment.get("MUSICX_STATION"), public=false,
+  mount=destination, name=environment.get("MUSICX_STATION"), public=false,
   fallible=true, mix
 )

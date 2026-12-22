@@ -264,7 +264,7 @@ def docker_ready():
 def smart():
     import dashboard
     try:
-        return dashboard.live_info().get("server_name") == "MusiCX Smart"
+        return dashboard.live_info().get("server_name") in ("MusiCX Smart", "MusiCX Adaptive")
     except (OSError, ValueError, KeyError, TypeError):
         return False
 

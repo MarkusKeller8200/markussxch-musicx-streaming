@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #136 Optionaler Hauptstream mit Icecast-Rückfall in Arbeit. Docker-Zugriff lokal verweigert. Die produktive Umschaltung und die isolierte Icecast-Probe stehen noch aus. Bei laufendem Testsender im Projektordner python pilot.py adaptive aufrufen. Der Befehl prüft zuerst auf Port 18003, aktualisiert bei Bedarf das verwaltete Dashboard und startet Icecast erst nach erfolgreicher Probe neu. Fenster für die Übertragung offen lassen. Strg+C beendet die Weiterleitung. Vollständiger Rückbau mit python pilot.py smart.
+
 22.12.2026 · #135 python teststream_clock.py prüft die Testsender-Zeitachse am empfangenen MP3-Signal. Fünf Live-Stichproben über zwei Titel ergaben −26,8 bis −13,0 ms (Audio minus berechnete Position). Während des Basswechsels keine Wertung. Browserlatenz und Beatversatz sind separate Messgrössen. Hauptsender unverändert, Docker-Zugriff für #133 weiterhin offen.
 
 22.12.2026 · #134 Now Playing, Miniplayer, Pegel und Mix Inspector folgen der aktiven Hörquelle. Der Testsender liefert eigene Titelpaare, Mixpunkte und Tempokurven. Die Playerzeit berücksichtigt Pufferpausen. Hauptprogramm und dessen Messprotokoll bleiben getrennt. Nach Dashboard-Update geöffnete Tabs neu laden.

@@ -1,5 +1,14 @@
 # MusiCX Streaming
 
+### Adaptive Engine am Hauptstream testen (#136)
+
+Voraussetzungen sind Docker Desktop mit Linux-Containern, lokales FFmpeg, ein laufender Smart-Sender und ein im Live-Studio gestarteter Testsender. Die Übertragung bleibt lokal. Für die Probe muss ein Hörplatz am Testsender frei sein.
+
+- `python pilot.py rehearse` startet ein separates Compose-Projekt auf 127.0.0.1:18003. Ein einzelner Hörer muss erst die MP3-Daten der Engine, dann einen 440-Hz-Ersatzton und anschliessend wieder die Engine empfangen. Das Projekt wird danach abgebaut.
+- `python pilot.py adaptive` führt diese Probe bei jedem Aufruf durch. Bei Erfolg wird bei Bedarf das verwaltete Dashboard samt Testsender neu gestartet. Der anschliessende Umbau von Icecast unterbricht bestehende Verbindungen kurz. Player gegebenenfalls neu verbinden. Bei fehlgeschlagener Probe bleibt der Hauptsender unverändert.
+- Das Terminal offen lassen. Die Weiterleitung übernimmt die MP3-Daten des lokalen Testsenders ohne weiteren Encoder. Die Hör-URL bleibt [musicx.mp3](http://127.0.0.1:18000/musicx.mp3). Liquidsoap sendet parallel auf `/smart.mp3`. Bei Abbruch der Engine übernimmt diese Quelle, die Weiterleitung versucht es nach zehn Sekunden erneut. Bei getrennten Zeitachsen kann der Titel springen. Der Rückfall schützt nicht vor dem Ausfall von Icecast selbst.
+- Mit Strg+C die Weiterleitung beenden und Liquidsoap als Ersatz aktiv lassen. Mit `python pilot.py smart` anschliessend die ursprüngliche Konfiguration wiederherstellen. Das startet die Container erneut. Der normale Windows-Start aktiviert die Weiterleitung nicht automatisch.
+
 **Testsender im Alltag** · Im Live-Studio «In diesem Browser beim Vorhören den Testsender bevorzugen» aktivieren. Die Wahl bleibt beim Menüwechsel und beim nächsten Start erhalten. Bei inaktivem Testkanal startet der Hauptsender. Now Playing, Miniplayer, Signal und Mix Inspector folgen dem aktiven Sender. Im Teststream laufen Spielzeit und Mix-Countdown mit der Playerzeit. Bei Pufferpausen bleibt die Anzeige stehen. Ohne Wiedergabe erscheint das Hauptprogramm. Die Icecast-URL bleibt unverändert.
 
 **Zeitanzeige prüfen** · Bei laufendem Testsender im Projektordner `python teststream_clock.py` ausführen. Der stille Test liest sechs Sekunden MP3 über eine eigene Verbindung und vergleicht zwei getrennte Abschnitte mit der lokalen Titeldatei. `audio_minus_clock_ms` ist positiv, wenn der Ton der berechneten Position vorauseilt. Negative Werte bedeuten, dass der Ton hinterherläuft. Bei laufendem Mix, Tempo-Rückführung, uneindeutigem Signal oder mehr als 5 ms Differenz zwischen den Messpunkten meldet das Skript `reliable=false` und endet mit Code 1. Nach der Rückführung erneut messen. Die Messung erfasst weder Browser- und Geräteverzögerung noch den Beatversatz zwischen den Decks. Die Hörverbindung belegt vorübergehend einen Platz im Testkanal.

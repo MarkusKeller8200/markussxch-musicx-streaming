@@ -370,7 +370,7 @@ async function refresh(){
 }
 function displayStatus(data){
  live=!!data.live;
- const label=data.testSource?"Teststream":"Hauptstream";
+ const label=data.testSource?"Teststream":data.fallback?"Ersatz · Liquidsoap":data.adaptive?"Hauptstream · Adaptiv":"Hauptstream";
  for(const id of ["sourceBadge","studioSource","air"]){
   set(id,live?label:"Offline");$(id).classList.toggle("testSource",!!data.testSource);
  }
@@ -467,7 +467,8 @@ function renderDJ(data){
  const mix=data.mix, a=mix?.analysis, p=mix?.pair;
  $("smart").hidden=!mix;
  if(mix){
-  set("mixTitle",p?.beats?"Geplant · "+p.beats+" Beats · "+p.fade.toFixed(1)+" s":"Standardblende · 4 s");
+  set("mixTitle",data.engineWindow?({swap:"Basswechsel",blend:"Weicher Basswechsel",none:"Klassisch"}[p.mode])+" · "+p.fade.toFixed(1)+" s":
+    p?.beats?"Geplant · "+p.beats+" Beats · "+p.fade.toFixed(1)+" s":"Standardblende · 4 s");
   set("mixCount",(mix.adaptive||0)+" adaptive Übergänge im Plan");
   set("mixTiming",p?.beats?"Blende ab "+stamp((p.end-p.fade)*1000)+" · Ende "+stamp(p.end*1000)+" · Einstieg Folgetitel "+p.start.toFixed(2)+" s":mix.reason||"Kein sicherer Beat-Abgleich für dieses Titelpaar");
   set("mixDetails",a?"Analyse · "+a.source+" · "+a.bpm+" BPM · Intro bis "+stamp(a.intro*1000)+" · "+a.breaks.length+" Breaks · Outro ab "+stamp(a.outro*1000)+(p?.beats?" · Berechnete Tempoabweichung bis "+p.drift+" ms":""):"Audioanalyse ausstehend");
@@ -1943,7 +1944,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber};
- s.testWindow=data.testWindow;s.testSource=data.testSource;
+ s.testWindow=data.testWindow||data.engineWindow;s.testSource=data.testSource;
  set("planHeading",historyNumber?"Messverlauf · Hörprobe":data.testSource?"Teststream · nächster Übergang":"Auto-DJ · nächster Übergang");
  if(historyNumber){
   $("mixEditor").hidden=true;$("editMix").setAttribute("aria-expanded","false");
@@ -1978,7 +1979,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  s.summary=p?.beats?"Geplante Beatabweichung bis "+p.drift+" ms · "+(p.cue?"Cue berücksichtigt":"Automatische Mixpunkte"):
   data.mix?.reason||"Standardblende ohne Beat-Abgleich";
  set("mixMessage","Lade Wellenformen …");
- if(data.testWindow){
+ if(s.testWindow){
   s.summary=({swap:"Basswechsel",blend:"Weicher Basswechsel",none:"Klassisch"}[p.mode])+" · "+p.reason;
   set("planReason",s.summary+(p.drift!=null?" · max. "+p.drift+" ms vor EQ":""));
  }

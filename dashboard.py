@@ -37,13 +37,19 @@ def snapshot(payload):
     if isinstance(sources, dict):
         sources = [sources]
     info = {"online": True, "live": False, "server": stats.get("server_id")}
-    for source in sources:
-        if urlsplit(source.get("listenurl") or "").path == MOUNT:
+    mounts = {urlsplit(s.get("listenurl") or "").path: s for s in sources}
+    for path in (MOUNT, "/smart.mp3"):
+        if path in mounts:
+            source = mounts[path]
+            if path != MOUNT:
+                info["fallback"] = True
+            elif source.get("server_name") == "MusiCX Adaptive":
+                info["adaptive"] = True
             info.update(live=True, **{k: source.get(k) for k in (
                 "listeners", "bitrate", "listener_peak", "channels", "samplerate",
                 "title", "artist", "server_name", "stream_start_iso8601", "server_type")})
             break
-    smart = info.get("server_name") == "MusiCX Smart"
+    smart = info.get("server_name") in ("MusiCX Smart", "MusiCX Adaptive")
     radio = smart or info.get("server_name") == "MusiCX Radio"
     if radio or info.get("server_name") == "MusiCX Auto-DJ":
         try:
@@ -513,12 +519,26 @@ class Monitor(BaseHTTPRequestHandler):
                     data = snapshot(json.loads(response.read(262144)))
             except (OSError, ValueError, TypeError, KeyError, AttributeError):
                 data = {"online": False, "live": False}
+            data["adaptiveReady"] = True
             channel = channel_control.status()
             if channel["status"]=="live" and channel.get("plan"):
                 plan = channel["plan"]
                 data["testPair"] = dict(titles=plan["titles"], ids=plan["ids"],stage=channel.get("stage"))
                 if listener:
                     data["listenerClock"] = channel_control.listener_clock(listener[1])
+                if data.get("adaptive") and data.get("current"):
+                    windows = channel_control.listener_clock("")["windows"]
+                    for window in reversed(windows):
+                        if window["tracks"][0]["id"] == data["current"]["id"]:
+                            actual = window["plan"]
+                            samples = [abs(x) for x in actual.get("measured", []) if x is not None]
+                            data["engineWindow"] = window
+                            data["queue"] = window["tracks"][1:]
+                            data["mix"] = dict(data.get("mix") or {}, pair=dict(actual,
+                                beats=max(0, len(actual.get("barTimes", []))-1)*4,
+                                drift=max(samples, default=None)), reason=actual["reason"],
+                                analysis=window["analysis"][0], nextAnalysis=window["analysis"][1])
+                            break
             body, mime = json.dumps(data).encode(), "application/json"
         elif path in FILES:
             name, mime = FILES[path]
