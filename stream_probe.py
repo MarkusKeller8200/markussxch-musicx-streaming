@@ -99,21 +99,32 @@ def locate(output, reference):
     return at
 
 
-def measure(output, left, right, pair):
-    # Two independent anchors outside the fade on each side.
+def measure(output, left, right, pair, details=None):
+    # Replace missing anchors only. Never discard a contradictory match.
+    if details is None:
+        details = {}
     starts = []
-    for signal, t, shifts in ((left, pair["end"]-pair["fade"], (-6,-3)),
-                              (right, pair["start"], (pair["fade"]+1,pair["fade"]+4))):
+    for deck, signal, t, shifts in (
+            ("A", left, pair["end"]-pair["fade"], (-6, -3, -9, -12)),
+            ("B", right, pair["start"], [pair["fade"]+s for s in (1, 4, 7, 10)])):
         anchors = []
+        used = details["anchors_"+deck] = []
         for shift in shifts:
             pos = round((t+shift)*RATE)
-            if pos < 0:
-                return None
+            if pos < 0 or pos+WINDOW > len(signal):
+                continue
             match = locate(output, signal[pos:pos+WINDOW])
             if match is None:
-                return None
+                continue
+            used.append(shift)
             anchors.append(match - (pos-round(t*RATE)))
+            if len(anchors) == 2:
+                break
+        if len(anchors) < 2:
+            details["reason"] = f"Deck {deck}: zu wenige eindeutige Messpunkte"
+            return None
         if abs(anchors[0]-anchors[1]) > .005*RATE:
+            details["reason"] = f"Deck {deck}: Messpunkte weichen um mehr als 5 ms ab"
             return None
         starts.append(sum(anchors)/2)
     return round((starts[1]-starts[0])*1000/RATE, 1)
@@ -126,7 +137,7 @@ def source_audio(folder, uid, deck):
         return decode(data)
 
 
-def capture(info=None):
+def capture(info=None, details=None):
     if info is None:
         with stage("Icecast-Status"):
             info = dashboard.live_info()
@@ -174,7 +185,7 @@ def capture(info=None):
                 if dashboard.live_info().get("stream_start_iso8601") != info["stream_start_iso8601"]:
                     raise ValueError("Quelle im Nachlauf gewechselt")
                 with stage("FFmpeg Sendesignal"):
-                    return measure(decode(b"".join(chunks)+tail),left,right,pair)
+                    return measure(decode(b"".join(chunks)+tail),left,right,pair,details)
             if current.get("mix", {}).get("pair") != pair:
                 raise ValueError("Übergang neu geplant")
     raise ValueError("Kein Wechsel innerhalb des Messfensters")
@@ -199,10 +210,11 @@ def series(count):
             if not pair or not pair.get("beats"):
                 time.sleep(10)
                 continue
-            offset = capture(info)
+            details = {}
+            offset = capture(info, details)
             seen += 1
             row = dict(number=seen,deck_b_ms=offset,reliable=offset is not None,
-                       fade=pair["fade"],beats=pair["beats"],bpm=info["current"].get("bpm"))
+                       fade=pair["fade"],beats=pair["beats"],bpm=info["current"].get("bpm"),**details)
             if info.get("queue"):
                 row["transition"] = [info["current"]["id"], info["queue"][0]["id"],
                                      pair["end"], pair["start"], pair["fade"]]

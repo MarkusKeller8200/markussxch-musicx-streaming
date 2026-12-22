@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Übergangsmessung** mit python stream_probe.py --count 10 protokolliert die verwendeten Zeitpunkte in Sekunden relativ zum jeweiligen Mixstart und bei unzuverlässigen Ergebnissen einen Grund. Die Messung prüft die zeitliche Platzierung, keine musikalische Beatphase.
+
 **Admin → Lokale Dienste** startet Dashboard oder Player einzeln neu. Der separate Windows-Watchdog prüft HTTP und versucht je Dienst bis zu drei automatische Starts in fünf Minuten, bei Terminalproblemen auch im Hintergrund. Bei Fehlern %LOCALAPPDATA%\\MusiCX\\pilot\\watchdog.log prüfen. Stop-MusiCX.cmd beendet die Überwachung vor den Diensten. Nur lokal verwenden.
 
 **Systeminformationen** im Monitoring zeigen Betriebssystem, Architektur und Kerne. Restart-Dashboard.cmd aktualisiert nur das verwaltete Dashboard.

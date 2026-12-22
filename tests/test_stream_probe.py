@@ -59,6 +59,29 @@ class ProbeTest(unittest.TestCase):
             self.assertEqual(probe.measure(out,a,b,pair), ms)
         self.assertIsNone(probe.measure(out[:11*rate],a,b,pair))
 
+    def test_backup_anchors_outside_fade(self):
+        rng = random.Random(100)
+        rate = probe.RATE
+        a, b = [[rng.randrange(-900,900) for _ in range(rate*25)] for _ in range(2)]
+        a[10*rate:12*rate] = [0]*probe.WINDOW
+        b[7*rate:9*rate] = [0]*probe.WINDOW
+        start = 13*rate+40
+        details = {}
+        offset = probe.measure(a[:start]+b, a, b, dict(start=0,end=19,fade=6), details)
+        self.assertEqual(offset, 20)
+        self.assertEqual(details, {"anchors_A": [-6,-9], "anchors_B": [10,13]})
+
+    def test_reject_conflicting_anchors_and_silence(self):
+        signal = [0]*(probe.RATE*25)
+        pair = dict(start=0,end=19,fade=6)
+        details = {}
+        with patch.object(probe, "locate", side_effect=[0, 3*probe.RATE+11]) as locate:
+            self.assertIsNone(probe.measure(signal, signal, signal, pair, details))
+            self.assertEqual(locate.call_count, 2)
+            self.assertIn("5 ms", details["reason"])
+        self.assertIsNone(probe.measure(signal, signal, signal, pair, details))
+        self.assertIn("Deck A: zu wenige", details["reason"])
+
     def test_ambiguous(self):
         signal = [100,-100]*(probe.WINDOW//2)
         self.assertIsNone(probe.locate(signal*2,signal))
