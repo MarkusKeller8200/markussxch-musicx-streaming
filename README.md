@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Live Studio → Sync vorhören** richtet Deck B im 4/4-Raster an A aus. Falls nötig unter «Eins auf B» korrigieren. Bei eigenen Mixpunkten gelten beide Einsätze als Taktanfang. Lokale Drift wird bei ausreichenden Bassimpulsen taktweise berücksichtigt, sonst gilt das konstante Raster. Bis 12 % Tempoanpassung, danach Rückkehr über rund acht Takte. Nur Studio, keine Änderung am Sender.
+
 **Übergangsmessung** mit python stream_probe.py --count 10 protokolliert die verwendeten Zeitpunkte in Sekunden relativ zum jeweiligen Mixstart und bei unzuverlässigen Ergebnissen einen Grund. Die Messung prüft die zeitliche Platzierung, keine musikalische Beatphase.
 
 **Admin → Lokale Dienste** startet Dashboard oder Player einzeln neu. Der separate Windows-Watchdog prüft HTTP und versucht je Dienst bis zu drei automatische Starts in fünf Minuten, bei Terminalproblemen auch im Hintergrund. Bei Fehlern %LOCALAPPDATA%\\MusiCX\\pilot\\watchdog.log prüfen. Stop-MusiCX.cmd beendet die Überwachung vor den Diensten. Nur lokal verwenden.

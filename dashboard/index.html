@@ -221,6 +221,11 @@
 <div id="mixMessage" role="status">Lade Übergang …</div>
 <a class="caption" href="#queue">Warteschlange bearbeiten →</a>
 <div id="mixPanel" hidden>
+<div class="syncPreview"><button id="syncListen" disabled>Sync vorhören</button>
+<label for="syncBeat">Eins auf B</label><select id="syncBeat" disabled>
+<option value="0">Nach Raster</option><option value="1">+1 Beat</option>
+<option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
+<span id="syncInfo" role="status">Taktposition wird geprüft …</span></div>
 <div class="mixReadings">
 <div><small>Auto-DJ · nächster Übergang</small><b id="planReason"></b></div>
 <div><small>Letzte Stream-Messung · Deck B</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>

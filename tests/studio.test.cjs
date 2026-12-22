@@ -6,6 +6,71 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+const sync={};
+vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),sync);
+function syncScene(bpm){
+ const grid=[120,bpm].map(bpm=>sync.studioGrid({bpm,out:{phase:.02,quality:.8},studio:{first:1.02,bpm}},{},"out"));
+ return {grid,waves:grid.map(()=>({kicks:new Float32Array(40000)})),bounds:{length:180,second:180,limit:168},start:.02,end:176.02,fade:8};
+}
+test("sync preserves a two-beat bar offset and respects outro",()=>{
+ const s=syncScene(120),p=sync.syncPlan(s);
+ assert.equal(p.bars,4);
+ assert.ok(Math.abs(p.end-p.fade-167.02)<1e-6);
+ assert.equal(p.start,1.02);
+ assert.equal(p.local,false);
+ s.barShift=2;
+ const shifted=sync.syncPlan(s);
+ assert.ok(Math.abs(Math.abs(shifted.start-p.start)-1)<1e-6);
+ assert.equal(shifted.end,p.end);
+ assert.ok(sync.syncPlan(syncScene(180)).error);
+});
+test("sync matches faster and slower decks then smoothly returns to 1x",()=>{
+ for(const bpm of [116,124]){
+  const s=syncScene(bpm);
+  s.grid[1]={bpm,first:.15};
+  const {warp:w}=sync.syncPlan(s);
+  for(let i=0;i<=16;i++)assert.ok(Math.abs(w.at(i*.5)-i*60/bpm)<1e-7);
+  const speed=t=>(w.at(t+.0001)-w.at(t))/.0001;
+  assert.ok(Math.abs(speed(w.fade)-120/bpm)<1e-6);
+  assert.ok(Math.abs(speed(w.fade+w.ramp/2)-(1+120/bpm)/2)<1e-5);
+  assert.ok(Math.abs(speed(w.fade+w.ramp)-1)<1e-6);
+  assert.ok(Math.abs(w.inverse(w.at(10))-10)<1e-5);
+ }
+});
+test("sync follows a measured tempo change and rejects sparse kicks",()=>{
+ const s=syncScene(120);
+ for(let k=0;k<=16;k++){
+  s.waves[0].kicks[33404+k*100]=1;
+  s.waves[1].kicks[204+k*100+Math.round(k/2)]=1;
+ }
+ const p=sync.syncPlan(s);
+ assert.equal(p.local,true);
+ assert.ok(p.warp.at(8)>8.025);
+ s.waves[0].kicks.fill(0);
+ assert.equal(sync.syncPlan(s).local,false);
+});
+function makeBuffer(n,length,sampleRate){
+ const channels=Array.from({length:n},()=>new Float32Array(length));
+ return {numberOfChannels:n,length,sampleRate,getChannelData:i=>channels[i]};
+}
+test("stereo stretch preserves tone pitch and channel relationship",()=>{
+ const hz=12000,source=makeBuffer(2,hz*6,hz);
+ for(let i=0;i<source.length;i++){
+  source.getChannelData(0)[i]=Math.sin(2*Math.PI*440*i/hz);
+  source.getChannelData(1)[i]=-source.getChannelData(0)[i];
+ }
+ for(const stretch of [.96,1.04]){
+  const w=sync.tempoWarp([0,2],[0,2*stretch],2);
+  const result=sync.stretchDeck({createBuffer:makeBuffer},source,0,w,5);
+  const left=result.getChannelData(0),right=result.getChannelData(1);
+  let crossings=0;
+  for(let i=1;i<left.length;i++){
+   assert.ok(Math.abs(left[i]+right[i])<1e-6);
+   if(left[i]>0&&left[i-1]<=0)crossings++;
+  }
+  assert.ok(Math.abs(crossings/5-440)<1);
+ }
+});
 test("studio dropdowns retain labels and native keyboard controls",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../dashboard/index.html"),"utf8");
  for(const [id,value] of [["transition","bass"],["bassMode","swap"]]){

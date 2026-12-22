@@ -365,7 +365,7 @@ function reference(id){
     const k=Math.floor(i/80);
     outline[k]=Math.max(outline[k],Math.abs(samples[i]));
    }
-   return {outline,levels:energy(samples)};
+   return {outline,levels:energy(samples),kicks:kickEnvelope(samples)};
   })();
   references.set(id,loading);
   loading.catch(()=>{if(references.get(id)===loading)references.delete(id)});
@@ -494,6 +494,9 @@ function selectMix(custom,save=false){
  $("feedback").inert=locked;
  $("bassPoint").inert=locked;$("bassManual").inert=locked;$("bassMode").disabled=locked;
  $("listenMix").disabled=!s.waves?.every(Boolean)||!!(custom&&error);
+ $("syncListen").disabled=true;
+ $("syncBeat").disabled=locked||custom;
+ if(locked)set("syncInfo","Sync benötigt zwei Wellenformen und gültige Mixpunkte.");
  if(custom&&error){
   mixStatus(error,true);set("mixMessage","Ungültige Eingabe · letzte gültige Darstellung");return;
  }
@@ -512,6 +515,7 @@ function selectMix(custom,save=false){
  set("exitA","A · Blende "+clockText(s.end-s.fade+.00001)+" → "+clockText(s.end));
  set("enterB","B · Einstieg "+s.start.toFixed(3)+" s");
  set("mixMessage",s.summary);updateStyle(s);drawNeedle();
+ if(!locked)prepareSync(s);
 }
 function prepareEditor(s){
  const [a,b]=s.tracks;
@@ -827,6 +831,7 @@ function previewSchedule(end,start,fade,begin,lead){
  ];
 }
 function drawMix(s=scene,canvas=$("mixWaves")){
+ if(s===scene&&audition?.sync)s=audition.sync;
  if(!s?.waves||!canvas.clientWidth)return;
  const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(2,window.devicePixelRatio||1);
  canvas.width=w*scale;canvas.height=h*scale;
@@ -842,10 +847,13 @@ function drawMix(s=scene,canvas=$("mixWaves")){
   const y=15+lane*(i+.5),ref=s.waves[i],origin=i?s.start:s.end-s.fade;
   const from=i?0:-side,to=i?s.fade+side:s.fade;
   const grid=s.grid[i];
+  const elapsed=t=>i&&s.warp?s.warp.inverse(t):t;
   if(grid&&grid.bpm>0&&grid.bpm<=300&&Number.isFinite(grid.first)){
    const period=60/grid.bpm;
    let k=Math.ceil((origin+from-grid.first)/period);
-   for(let t=grid.first+k*period-origin;t<to;t+=period,k++){
+   for(;k<=(origin+to*1.25-grid.first)/period;k++){
+    const t=elapsed(grid.first+k*period-origin);
+    if(t>to)break;
     line(x(t),y-lane*.45,x(t),y+lane*.45,k%4?"#b0c8ea45":"#cadfff99");
     if(k%4===0)line(x(t),y-lane*.45,x(t),y-lane*.35,"white");
    }
@@ -855,7 +863,8 @@ function drawMix(s=scene,canvas=$("mixWaves")){
    g.fillStyle=i?"#52dfec":"#c4a5ff";
    const step=w<550?2:3;
    for(let px=Math.ceil(x(from));px<x(to);px+=step){
-    const sample=(origin+px/w*span-side)*100;
+    const time=px/w*span-side;
+    const sample=(origin+(i&&s.warp?s.warp.at(time):time))*100;
     let peak=0;
     for(let k=Math.floor(sample);k<Math.ceil(sample+step/w*span*100);k++)
      peak=Math.max(peak,ref.outline[k]||0);
@@ -864,15 +873,15 @@ function drawMix(s=scene,canvas=$("mixWaves")){
    }
   }
   for(const cue of s.tracks[i].cues||[]){
-   const t=cue/1000-origin;
+   const t=elapsed(cue/1000-origin);
    if(t<from||t>to)continue;
    g.fillStyle="#ffbe64";g.fillRect(x(t)-1,y-lane*.45,2,lane*.9);
    g.fillRect(x(t)-1,y-lane*.45,6,4);
   }
   g.lineWidth=1.6;
   const cue=i?s.intro:s.bounds?.limit;
-  if(Number.isFinite(cue)&&cue-origin>=from&&cue-origin<=to){
-   const px=x(cue-origin);
+  if(Number.isFinite(cue)&&elapsed(cue-origin)>=from&&elapsed(cue-origin)<=to){
+   const px=x(elapsed(cue-origin));
    g.fillStyle=i?"#55baff":"#ff8947";g.fillRect(px-1,y-lane*.45,3,lane*.9);
    g.font="bold 10px Segoe UI";g.textAlign=px>w-65?"right":"left";
    g.fillText(i?"INTRO":"OUTRO",px+(px>w-65?-4:4),y+lane*.44);
@@ -912,7 +921,7 @@ function drawMix(s=scene,canvas=$("mixWaves")){
 }
 new ResizeObserver(()=>drawMix()).observe($("mixWaves"));
 function drawNeedle(){
- const s=scene;
+ const s=audition?.sync||scene;
  if(!s||!s.waves)return;
  const t=audition?.started!=null?audition.ctx.currentTime-audition.started-audition.lead:
   !s.custom&&clockTrack?.origin!=null?(Date.now()-clockTrack.origin)/1000-(s.end-s.fade):null;
@@ -1239,7 +1248,24 @@ function stopMix(){
  else if(run?.queue){$("axisHear").textContent="▶ Mix";run.queue.textContent="▶ Mix";set("qStatus","Vorschau beendet")}
  if(run){run.abort.abort();run.ctx.close().catch(()=>{})}
  $("listenMix").textContent="Mix vorhören";
+ $("syncListen").textContent="Sync vorhören";
+ if(run?.sync)drawMix();
 }
+$("syncBeat").onchange=()=>{
+ if(!scene||scene.custom)return;
+ stopMix();
+ scene.barShift=Number($("syncBeat").value);
+ prepareSync(scene);
+ set("mixMessage",scene.summary);
+};
+$("syncListen").onclick=()=>{
+ if(audition){stopMix();set("mixMessage",scene.summary);return}
+ if(scene?.syncPlan){
+  const mix={...scene,...scene.syncPlan};
+  mix.swap=bassTiming(mix);
+  playTransition(mix);
+ }
+};
 $("listenMix").onclick=async()=>{
  if(audition){stopMix();set("mixMessage",scene.summary);return}
  if(!scene?.waves)return;
@@ -1249,7 +1275,8 @@ async function playTransition(s,queue=null){
  const outputId=queue===$("dsListen")?"dsAudio":queue?"qStatus":"mixMessage";
  if(active)stop();
  const run=audition={queue,ctx:new AudioContext(),abort:new AbortController(),lead:s.lead??Math.min(4,s.end-s.fade)};
- (queue||$("listenMix")).textContent="Stopp";set(outputId,"Lade Stereovorschau …");
+ if(s.warp){run.sync=s;drawMix()}
+ (queue||$(s.warp?"syncListen":"listenMix")).textContent="Stopp";set(outputId,"Lade Stereovorschau …");
  try{
   const ctx=run.ctx;
   await ctx.resume();
@@ -1259,8 +1286,10 @@ async function playTransition(s,queue=null){
    return ctx.decodeAudioData(await r.arrayBuffer());
   }));
   if(audition!==run)return;
+  if(s.warp)buffers[1]=stretchDeck(ctx,buffers[1],s.start,s.warp,s.fade+s.tail);
   const begin=run.started=ctx.currentTime+.1;
   const plan=previewSchedule(s.end,s.start,s.fade,begin,run.lead);
+  if(s.warp)plan[1].offset=0;
   if(s.tail!=null)plan[1].duration=s.fade+s.tail;
   run.output=ctx.createGain();run.output.gain.value=Number($("volume").value)/100;
   const headroom=ctx.createGain();
@@ -1273,7 +1302,7 @@ async function playTransition(s,queue=null){
    if(i)src.onended=()=>{if(audition===run){stopMix();set(outputId,s.summary)}};
    src.start(when,offset,duration);
   });
-  set(outputId,"Lokale Vorschau · Lautstärke über Now Playing");
+  set(outputId,s.warp?"Sync-Hörprobe · A unverändert · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
 function inspect(data){
@@ -1292,11 +1321,13 @@ function inspect(data){
  stopMix();
  const phase=data.mix?.analysis;
  const next=data.mix?.nextAnalysis;
- const grid=[phase?.out?{bpm:phase.bpm,first:phase.out.phase}:a.grid,next?.in?{bpm:next.bpm,first:next.in.phase}:b.grid];
+ const grid=[studioGrid(phase,a,"out"),studioGrid(next,b,"in")];
  if(!grid[1]&&p?.beats&&b.bpm>0){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0};
+ $("syncBeat").value="0";$("syncBeat").disabled=true;
+ $("syncListen").disabled=true;set("syncInfo","Taktposition wird geprüft …");
  explainMix(s,data.mix);$("feedback").hidden=true;$("voteStatus").textContent="";
  $("transition").value="fade";$("bassMode").value="none";$("bassMode").disabled=true;$("bassManual").hidden=true;
  for(const id of ["transition","likeMix","dislikeMix"])$(id).disabled=true;
@@ -2084,5 +2115,153 @@ function weekMinutes(value){
  routeWeek();
 })();
 
+// Studio only. Keep the bar origin separate from the phase modulo one beat.
+function studioGrid(analysis,track,edge){
+ const tag=analysis?.studio||track.grid;
+ const local=analysis?.[edge];
+ if(!local)return tag;
+ const period=60/analysis.bpm;
+ const offset=tag?.first-local.phase;
+ if(tag&&Math.abs(tag.bpm-analysis.bpm)<.01&&Math.abs(offset-Math.round(offset/period)*period)<.045)
+  return {...tag,first:local.phase+Math.round(offset/period)*period};
+ return {bpm:analysis.bpm,first:local.phase,estimated:true,weak:local.quality<.26};
+}
+function kickEnvelope(samples){
+ // 8 kHz mono reference. Low-pass twice and retain 5 ms bass energy rises.
+ const bins=new Float32Array(Math.ceil(samples.length/40));
+ let a=0,b=0;
+ for(let i=0;i<samples.length;i++){
+  a+=.105*(samples[i]-a);b+=.105*(a-b);
+  bins[Math.floor(i/40)]+=b*b;
+ }
+ for(let i=bins.length-1;i>=3;i--)bins[i]=Math.max(0,Math.sqrt(bins[i])-Math.sqrt(bins[i-3]));
+ return bins;
+}
+function barOffsets(kicks,origin,period,bars){
+ // Require several agreeing attacks near each bar. Do not follow an isolated snare.
+ const offsets=[];
+ for(let j=0;j<=bars;j++){
+  const hits=[];
+  for(let k=Math.max(0,j*4-3);k<Math.min(bars*4+1,j*4+4);k++){
+   const pos=(origin+k*period)*200;
+   let best=0,index=0;
+   for(let n=Math.max(0,Math.round(pos)-14);n<=Math.round(pos)+14;n++){
+    if(kicks[n]>best){best=kicks[n];index=n}
+   }
+   if(best>.025)hits.push((index-pos)/200);
+  }
+  hits.sort((a,b)=>a-b);
+  const median=hits[Math.floor(hits.length/2)];
+  if(hits.filter(t=>Math.abs(t-median)<.02).length<3)return null;
+  offsets.push(median);
+ }
+ if(offsets.some((v,i)=>i&&Math.abs(v-offsets[i-1])>.035))return null;
+ return offsets;
+}
+function tempoWarp(a,b,ramp){
+ const last=a.length-1,fade=a[last];
+ const rate=(b[last]-b[last-1])/(fade-a[last-1]);
+ function at(t){
+  for(let i=1;i<=last;i++){
+   if(t<=a[i])return b[i-1]+(t-a[i-1])*(b[i]-b[i-1])/(a[i]-a[i-1]);
+  }
+  // Integral of a smoothstep rate, then continue at exactly 1x.
+  const x=Math.min(1,(t-fade)/ramp);
+  return b[last]+t-fade+(rate-1)*ramp*(x-x**3+.5*x**4);
+ }
+ function inverse(pos){
+  let lo=0,hi=2*pos+1;
+  for(let i=0;i<25;i++){
+   const mid=(lo+hi)/2;
+   if(at(mid)<pos)lo=mid;else hi=mid;
+  }
+  return (lo+hi)/2;
+ }
+ return {at,inverse,fade,ramp};
+}
+function syncPlan(s){
+ const [ga,gb]=s.grid;
+ if(![ga,gb].every(g=>g&&g.bpm>=65&&g.bpm<=200&&Number.isFinite(g.first)))
+  return {error:"Kein nutzbares Beatgrid für beide Decks."};
+ const pa=60/ga.bpm,pb=60/gb.bpm;
+ if(Math.abs(pb/pa-1)>.12)return {error:"Tempoabstand über 12 % · Halftime oder Doubletime prüfen."};
+ if(!s.custom&&(ga.weak||gb.weak))return {error:"Beat unsicher · unter «Mix anpassen» beide Einsätze auf die Eins setzen."};
+ const bars=Math.max(1,Math.min(Math.floor((16+.00001)/(4*pa)),Math.round(s.fade/(4*pa))));
+ const limit=Math.min(s.bounds.limit??Infinity,s.bounds.length-bars*4*pa);
+ const requested=Math.min(limit,s.end-s.fade);
+ // A manual pair of cues explicitly defines both downbeats for this audition.
+ let out=s.custom?s.end-s.fade:ga.first+4*pa*Math.floor((requested-ga.first+.000001)/(4*pa));
+ const firstB=gb.first+(s.barShift||0)*pb;
+ let start=s.custom?s.start:firstB+4*pb*Math.max(Math.ceil(-firstB/(4*pb)),Math.round((s.start-firstB)/(4*pb)));
+ if(out>limit+.00001||out<4||start<0)return {error:"Mixpunkte prüfen · ganze Takte benötigen mehr Platz."};
+ const da=barOffsets(s.waves[0].kicks,out,pa,bars),db=barOffsets(s.waves[1].kicks,start,pb,bars);
+ const local=!!(da&&db);
+ const a=[],b=[];
+ for(let j=0;j<=bars;j++){
+  a.push(4*j*pa+(local?da[j]-da[0]:0));
+  b.push(4*j*pb+(local?db[j]-db[0]:0));
+ }
+ if(local&&!s.custom){
+  const correction=db[0]-da[0];
+  if(start+correction>=0)start+=correction;
+  else if(out-correction<=limit)out-=correction;
+  else return {error:"Deck B benötigt mehr Vorlauf · Mixpunkte manuell setzen."};
+ }
+ if(out>limit+.00001||out+a[bars]>s.bounds.length+.00001)
+  return {error:"Kein Platz für den vollständigen Sync vor dem Titelende · Mixpunkt früher setzen."};
+ const warp=tempoWarp(a,b,32*pb),tail=warp.ramp+2;
+ if(start+warp.at(warp.fade+tail)+.1>s.bounds.second)return {error:"Deck B ist für die Rückführung zu kurz."};
+ return {end:out+warp.fade,start,fade:warp.fade,warp,tail,bars,local,
+  grid:[{...ga,first:out},{...gb,first:start}],estimated:ga.estimated||gb.estimated};
+}
+function prepareSync(s){
+ const plan=syncPlan(s);
+ s.syncPlan=plan.error?null:plan;
+ $("syncListen").disabled=!!plan.error;
+ if(plan.error){set("syncInfo",plan.error);return}
+ const [a,b]=plan.grid;
+ const origin=s.custom?"Eins per Mixpunkt":s.barShift?"Eins auf B versetzt":plan.estimated?"Eins geschätzt":"Eins gemäss Raster";
+ set("syncInfo","Hörprobe · B "+b.bpm+" → "+a.bpm+" BPM für "+plan.bars+(plan.bars===1?" Takt":" Takte")+" · zurück über 8 Takte · "+origin+
+  (plan.local?" · lokale Drift berücksichtigt":" · konstantes Raster, Drift unklar"));
+}
+function stretchDeck(ctx,buffer,start,warp,seconds){
+ // Waveform similarity overlap-add. One shared displacement keeps stereo coherent.
+ const hz=buffer.sampleRate,n=Math.round(seconds*hz);
+ const hop=Math.round(.025*hz),overlap=Math.round(.012*hz),search=Math.round(.006*hz);
+ const result=ctx.createBuffer(buffer.numberOfChannels,n,hz);
+ const src=[],dst=[];
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  src.push(buffer.getChannelData(c));dst.push(result.getChannelData(c));
+ }
+ for(let out=0;out<n;out+=hop){
+  const target=Math.round((start+warp.at(out/hz))*hz);
+  const count=Math.min(n-out,hop+overlap);
+  if(target<0||target+count>buffer.length)throw Error("Deck B zu kurz");
+  let pos=target;
+  if(out&&count>=overlap){
+   let best=Infinity;
+   function score(at){
+    if(at<0||at+count>buffer.length)return;
+    let cost=0;
+    for(let j=0;j<overlap;j+=8){
+     for(let c=0;c<src.length;c++)cost+=(src[c][at+j]-dst[c][out+j])**2;
+    }
+    cost+=.00001*((target-at)/search)**2;
+    if(cost<best){best=cost;pos=at}
+   }
+   score(target);
+   for(let d=-search;d<=search;d+=6)score(target+d);
+   const coarse=pos;
+   for(let d=-5;d<=5;d++)score(coarse+d);
+  }
+  for(let c=0;c<src.length;c++){
+   for(let j=0;j<count;j++){
+    const f=out?Math.min(1,j/overlap):1;
+    dst[c][out+j]=src[c][pos+j]*f+dst[c][out+j]*(1-f);
+   }
+  }
+ }
+ return result;
+}
 setInterval(paintClock,500);
 refresh();
