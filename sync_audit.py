@@ -32,20 +32,34 @@ def candidates(tracks, cache, pairs, limit, skip=0):
         yield index, a, b, x, y, p
 
 
-def offsets(left, right, a, b, out, start, fade):
+def offsets(left, right, a, b, out, start, fade, fractions=(0, .5, 1)):
     result = []
-    for time in (0, fade/2, fade):
+    for fraction in fractions:
+        time = fade * fraction
         pa = phase_at(left, a, out+time)
         pb = phase_at(right, b, start+time)
         result.append(None if pa is None or pb is None else round(1000*math.remainder(pb-pa, 120/(a+b))))
     return result
 
 
+def deviation_location(points):
+    """Localise large deviations without inferring a downbeat or a cause."""
+    if None in points:
+        return "uncertain"
+    if any(abs(v) > 60 for v in points[1:-1]):
+        return "interior"
+    if abs(points[0]) > 60 or abs(points[-1]) > 60:
+        return "edges_only"
+    return "within_60_ms"
+
+
 def compare(row, p, x, y):
     a, b = x["bpm"], y["bpm"]
     before = offsets(row["a"], row["b"], a, b, p["end"]-p["fade"]-row["skip"], p["start"], p["fade"])
-    after = offsets(row["a"], row["render"], a, a, row["out"]-row["skip"], 0, row["fade"])
-    return dict(before_ms=before, after_ms=after, local=row["local"], estimated=row["estimated"])
+    points = offsets(row["a"], row["render"], a, a, row["out"]-row["skip"], 0, row["fade"],
+                     (0, .25, .5, .75, 1))
+    return dict(before_ms=before, after_ms=points[::2], sync_profile_ms=points,
+                deviation_location=deviation_location(points), local=row["local"], estimated=row["estimated"])
 
 
 def assess(row):
@@ -55,6 +69,10 @@ def assess(row):
     before, after = (max(map(abs, row[k])) for k in ("before_ms","after_ms"))
     if before > 60:
         return "check_grid"
+    if row.get("deviation_location") == "uncertain":
+        return "uncertain"
+    if row.get("deviation_location") == "interior":
+        return "check_sync"
     if after > 60 or after > before:
         return "check_sync"
     return "listen"

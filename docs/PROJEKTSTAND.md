@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #112/#113 — Icecast meldete während der fünf fehlenden Messwerte einen aktiven Mount mit reinem Interpretenfeld als Titel. Künftige Messungen unterscheiden fehlende Zuordnung, fehlenden Mount und Abfragefehler. Keine rückwirkende Wertung. Offline 24 Paare geprüft, 21 vergleichbar. Nach Sync fünf über 60 ms, davon drei nur an den Rändern, eines auch innen und ein unvollständiges Profil. Keine Live-Korrektur.
+
 22.12.2026 · #111 — Studio hält auf Wunsch das Paar samt Taktkorrekturen bis zur Rückkehr zu Live oder zum Menüwechsel. Wechsel zwischen Mix und Sync startet die jeweilige Vorschau neu. #112 — Fünf fehlende Statuswerte im laufenden Dauertest von 13:01 bis 13:05 MEZ, gleiche Quelle davor und danach. Ursache offen.
 
 22.12.2026 · #110/#109 — `python mp3_check.py datei.mp3` prüft die MP3 ohne Projekt oder Cache. Die bestätigte Eins bleibt bis zur Formatabstimmung mit TagStudio #492 offen. Keine Änderungen an Tags oder Sendebetrieb.

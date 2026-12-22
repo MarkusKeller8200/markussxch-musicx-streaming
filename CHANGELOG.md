@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Dauertest unterscheidet fehlende Titelzuordnung und Streamstatus (#112). Offline-Prüfung misst Sync an fünf Stellen (#113).
+
 - Mix Inspector hält ein Titelpaar auf Wunsch für wiederholte Hörvergleiche fest (#111).
 
 - MP3-Vorabtest für eingebettete Daten ohne Dateinamen, Projekt oder Cache als Ersatzquelle (#110).

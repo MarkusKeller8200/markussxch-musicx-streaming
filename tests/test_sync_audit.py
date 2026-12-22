@@ -4,6 +4,20 @@ import sync_audit as audit
 
 
 class SyncAuditTest(unittest.TestCase):
+    def test_profile_keeps_original_points_and_flags_quarter_beats(self):
+        from unittest.mock import patch
+        row = dict(a=[], b=[], render=[], skip=0, out=20, fade=8, local=False, estimated=False)
+        pair = dict(start=0, end=28, fade=8)
+        for value, location, screening in [(61, "interior", "check_sync"),
+                                           (None, "uncertain", "uncertain"),
+                                           (-60, "within_60_ms", "listen")]:
+            with patch.object(audit, "offsets", side_effect=[[2, 2, 2], [1, value, 0, 0, 1]]):
+                item = audit.compare(row, pair, {"bpm": 120}, {"bpm": 121})
+            self.assertEqual(item["after_ms"], [1, 0, 1])
+            self.assertEqual(item["deviation_location"], location)
+            self.assertEqual(audit.assess(item), screening)
+        self.assertEqual(audit.deviation_location([-120, 5, 2, 0, 100]), "edges_only")
+
     def test_matching_pairs_balanced_both_directions(self):
         tracks = [dict(id=x) for x in "abcdef"]
         cache = {x["id"]:dict(bpm=bpm) for x,bpm in zip(tracks,[120,120,121,122,121,120])}

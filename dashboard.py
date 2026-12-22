@@ -1,6 +1,7 @@
 """MusiCX monitor for the local Docker pilot."""
 import musicx_launcher as launcher
 import json
+from html import unescape
 import sqlite3
 from contextlib import closing
 import threading
@@ -48,10 +49,10 @@ def snapshot(payload):
             plan = rolling.load() if radio else json.loads(library.CACHE.with_name("rotation.json").read_text(encoding="utf8"))
             tracks = plan["tracks"]
             info["rotation"] = {"count": len(tracks), "ms": sum(t["ms"]-4000 for t in tracks)}
-            title = (info.get("title") or "").strip().casefold()
+            title = unescape(info.get("title") or "").strip().casefold()
             for i, t in enumerate(tracks):
                 name = t["title"].casefold()
-                if title == name or title.endswith(" - " + name):
+                if name and (title == name or title.endswith(" - " + name)):
                     info["current"] = t
                     info["queue"] = [tracks[(i+j) % len(tracks)] for j in (1, 2, 3)]
                     if radio:
@@ -62,8 +63,10 @@ def snapshot(payload):
                             import smartmix
                             info["mix"],info["rotation"]["ms"] = smartmix.metrics(plan,i)
                     break
+            else:
+                info["rotation_error"] = "title_unmatched"
         except (OSError, ValueError, TypeError, KeyError):
-            pass
+            info["rotation_error"] = "rotation_unavailable"
     return info
 
 

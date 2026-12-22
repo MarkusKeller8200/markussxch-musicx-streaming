@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Dauertest und Sync-Prüfung** · `live_check.py` nennt bei fehlenden Messungen den Grund. Alte Lücken bleiben ungeklärt (`unknown`). `python sync_audit.py --per-direction 12` prüft offline bis zu 24 Übergänge. `sync_profile_ms` zeigt die Beatabweichung bei 0, 25, 50, 75 und 100 Prozent der Sync-Blende. `edges_only` bedeutet über 60 ms nur an den äusseren Messpunkten, `interior` auch oder ausschliesslich innen. `uncertain` markiert fehlende Punkte. Der Vorher-Nachher-Vergleich nutzt weiterhin Anfang, Mitte und Ende.
+
 **Hörvergleich im Studio** mit «Paar festhalten». «Mix vorhören» und «Sync vorhören» starten die jeweilige Fassung von vorne. Ein zweiter Klick auf dieselbe Taste stoppt die Vorschau. «Zurück zu Live» oder ein Menüwechsel löst die Fixierung. Der Sender läuft weiter.
 
 **MP3 vor dem Upload prüfen** mit `python mp3_check.py datei.mp3`. Pro Datei erscheint eine JSON-Zeile mit fehlenden oder unlesbaren Angaben. Der Test liest nur die MP3. `unsupported` bedeutet, dass die bestätigte Eins noch kein unterstütztes Austauschformat hat. Exitcode 0 bestätigt nur den Lesevorgang.
