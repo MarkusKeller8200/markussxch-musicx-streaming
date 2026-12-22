@@ -412,3 +412,21 @@ main#dashboard select option:disabled{color:#8899ad}
 #probeHistory button:hover{border-color:var(--deckB)}
 #probeHistory .probeFile{margin-left:auto}
 #probeNote{display:block;margin:6px 0 0}
+#phasePanel{background:#101a2a;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
+.phaseHead,#phaseChoices{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.phaseHead span,#phasePanel small{color:var(--soft);font-size:13px}
+#phaseStatus[data-warn=true]{color:#ffc477}
+#phaseGrid{display:grid;grid-template-columns:24px repeat(5,minmax(0,1fr));gap:4px;margin:7px 0 12px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+#phaseGrid>*{padding:4px 0;color:var(--soft)}
+#phaseGrid .phaseValue{border-radius:5px;background:#19273b;color:#e5edf9}
+#phaseGrid .phaseValue[data-tone=offbeat]{background:#4b3224;color:#ffcb87}
+#phaseGrid .phaseValue[data-tone=unknown]{color:#8c9bb1}
+#phaseGrid .phaseValue:is([data-tone=check],[data-tone=ambiguous]){color:#ffcb87}
+#phaseGrid b:nth-child(7){color:var(--deckA,#c4aaff)}
+#phaseGrid b:nth-child(13){color:var(--deckB)}
+#phaseChoices{gap:8px 24px;margin:8px 0}
+#phaseChoices>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#phaseChoices button{border:1px solid var(--line);background:#19273b;color:#e5edf9;border-radius:8px;padding:6px 10px;font-size:13px}
+#phaseChoices button:is(:hover,[aria-pressed=true]){border-color:var(--deckB);color:var(--deckB);background:#153443}
+#phaseChoices button:disabled{opacity:.45;cursor:default}
+@media(max-width:550px){#phaseGrid{font-size:11px;gap:2px;grid-template-columns:15px repeat(5,minmax(0,1fr))}#phasePanel{padding:9px}}

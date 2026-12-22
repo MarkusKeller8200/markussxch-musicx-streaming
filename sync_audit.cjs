@@ -41,8 +41,12 @@ function render({files,analysis,bounds,pair}){
  const bass=new Float32Array(skip*100+waves[0].bass.length);
  bass.set(waves[0].bass,skip*100);
  waves[0].bass=bass;
- const plan=sync.syncPlan({...pair,bounds,grid,waves,detected});
+ const scene={...pair,bounds,grid,waves,detected};
+ const plan=sync.syncPlan(scene);
  if(plan.error)return {error:plan.error};
+ if(process.argv[3]==="--phases")return sync.syncChoices(scene,plan).map(option=>({
+  variant:option.variant,a:sync.deckPhases(scene,option,0),b:sync.deckPhases(scene,option,1)
+ }));
  const seconds=plan.fade+plan.tail;
  const raw=decode(1,hz,2,plan.start+plan.warp.at(seconds)+.2);
  const input=buffer(2,raw.length/2,hz);

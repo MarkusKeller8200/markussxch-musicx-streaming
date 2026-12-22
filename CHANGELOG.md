@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Bassphase je Deck visualisiert und alternative Mixpunkte in ganzen Takten für die lokale Sync-Hörprobe ergänzt (#121, #122).
+
 - Unterbrochene Beatmessungen im lokalen Studio fortsetzen (#119). Offline-Prüfung auf wiederholten Versatz um einen halben Beat pro Deck (#120).
 
 - Messverlauf mit Fortschritt und Filter, lokale Rekonstruktion von Übergängen und driftkorrigierter Basswechsel in der Sync-Hörprobe (#116, #117, #118).

@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Bassphase im Mix Inspector** · Die beiden Zeilen zeigen den geschätzten Abstand der Bassimpulse zum eigenen Beatgrid an fünf Stellen der Sync-Blende. «½ ?» bedeutet, dass ein möglicher Gegenschlag mit einem anderen Impuls konkurriert. Ein Strich steht für fehlende Sicherheit. Die separate Sync-Schätzung vergleicht die beiden Decks nach der geplanten Tempoanpassung. Unter «A früher» und «B später» lassen sich ganze Takte kombinieren. «Sync vorhören» spielt die gewählte Variante lokal. «Plan» setzt die jeweilige Auswahl zurück. «Mix vorhören» bleibt beim ursprünglichen Mix oder manuellen Entwurf.
+
 **Live Studio → Messverlauf → Fortsetzen** startet die neueste unterbrochene lokale Messreihe im MusiCX-Terminal. Der Starter prüft die Prozesssperren und die Icecast-Startzeit. Ohne gespeichertes Ziel bietet er bei weniger als zehn Messungen das Ziel zehn an. Ohne gespeicherte Quellstartzeit ist die Schaltfläche gesperrt. Manuell geladene Dateien dienen ausschliesslich der Ansicht.
 
 **Startversatz und Beatphase** · `stream_probe.py` misst den zeitlichen Einsatz von Deck B gegenüber dem Plan. `sync_audit.py` prüft zusätzlich je Deck die Bassimpulse relativ zum lokalen Raster (`grid_a`, `grid_b`). Drei aufeinanderfolgende Messpunkte innerhalb von 8 % einer Beatdauer um den Gegenschlag lösen eine Rasterprüfung aus. Das ist ein Hinweis für den Hörvergleich. Es wird keine Korrektur ausgelöst.

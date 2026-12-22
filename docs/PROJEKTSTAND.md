@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #121/#122 — Bassphase je Deck an fünf Stellen im Mix Inspector. A früher und B später getrennt um 1, 4 oder 8 ganze Takte für die Sync-Hörprobe wählbar. Messung 1 im Browser geprüft. Bei A −8 und B +8 Takten geschätzt maximal 11 ms zwischen den Decks. Musikalischer Hörvergleich offen. Keine Änderung der Sendung oder gespeicherter Mixpunkte.
+
 22.12.2026 · #119/#120 — Messverlauf zeigt den Prozessstatus und kann die letzte unterbrochene lokale Serie im MusiCX-Terminal fortsetzen. Fortsetzung ab 7 von 10 über den Starter bestätigt. Bei Messung 1 zeigte die Offline-Analyse auf A an vier von fünf Stellen 236 ms neben dem Raster bei 124 BPM. Ein Gegenschlag ist möglich. Hörkontrolle vor jeder Korrektur. Die Streamwerte messen den Startversatz, keine musikalische Eins.
 
 22.12.2026 · #116–118 — Messverlauf mit Filter, Median und Ziel bei neuen Reihen. Gespeicherte Mixpunkte lassen sich aus lokalen Titeln im Inspector rekonstruieren. Filter, Laden von Messung 3 und Rückkehr zu Live im Browser geprüft. Sync-Basswechsel folgt den korrigierten Takten von A. Noch keine Live-Freigabe. Vorher Taktanfänge anhand portabler ID3-Daten bestätigen, unsichere Paare zurückstellen, Sender-Rendering mit Hörprobe und Stream vergleichen sowie lückenlosen Dauertest nachweisen.

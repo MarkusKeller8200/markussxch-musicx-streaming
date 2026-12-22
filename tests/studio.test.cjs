@@ -42,6 +42,48 @@ function syncScene(bpm){
  const grid=[120,bpm].map(bpm=>sync.studioGrid({bpm,out:{phase:.02,quality:.8},studio:{first:1.02,bpm}},{},"out"));
  return {grid,waves:grid.map(()=>({kicks:new Float32Array(40000)})),bounds:{length:180,second:180,limit:168},start:.02,end:176.02,fade:8};
 }
+test("deck phases mark repeated half beats but leave silence and ambiguous pulses open",()=>{
+ const s=syncScene(120),plan=sync.syncPlan(s);
+ for(const [i,wave] of s.waves.entries()){
+  wave.bass=new Float32Array(20000);
+  for(let j=4;j<wave.bass.length;j+=50)wave.bass[j+(i?0:25)]=1;
+ }
+ const a=sync.deckPhases(s,plan,0),b=sync.deckPhases(s,plan,1);
+ assert.equal(a.half,true);
+ assert.equal(b.half,false);
+ assert.ok(a.points.every(p=>p.tone==="offbeat"));
+ assert.ok(b.points.every(p=>Math.abs(p.ms)<=20));
+ for(let j=4;j<s.waves[0].bass.length;j+=50)s.waves[0].bass[j]=1;
+ assert.ok(sync.deckPhases(s,plan,0).points.every(p=>p.ms===null));
+ s.waves[0].bass.fill(0);
+ assert.equal(sync.bassPhaseAt(s.waves[0].bass,s.grid[0],20),null);
+ assert.equal(sync.bassPhaseAt(s.waves[1].bass,{...s.grid[1],weak:true},20),null);
+});
+test("whole-bar variations combine on separate tempo grids and leave the original untouched",()=>{
+ for(const bpm of [116,124]){
+  const s=syncScene(bpm),base=sync.syncPlan(s),options=sync.syncChoices(s,base);
+  assert.equal(options.length,16);
+  assert.equal(options[0].variant,"Sync-Plan");
+  for(const p of options){
+   assert.ok(Math.abs(base.end-p.end-p.earlierA*2)<1e-6);
+   assert.ok(Math.abs(p.start-base.start-p.laterB*240/bpm)<1e-6);
+   assert.equal(p.fade,base.fade);
+   assert.ok(p.end-p.fade<=s.bounds.limit);
+  }
+  assert.equal(s.start,.02);assert.equal(s.end,176.02);
+ }
+});
+test("variants cannot cross the lead-in, outro or tempo return bounds",()=>{
+ const s=syncScene(120);
+ s.custom=true;s.end=14;s.start=1;s.bounds.limit=6;s.bounds.second=29;
+ const plan=sync.syncPlan(s);
+ assert.ok(!plan.error);
+ const choices=sync.syncChoices(s,plan);
+ assert.equal(choices.length,2);
+ assert.ok(choices.every(p=>p.earlierA<=1&&p.laterB===0));
+ s.bounds.limit=5;
+ assert.ok(sync.syncPlan(s).error);
+});
 test("sync preserves a two-beat bar offset and respects outro",()=>{
  const s=syncScene(120),p=sync.syncPlan(s);
  assert.equal(p.bars,4);

@@ -244,6 +244,13 @@
 <option value="0">Nach Raster</option><option value="1">+1 Beat</option>
 <option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
 <span id="syncInfo" role="status">Taktposition wird geprüft …</span></div>
+<section id="phasePanel" hidden aria-label="Bassphase und Mixpunkte der Sync-Vorschau">
+<div class="phaseHead"><strong>Bassphase zum Raster</strong><span id="phaseStatus" role="status"></span></div>
+<div id="phaseGrid"></div>
+<div class="phaseHead"><strong>Mixpunkte für Sync</strong><span id="phaseTimes"></span></div>
+<div id="phaseChoices" role="group" aria-label="Mixpunkte für Sync auswählen"></div>
+<small>Variante wählen und «Sync vorhören» drücken. A blendet früher, B startet weiter im Titel. Nur lokale Vorschau.</small>
+</section>
 <div class="mixReadings">
 <div><small id="planHeading">Auto-DJ · nächster Übergang</small><b id="planReason"></b></div>
 <div><small>Startversatz · Deck B im Stream</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>

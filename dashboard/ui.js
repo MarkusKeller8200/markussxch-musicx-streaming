@@ -500,7 +500,10 @@ function selectMix(custom,save=false){
  $("listenMix").disabled=!s.waves?.every(Boolean)||!!(custom&&error);
  $("syncListen").disabled=true;
  $("syncBeatA").disabled=$("syncBeat").disabled=locked||custom;
- if(locked)set("syncInfo","Sync benötigt zwei Wellenformen und gültige Mixpunkte.");
+ if(locked){
+  s.syncPlan=null;$("phasePanel").hidden=true;
+  set("syncInfo","Sync benötigt zwei Wellenformen und gültige Mixpunkte.");
+ }
  if(custom&&error){
   mixStatus(error,true);set("mixMessage","Ungültige Eingabe · letzte gültige Darstellung");return;
  }
@@ -1450,6 +1453,7 @@ function stopMix(){
  if(run){run.abort.abort();run.ctx.close().catch(()=>{})}
  $("listenMix").textContent="Mix vorhören";
  $("syncListen").textContent="Sync vorhören";
+ for(const button of $("phaseChoices").querySelectorAll("button"))button.disabled=false;
  if(run?.view){
   $("zoomMix").disabled=false;
   $("needle").hidden=true;
@@ -1505,6 +1509,7 @@ async function playTransition(s,queue=null){
  startVolume();
  if(!queue){
   run.view={...s,frame:timeline(s.fade,closeUp,lead,tail)};
+  for(const button of $("phaseChoices").querySelectorAll("button"))button.disabled=true;
   $("zoomMix").disabled=true;
   $("needle").hidden=true;
   drawMix();
@@ -1544,7 +1549,7 @@ async function playTransition(s,queue=null){
    };
    src.start(when,offset,duration);
   });
-  set(outputId,s.warp?"Sync-Hörprobe · A unverändert · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
+  set(outputId,s.warp?"Sync-Hörprobe · "+(s.variant||"Sync-Plan")+" · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
 function inspect(data,previewFinished=false,historyNumber=null){
@@ -1591,6 +1596,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  $("syncBeatA").value=$("syncBeat").value="auto";
  $("syncBeatA").disabled=$("syncBeat").disabled=true;
  $("syncListen").disabled=true;set("syncInfo","Taktposition wird geprüft …");
+ $("phasePanel").hidden=true;
  explainMix(s,data.mix);$("feedback").hidden=true;$("voteStatus").textContent="";
  $("transition").value="fade";$("bassMode").value="none";$("bassMode").disabled=true;$("bassManual").hidden=true;
  for(const id of ["transition","likeMix","dislikeMix"])$(id).disabled=true;
@@ -2478,7 +2484,7 @@ function tempoWarp(a,b,ramp){
  }
  return {at,inverse,fade,ramp};
 }
-function syncPlan(s){
+function syncPlan(s,earlierA=0,laterB=0){
  const [ga,gb]=s.grid;
  if(![ga,gb].every(g=>g&&g.bpm>=65&&g.bpm<=200&&Number.isFinite(g.first)))
   return {error:"Kein nutzbares Beatgrid für beide Decks."};
@@ -2494,6 +2500,8 @@ function syncPlan(s){
  let out=s.custom?s.end-s.fade:firstA+4*pa*Math.floor((requested-firstA+.000001)/(4*pa));
  const firstB=gb.first+(s.barShift??detected[1]??0)*pb;
  let start=s.custom?s.start:firstB+4*pb*Math.max(Math.ceil(-firstB/(4*pb)),Math.round((s.start-firstB)/(4*pb)));
+ out-=earlierA*4*pa;
+ start+=laterB*4*pb;
  if(out>limit+.00001||out<4||start<0)return {error:"Mixpunkte prüfen · ganze Takte benötigen mehr Platz."};
  const da=barOffsets(s.waves[0].kicks,out,pa,bars),db=barOffsets(s.waves[1].kicks,start,pb,bars);
  const local=!!(da&&db);
@@ -2581,12 +2589,129 @@ function syncWarning(points){
  return [high.length?"Versatz über 60 ms geschätzt bei "+high.join(", "):"",
          missing?missing+" von 5 Stellen unklar":""].filter(Boolean).join(" · ");
 }
+// Source time and original beatgrid stay independent of the preview's tempo map.
+function bassPhaseAt(bass,grid,time,evidence={}){
+ if(!bass||!grid||grid.weak||!Number.isFinite(grid.first)||!(grid.bpm>=65&&grid.bpm<=200))return null;
+ const period=6000/grid.bpm,bins=Math.round(period),radius=Math.round(period*4);
+ const lo=Math.max(0,Math.round(time*100)-radius),hi=Math.min(bass.length,Math.round(time*100)+radius);
+ if(hi-lo<radius-1)return null;
+ const hist=new Float64Array(bins);
+ let mass=0;
+ for(let i=lo+3;i<hi;i++){
+  const rise=bass[i];
+  if(!(rise>0))continue;
+  hist[Math.round(i/period*bins)%bins]+=rise;
+  mass+=rise;
+ }
+ if(mass<.025)return null;
+ const peaks=hist.map((_,i)=>{
+  let total=0;
+  for(let d=-2;d<=2;d++)total+=hist[(i+d+bins)%bins];
+  return total;
+ });
+ const best=Math.max(...peaks),center=peaks.indexOf(best);
+ const distance=i=>Math.min(Math.abs(i-center),bins-Math.abs(i-center));
+ if(best<.26*mass)return null;
+ const hits=new Set();
+ for(let i=lo+3;i<hi;i++){
+  if(bass[i]>best*.015&&distance(Math.round(i/period*bins)%bins)<=2)
+   hits.add(Math.round(i/period-center/bins));
+ }
+ if(hits.size<3)return null;
+ const delta=(center*period/bins-2-grid.first*100)/period;
+ if(peaks.some((v,i)=>distance(i)>5&&v>=best*.85)){
+  evidence.ambiguousHalf=Math.abs(delta-Math.round(delta))>=.42;
+  return null;
+ }
+ return Math.round((delta-Math.round(delta))*period*10);
+}
+function deckPhases(s,plan,deck){
+ const grid=s.grid[deck],origin=deck?plan.start:plan.end-plan.fade;
+ let run=0,half=false;
+ const points=[0,.25,.5,.75,1].map(f=>{
+  const time=origin+(deck?plan.warp.at(f*plan.fade):f*plan.fade);
+  const evidence={};
+  const ms=bassPhaseAt(s.waves[deck].bass,grid,time,evidence);
+  const offbeat=ms!=null&&Math.abs(ms)>=.42*60000/grid.bpm;
+  run=offbeat?run+1:0;
+  if(run>=3)half=true;
+  return {ms,tone:evidence.ambiguousHalf?"ambiguous":ms==null?"unknown":offbeat?"offbeat":Math.abs(ms)>60?"check":"normal"};
+ });
+ return {points,half};
+}
+function syncChoices(s,base){
+ const options=[];
+ for(const a of [0,1,4,8])for(const b of [0,1,4,8]){
+  const plan=a||b?syncPlan(s,a,b):base;
+  if(plan.error)continue;
+  const label=n=>n+(n===1?" Takt":" Takte");
+  const variant=[a?"A −"+label(a):"",b?"B +"+label(b):""].filter(Boolean).join(" · ")||"Sync-Plan";
+  options.push({...plan,variant,earlierA:a,laterB:b});
+ }
+ return options;
+}
+function showPhases(s,plan){
+ const table=$("phaseGrid"),decks=[0,1].map(i=>deckPhases(s,plan,i));
+ const warnings=[];
+ table.replaceChildren();
+ function cell(tag,text,tone){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if(tone){el.className="phaseValue";el.dataset.tone=tone}
+  table.append(el);
+ }
+ for(const title of ["","Start","25 %","Mitte","75 %","Ende"])cell("span",title);
+ decks.forEach(({points,half},i)=>{
+  const name=i?"B":"A";
+  cell("b",name);
+  if(half)warnings.push("Deck "+name+" · möglicher Gegenschlag (½ Beat)");
+  else if(points.some(p=>p.tone==="ambiguous"))warnings.push("Deck "+name+" · ½ Beat möglich, Bassmuster mehrdeutig");
+  else if(points.some(p=>p.tone==="offbeat"))warnings.push("Deck "+name+" · einzelne Werte nahe ½ Beat");
+  for(const {ms,tone} of points)cell("span",tone==="ambiguous"?"½ ?":ms==null?"–":(ms>0?"+":"")+ms+" ms",tone);
+ });
+ const unknown=decks.some(d=>d.points.some(p=>p.tone==="unknown"));
+ $("phaseStatus").dataset.warn=String(!!warnings.length);
+ set("phaseStatus",(warnings.length?warnings.join(" / "):"Schätzung je Deck")+
+  (unknown?" · – unklar":""));
+ set("phaseTimes","A ab "+(plan.end-plan.fade).toFixed(2)+" s · B ab "+plan.start.toFixed(2)+" s");
+}
 function prepareSync(s){
  if(!s.detected)s.detected=s.grid.map((grid,i)=>downbeat(s.waves[i],grid,i?"in":s.plan.end));
  const plan=syncPlan(s);
  s.syncPlan=plan.error?null:plan;
  $("syncListen").disabled=!!plan.error;
+ $("phasePanel").hidden=!!plan.error;
  if(plan.error){set("syncInfo",plan.error);return}
+ const choices=$("phaseChoices"),options=syncChoices(s,plan);
+ choices.replaceChildren();
+ function choose(option){
+  if(scene!==s||audition?.view)return;
+  selectSyncPlan(s,option);
+  for(const button of choices.querySelectorAll("button[data-deck]")){
+   const {deck,value}=button.dataset;
+   button.setAttribute("aria-pressed",String(option[deck]===Number(value)));
+   const next=options.find(p=>deck==="earlierA"?p.earlierA===Number(value)&&p.laterB===option.laterB:
+    p.laterB===Number(value)&&p.earlierA===option.earlierA);
+   button.hidden=!next;
+   button.onclick=()=>choose(next);
+  }
+ }
+ for(const [deck,title] of [["earlierA","A früher"],["laterB","B später"]]){
+  const group=document.createElement("div");
+  group.setAttribute("role","group");group.setAttribute("aria-label",title);
+  group.append(title);
+  for(const n of [0,1,4,8]){
+   const button=document.createElement("button");
+   button.type="button";button.textContent=n===0?"Plan":n+(n===1?" Takt":" Takte");
+   button.dataset.deck=deck;button.dataset.value=String(n);group.append(button);
+  }
+  choices.append(group);
+ }
+ choose(options[0]);
+}
+function selectSyncPlan(s,plan){
+ s.syncPlan=plan;
+ showPhases(s,plan);
  const [a,b]=plan.grid;
  const origin=s.custom?"Eins per Mixpunkt":s.detected.map((n,i)=>{
   const manual=i?s.barShift:s.barShiftA;
