@@ -1,5 +1,11 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Warteschlange
+
+Die [Warteschlange](http://127.0.0.1:18081/#queue) startet mit der Programmvorschau von bis zu zwölf Titeln. Aktueller Titel und drei angekündigte Titel bleiben fest. Verschiebe weitere Titel per Ziehen oder Pfeiltasten. «Zuerst» setzt einen Titel an die erste freie Stelle. Die Suche fügt Bibliothekstitel dort oder am Ende ein. Der lokale Entwurf fasst bis zu 40 Titel. «Rückgängig» nimmt den letzten Schritt zurück, «Zum Live-Plan» verwirft die Abweichungen. Der Browser speichert die Reihenfolge für die aktuelle Sendesitzung. Bei einem Planwechsel haben die frisch fixierten Titel Vorrang.
+
+«▶ Mix» spielt den Übergang in den gewählten Titel lokal ab. Der erste Wechsel verwendet die verfügbaren Planzeiten. Weitere Wechsel nutzen vier Sekunden lineare Blende als Schätzung. Die Zeitspalte zeigt den Abstand ab Titelbeginn oder bei verfügbarer Synchronisation eine geschätzte Uhrzeit. Die Dauer bezieht sich auf den angezeigten Ausschnitt ab Beginn des aktuellen Titels. Die Live-Rotation und der Sendepuffer bleiben unverändert.
+
 ## Live Studio
 
 «Warum diese Blende?» erläutert die geplante Länge. Bei adaptiven Übergängen prüft der Auto-DJ 32, 16 und 8 Beats, unter anderem die Dauer, die Phasenänderung über die ganze Blende (höchstens 105 ms) und die verfügbare Struktur. Ohne ausreichende Daten nennt der Inspector nur die geplante Stufe. Die Timingampel verwendet die unten beschriebenen Grenzen für die geschätzte maximale Abweichung bzw. separat für den gemessenen Einsatz. Camelot ist eine zusätzliche Orientierung. Eine Gesangsanalyse steht noch aus. «Nach Outro» weist auf eine späte Blende im geladenen Plan hin.

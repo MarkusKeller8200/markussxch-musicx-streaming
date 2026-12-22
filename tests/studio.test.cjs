@@ -6,12 +6,42 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
-for (const name of ["peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
+for (const name of ["queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
   assert.notEqual(start,-1);
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
+
+const queue = Array.from("abcdef",id=>({id,title:id,ms:200000}));
+test("studio drafts protect the live track and three announced slots",()=>{
+  for(let i=0;i<4;i++){
+    assert.equal(studio.queueChange(queue,i,5),queue);
+    assert.equal(studio.queueChange(queue,4,i),queue);
+    assert.equal(studio.queueChange(queue,i,queue.length),queue);
+  }
+  const moved=studio.queueChange(queue,5,4);
+  assert.equal(moved.map(t=>t.id).join(""),"abcdfe");
+  assert.equal(studio.queueChange(moved,4,6).length,5);
+  assert.equal(studio.queueChange(queue,4,4,queue[3]),queue);
+  assert.equal(studio.queueChange(queue,4,4,{id:"11",ms:180000})[4].id,"11");
+  assert.equal(queue[4].id,"e");
+});
+
+test("queue times account for the first cue, overlap and last track",()=>{
+  const t=studio.queueTimes(queue.slice(0,3),{end:190,fade:8,start:2});
+  assert.equal(t[1].at,182);
+  assert.equal(t[2].at,376);
+  assert.equal(t[2].until,576);
+});
+
+test("draft refresh adopts newly protected tracks without duplicates",()=>{
+  const saved={base:queue.map(t=>t.id),items:[queue[5],queue[4]]};
+  const next=queue.slice(1).concat({id:"10",ms:200000,title:"new"});
+  assert.equal(studio.queueRestore(next,saved).map(t=>t.id).join(""),"bcdef10");
+  assert.equal(studio.queueRestore(queue,{...saved,items:[queue[4]]}).length,5);
+  assert.equal(studio.queueRestore(queue,{items:[null]}),queue);
+});
 
 test("bass swap snaps to deck A and stays inside the fade",()=>{
   const s={end:100,fade:8,grid:[{first:.05,bpm:120}],shift:1};

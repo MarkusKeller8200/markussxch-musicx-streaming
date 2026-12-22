@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Warteschlange als lokaler Entwurf mit geschützten Plätzen, Bibliothekssuche, Rückgängig und Übergangsvorschau (#43).
+
 - Timingampel, Blendenbegründung, Zuordnung neuer Messungen und auswertbare Hörbewertungen pro Mixvariante (#79, #80, #81).
 
 - Mix Inspector mit Beat- und Cue-Anzeige, Hörbewertung, Messwerten, Basswechsel und unabhängiger Basssteuerung (#77, #78).
