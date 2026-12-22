@@ -271,6 +271,9 @@ def latest_series():
     path = max(rolling.STATE.parent.glob("mix-probe-*.jsonl"), default=None)
     if path is None:
         return None
+    if (re.fullmatch(r"mix-probe-[0-9]{1,20}\.jsonl", path.name)
+            and not path.is_symlink() and path.is_file() and path.stat().st_size == 0):
+        return None  # A new series writes its first row only after a transition.
     rows, source = previous(path.name, 101)
     target = rows[-1].get("target")
     if target is not None and (type(target) is not int or not len(rows) <= target <= 100):

@@ -10,6 +10,17 @@ import stream_probe as probe
 
 
 class ProbeTest(unittest.TestCase):
+    def test_empty_series_is_distinct_from_corrupt_data(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(probe.rolling,"STATE",Path(tmp)/"rolling.json"):
+            path = Path(tmp)/"mix-probe-123.jsonl"
+            path.touch()
+            self.assertIsNone(probe.latest_series())
+            with self.assertRaises(ValueError):
+                probe.resume_latest()
+            path.write_text("{", encoding="utf8")
+            with self.assertRaises(ValueError):
+                probe.latest_series()
+
     def test_measure_uses_unwarped_tail(self):
         rng = random.Random(139)
         rate = probe.RATE

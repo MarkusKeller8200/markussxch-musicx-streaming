@@ -21,10 +21,11 @@ DASHBOARD = "http://127.0.0.1:18081/#dashboard"
 
 
 @contextmanager
-def lock(name):
+def lock(name, directory=None):
     # Released by the OS even after a crash or reboot.
-    HOME.mkdir(parents=True, exist_ok=True)
-    with (HOME / (name + ".lock")).open("a+b") as f:
+    directory = HOME if directory is None else directory
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / (name + ".lock")).open("a+b") as f:
         f.seek(0)
         try:
             if os.name == "nt":
@@ -70,8 +71,9 @@ def open_tab(name, status=False, resume=False):
 def service(name):
     # Manual sessions are detected separately and never stopped by Stop-MusiCX.
     managed = os.environ.get("MUSICX_TAB") == name
-    with lock(name if managed else "manual-" + name) as acquired:
-        if not acquired or running("manual-" + name if managed else name):
+    shared = probe_lock() if name == "stream_probe" else nullcontext(True)
+    with shared as sole, lock(name if managed else "manual-" + name) as acquired:
+        if not sole or not acquired or running("manual-" + name if managed else name):
             raise SystemExit(f"{name} laeuft bereits.")
         stop = HOME / (name + ".stop")
         yield stop.exists if managed else lambda: False
@@ -144,8 +146,17 @@ def launch_tab(name, resume=False):
              20, f"{name} nicht bereit. Bitte CMD-Tab pruefen.")
 
 
+def probe_lock():
+    # Different launcher profiles may still write to the same measurement folder.
+    from rolling import STATE
+    return lock("musicx-beat-probe", STATE.parent)
+
+
 def probe_running():
-    return running("stream_probe") or running("manual-stream_probe")
+    if running("stream_probe") or running("manual-stream_probe"):
+        return True
+    with probe_lock() as acquired:
+        return not acquired
 
 
 def resume_probe():
@@ -326,7 +337,11 @@ def start_services(check, tabs):
 
 def start_checks(tabs, spawn):
     checks = ("live_check", "stream_probe") if tabs else ("live_check",)
-    missing = [name for name in checks if not running(name) and not running("manual-" + name)]
+    missing = []
+    for name in checks:
+        active = probe_running() if name == "stream_probe" else running(name) or running("manual-" + name)
+        if not active:
+            missing.append(name)
     for name in checks:
         if name not in missing:
             print(TITLES[name], "laeuft bereits.")

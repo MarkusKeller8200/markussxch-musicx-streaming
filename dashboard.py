@@ -99,12 +99,13 @@ def upstream(path):
 
 def probe_status():
     import stream_probe
-    if launcher.probe_running():
-        return dict(state="running")
     try:
+        active = launcher.probe_running()
         latest = stream_probe.latest_series()
     except (OSError, ValueError, RecursionError):
         return dict(state="invalid")
+    if active:
+        return dict(state="running" if latest else "waiting")
     if not latest:
         return dict(state="empty")
     _, seen, target, source = latest

@@ -59,7 +59,11 @@ class ReviewTest(unittest.TestCase):
              patch("stream_probe.latest_series",return_value=("private",6,None,"start")) as latest, \
              patch.object(d,"upstream") as upstream:
             self.assertEqual(d.probe_status(),{"state":"running"})
+            latest.return_value=None
+            self.assertEqual(d.probe_status(),{"state":"waiting"})
             running.return_value=False
+            self.assertEqual(d.probe_status(),{"state":"empty"})
+            latest.return_value=("private",6,None,"start")
             for source,state in [("other","changed"),("start","paused")]:
                 mount=dict(listenurl=d.MOUNT,stream_start_iso8601=source)
                 upstream.return_value=io.BytesIO(json.dumps(dict(icestats=dict(source=mount))).encode())

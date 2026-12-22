@@ -1051,9 +1051,10 @@ function renderProbes(rows,manual){
  set("probeNote",!rows.length?"Keine Messungen vorhanden.":!list.childElementCount?"Keine passenden Messungen.":"");
 }
 function probeStateText(status){
- return {running:"Messung läuft",complete:"Messziel erreicht",idle:"Messung beendet · Ziel unbekannt",
+ return {waiting:"Messung läuft · Warte auf ersten Titelwechsel …",
+  running:"Messung läuft",complete:"Messziel erreicht",idle:"Messung beendet · Ziel unbekannt",
   paused:"Messung unterbrochen",changed:"Streamquelle gewechselt",unavailable:"Streamstatus fehlt",
-  invalid:"Reihe nicht fortsetzbar",empty:"Keine Messreihe"}[status?.state]||"Status unbekannt";
+  invalid:"Reihe nicht fortsetzbar",empty:"Noch keine Messwerte"}[status?.state]||"Status unbekannt";
 }
 async function refreshProbeState(){
  const button=$("resumeProbe");

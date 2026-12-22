@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #141 · Beatmessung verwendet eine gemeinsame Sperre im Messordner. Der Monitor zeigt bis zum ersten Eintrag den Wartezustand. Bereits laufende ältere Messprozesse zuerst fertig messen lassen, auch wenn der Monitor «unterbrochen» meldet.
+
 22.12.2026 · #140 Die erste separate Adaptive-Messreihe endete nach 127 gültigen Werten (2 h 6 min), ohne Wechsel der Quelle. Neue separate Messung ab 22:31 Uhr. Der Windows-Watchdog überwacht nach dem nächsten vollständigen Start auch den verwalteten Dauertest. Laufende manuelle Messungen bleiben eigenständig. Ein vollständiger 48-h-Nachweis steht aus.
 
 22.12.2026 · #139 Die Beatmessung am adaptiven Hauptstream verwendet ab dem nächsten Messstart das gerenderte Titelpaar und vergleicht Deck B nach der Tempo-Rückführung. Ein identischer Live-Mitschnitt ergab mit den bisherigen Ankern −8,8 ms, mit der korrigierten Zeitbasis +0,5 ms. Das ist ein Test der Messmethode, keine nachträgliche Änderung der Audioqualität. Eine laufende alte Messreihe wird nicht umgeschrieben.

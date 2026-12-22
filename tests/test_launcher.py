@@ -6,6 +6,18 @@ import musicx_launcher as app
 
 
 class LauncherTest(unittest.TestCase):
+    def test_probe_is_exclusive_across_launcher_profiles(self):
+        other = app.HOME / "other"
+        with app.service("stream_probe"), patch.object(app, "HOME", other):
+            self.assertTrue(app.probe_running())
+            with self.assertRaises(SystemExit), app.service("stream_probe"):
+                self.fail("second probe started")
+            with app.lock("live_check"):
+                app.start_checks(True, self.launch)
+                self.launch.assert_not_called()
+            self.assertFalse(app.resume_probe())
+        self.assertFalse(app.probe_running())
+
     def test_check_recovery_is_rate_limited_and_never_controls_sender(self):
         attempts=[]
         app.supervise_check(attempts)
@@ -69,6 +81,7 @@ class LauncherTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.enterContext(patch.object(app, "HOME", Path(tmp.name)))
+        self.enterContext(patch("rolling.STATE", Path(tmp.name)/"data"/"rolling.json"))
         self.run_command = self.enterContext(patch.object(app.subprocess, "run"))
         self.ids = self.enterContext(patch.object(app, "containers", return_value=[]))
         self.enterContext(patch.object(app, "smart", return_value=True))
