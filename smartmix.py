@@ -208,8 +208,8 @@ def probe_history():
     """Only expose timing, never local paths or track metadata."""
     try:
         paths = sorted(rolling.STATE.parent.glob("mix-probe-*.jsonl"), reverse=True)
-        path = next((p for p in paths if not p.is_symlink() and p.is_file() and 0 < p.stat().st_size <= 1048576), None)
-        if not path:
+        path = next((p for p in paths if not p.is_symlink() and p.is_file()), None)
+        if not path or not 0 < path.stat().st_size <= 1048576:
             return []
         with path.open("rb") as f:
             lines = f.read(1048576).splitlines()[-101:]
@@ -221,6 +221,12 @@ def probe_history():
                 if type(n) is int and 0 < n < 10**9:
                     ok = row["reliable"] is True and type(ms) in (float, int) and math.isfinite(ms)
                     result = dict(number=n, reliable=ok, deck_b_ms=ms if ok else None)
+                    if row.get("mode") in ("swap", "blend", "none"):
+                        result["mode"] = row["mode"]
+                    if type(row.get("bpm")) in (float, int) and 0 < row["bpm"] <= 400:
+                        result["bpm"] = row["bpm"]
+                    if type(row.get("beats")) is int and 0 < row["beats"] <= 1024:
+                        result["beats"] = row["beats"]
                     if type(row.get("target")) is int and n <= row["target"] <= 100:
                         result["target"] = row["target"]
                     if row.get("resumed_from"):

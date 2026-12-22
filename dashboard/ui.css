@@ -409,7 +409,23 @@ main#dashboard select option:disabled{color:#8899ad}
 #probeHistory progress{accent-color:var(--deckB);width:130px}
 .probeTools,#probeRows>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}
 #probeRows{max-height:230px;overflow:auto;font-variant-numeric:tabular-nums}
-#probeRows>div{border-top:1px solid var(--line)}
+#probeRows>div{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(190px,1.1fr) minmax(100px,1fr) minmax(160px,1.6fr) 160px;padding-inline:4px}
+#probeRows .probeDetails{color:var(--soft);font-size:13px}
+.probeMeter{position:relative;height:16px;display:block;margin-inline:6px}
+.probeMeter[data-grade]{background:linear-gradient(var(--soft),var(--soft)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat}
+.probeMeter[data-grade]::before,.probeMeter[data-grade]::after{content:"";position:absolute;background:currentColor;border-radius:4px}
+.probeMeter[data-grade]::before{top:6px;height:4px;left:min(50%,var(--pos));right:calc(100% - max(50%,var(--pos)))}
+.probeMeter[data-grade]::after{top:4px;height:8px;width:8px;left:calc(var(--pos) - 4px)}
+#probeHistory{container-type:inline-size}
+@container (max-width:730px){
+ #probeRows>div{grid-template-columns:auto 1fr;gap:6px}
+ #probeRows .probeDetails{grid-column:1/-1}
+ #probeRows button{grid-column:1/-1;margin-left:0;justify-self:start}
+}
+@container (max-width:360px){
+ #probeRows>div{grid-template-columns:1fr}
+ .probeMeter:not([data-grade]){display:none}
+}
 #probeRows button{margin-left:auto}
 #probeRows [data-grade=good]{color:#61e8c2}
 #probeRows [data-grade=check]{color:#ffc36a}

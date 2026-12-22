@@ -10,6 +10,17 @@ from test_rolling import choose
 
 
 class SmartTest(unittest.TestCase):
+    def test_history_exposes_only_valid_mix_fields_and_clears_for_new_series(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
+            row = dict(number=1, reliable=True, deck_b_ms=0, mode="swap", bpm=128.5, beats=32)
+            other = dict(number=2, reliable=False, deck_b_ms=None)
+            log = Path(folder)/"mix-probe-123.jsonl"
+            log.write_text(json.dumps(dict(row, title="private"))+"\n"+
+                           json.dumps(dict(other, mode="private", bpm=True, beats=0))+"\n")
+            self.assertEqual(m.probe_history(), [row, other])
+            (Path(folder)/"mix-probe-124.jsonl").touch()
+            self.assertEqual(m.probe_history(), [])
+
     def test_probe_reads_only_timing_and_ignores_partial_last_row(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
             self.assertIsNone(m.last_probe())

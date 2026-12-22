@@ -385,15 +385,53 @@ for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility",
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
 
-for(const name of ["probeSummary","probePoints"]){
+for(const name of ["probeSummary","probePoints","probeDetails","probePosition"]){
  const start=source.indexOf("function "+name+"(");
  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
+test("probe meter preserves direction, clips at 60 ms and leaves uncertain readings blank",()=>{
+ for(const [deck_b_ms,pos] of [[-110,0],[-30,25],[0,50],[30,75],[61,100]]){
+  assert.equal(studio.probePosition({reliable:true,deck_b_ms}),pos);
+ }
+ assert.equal(studio.probePosition({reliable:false,deck_b_ms:0}),null);
+ assert.equal(studio.probeSummary([]).worst,null);
+ assert.equal(studio.probeSummary([{number:1,reliable:true,deck_b_ms:-86}]).worst,86);
+ assert.equal(studio.probeDetails({mode:"swap",beats:32,bpm:128}),"Basswechsel · 128 BPM · 32 Beats");
+ assert.equal(studio.probeDetails({mode:"none",beats:0}),"Klassisch");
+ assert.equal(studio.probeDetails({mode:"blend"}),"Weicher Basswechsel");
+ assert.equal(studio.probeDetails({mode:"constructor",beats:-4,bpm:"128"}),"");
+});
+test("history renders old and new data, retaining context when filtered",()=>{
+ const element=()=>({dataset:{},style:{setProperty(k,v){this[k]=v}},children:[],
+  setAttribute(k,v){this[k]=v},append(...nodes){this.children.push(...nodes)},
+  replaceChildren(){this.children=[]},get childElementCount(){return this.children.length}});
+ const els={},$=id=>els[id]??=element();
+ const ctx={...studio,$,document:{createElement:element},set:(id,text)=>$(id).textContent=text,showProbe(){}};
+ const start=source.indexOf("function renderProbes(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ const rows=[{number:1,reliable:true,deck_b_ms:0},{number:2,reliable:false,deck_b_ms:null},
+  {number:3,reliable:true,deck_b_ms:-82,mode:"blend",transition:["a".repeat(24),"b".repeat(24),180,0,16]}];
+ ctx.renderProbes(rows,true);
+ const list=$("probeRows");
+ assert.equal(list.childElementCount,3);
+ assert.equal(list.children[0].children[1].style["--pos"],"0%");
+ assert.equal(list.children[0].children[2].textContent,"Weicher Basswechsel · 16 s");
+ assert.equal(list.children[1].children[1].dataset.grade,undefined);
+ assert.equal(list.children[2].children[1].style["--pos"],"50%");
+ $("probeFilter").checked=true;
+ ctx.renderProbes(rows,true);
+ assert.equal(list.childElementCount,2);
+ assert.match($("probeCount").textContent,/Max. Abweichung 82 ms/);
+ ctx.renderProbes([],false);
+ assert.equal(list.childElementCount,0);
+ assert.doesNotMatch($("probeCount").textContent,/Abweichung/);
+});
 test("history counts unreliable rows but excludes them from the median",()=>{
  const rows=[-24.5,null,3.5,36.5,16.5].map((v,i)=>({number:i+1,reliable:v!=null,deck_b_ms:v}));
  assert.equal(studio.probeSummary(rows).target,null);
  rows[4].target=10;
  const result=studio.probeSummary(rows);
+ assert.equal(result.worst,36.5);
  assert.equal(result.valid,4);assert.equal(result.median,10);assert.equal(result.target,10);
  assert.throws(()=>studio.probeSummary(rows.slice(1)));
  assert.throws(()=>studio.probeSummary([{number:1,reliable:true,deck_b_ms:null}]));

@@ -982,7 +982,21 @@ function probeSummary(rows){
  values.sort((a,b)=>a-b);
  const mid=Math.floor(values.length/2);
  const median=values.length?(values[mid]+values[Math.floor((values.length-1)/2)])/2:null;
- return {target:target>=rows.length?target:null,valid:values.length,median};
+ const worst=values.length?Math.max(Math.abs(values[0]),Math.abs(values.at(-1))):null;
+ return {target:target>=rows.length?target:null,valid:values.length,median,worst};
+}
+function probeDetails(row){
+ const parts=[];
+ if(row.mode==="swap")parts.push("Basswechsel");
+ if(row.mode==="blend")parts.push("Weicher Basswechsel");
+ if(row.mode==="none")parts.push("Klassisch");
+ if(Number.isFinite(row.bpm)&&row.bpm>0&&row.bpm<=400)parts.push(row.bpm.toLocaleString("de-CH",{maximumFractionDigits:2})+" BPM");
+ if(Number.isInteger(row.beats)&&row.beats>0&&row.beats<=1024)parts.push(row.beats+" Beats");
+ return parts.join(" · ");
+}
+function probePosition(row){
+ if(row.reliable!==true||!Number.isFinite(row.deck_b_ms))return null;
+ return Math.min(100,Math.max(0,50+row.deck_b_ms*50/60));
 }
 function probePoints(row){
  const key=row.transition;
@@ -1010,7 +1024,7 @@ async function openProbe(row){
  }catch{if(revision===probeRevision)set("probeNote","Titelpaar oder passende Mixpunkte nicht verfügbar.")}
 }
 function renderProbes(rows,manual){
- const {target,valid,median}=probeSummary(rows);
+ const {target,valid,median,worst}=probeSummary(rows);
  probeRows=rows;
  $("probeAuto").hidden=!manual;
  if(manual){
@@ -1020,7 +1034,8 @@ function renderProbes(rows,manual){
  $("probeProgress").hidden=!target;
  if(target){$("probeProgress").max=target;$("probeProgress").value=rows.length}
  set("probeCount",(manual?"Datei · ":"")+rows.length+(target?" von "+target:" Messungen")+
-  " · "+valid+" verwertbar"+(median==null?"":" · Median "+median.toLocaleString("de-CH")+" ms"));
+  " · "+valid+" verwertbar"+(median==null?"":" · Median "+median.toLocaleString("de-CH")+" ms"+
+  " · Max. Abweichung "+worst.toLocaleString("de-CH")+" ms"));
  if(rows.length){
   showProbe(rows.at(-1));
   if(manual)$("probeResult").textContent+=" · Datei";
@@ -1037,15 +1052,27 @@ function renderProbes(rows,manual){
   label.className="ampel";label.dataset.grade=reading.grade;
   label.textContent=reading.text;
   line.append(label);
-  if(row.resumed||row.resumed_from)line.append("Fortsetzung");
+  const meter=document.createElement("span"),pos=probePosition(row);
+  meter.className="probeMeter";
+  meter.setAttribute("aria-hidden","true");
+  if(pos!==null){
+   meter.dataset.grade=reading.grade;
+   meter.style.setProperty("--pos",pos+"%");
+   meter.title="Skala von −60 bis +60 ms · grössere Abweichungen am Rand";
+  }
+  const info=document.createElement("span");
+  info.className="probeDetails";
   const p=probePoints(row);
+  info.textContent=[probeDetails(row),p?p.fade.toLocaleString("de-CH",{maximumFractionDigits:1})+" s":"Ohne Mixpunkte",
+    row.resumed||row.resumed_from?"Fortsetzung":""].filter(Boolean).join(" · ");
+  line.append(meter,info);
   if(p){
-   line.append(p.fade.toFixed(1)+" s");
    const button=document.createElement("button");
    button.textContent="Im Inspector öffnen";
+   button.setAttribute("aria-label","Messung "+row.number+" im Inspector öffnen");
    button.onclick=()=>openProbe(row);
    line.append(button);
-  }else line.append("Ohne Mixpunkte");
+  }
   list.append(line);
  }
  set("probeNote",!rows.length?"Keine Messungen vorhanden.":!list.childElementCount?"Keine passenden Messungen.":"");

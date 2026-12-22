@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #143 · Live-Studio zeigt Startversatz mit Mittelmarke und maximaler absoluter Abweichung. Lokale Messdateien zeigen vorhandene Mixdaten direkt, der automatische Verlauf liefert Modus, BPM und Beats nach dem nächsten Dashboard-Start. Kein Neustart während der Messung.
+
 22.12.2026 · #142 · Beatmessung über das Dashboard ab 3/10 fortgesetzt. Die separate 48-h-Messung endete nach 12 Werten. Der alte Tab 04 schreibt nur Zeitstempel. Repair-Dauertest.cmd im regulären Windows-Profil ausführen und danach python live_check.py --status prüfen. Live-Wiederanlauf und vollständige 48 Stunden stehen aus.
 
 22.12.2026 · #141 · Beatmessung verwendet eine gemeinsame Sperre im Messordner. Der Monitor zeigt bis zum ersten Eintrag den Wartezustand. Bereits laufende ältere Messprozesse zuerst fertig messen lassen, auch wenn der Monitor «unterbrochen» meldet.

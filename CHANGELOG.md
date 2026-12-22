@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Messverlauf im Studio mit grafischem Startversatz, grösster Abweichung und Übergangsart (#143).
+
 - Veralteten Windows-Dauertest separat wiederherstellen, ohne den Sender zu unterbrechen (#142).
 
 - Beatmessung erkennt parallele Starts über verschiedene Windows-Profile im selben Messordner und zeigt das Warten auf den ersten Wert an (#141).
