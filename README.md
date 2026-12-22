@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Sync offline prüfen** mit `python sync_audit.py --per-direction 4` im Projektordner. Benötigt lokal Node.js, FFmpeg und einen analysierten Smart-Puffer. `--skip-per-direction 4` überspringt je Richtung vier geeignete Paare. Verglichen werden bisherige Mixpunkte und Studio-Vorschlag inklusive Tempoanpassung von B. Die Analyse misst Bassimpulse am Anfang, in der Mitte und am Ende der Blende. `check_grid` markiert im bisherigen Plan über 60 ms, `check_sync` einen grösseren Maximalversatz nach Sync, `uncertain` fehlende Messungen und `listen` Kandidaten zum Gegenhören. Keine Titel, Audiodateien oder Änderungen am Sendeplan im Bericht. Keine Prüfung der musikalischen Eins oder der Icecast-Latenz.
+
 **Vorhören** beginnt bei jedem neuen Start mit 50 % am MusiCX-Regler. Die Lautstärke im gesendeten Stream bleibt unverändert.
 
 **Mix Inspector** verwendet für Vorschau und Sync-Vorschau die lokale Audiozeit. Normalansicht mit je acht Sekunden Vor- und Nachlauf, Zoom mit 1,5 Sekunden, bei Sync inklusive der Rückführung. Während der Hörprobe bleibt der Zoom fest. Die ungefähre Live-Position berücksichtigt nach Möglichkeit den Playerpuffer. Das nächste Paar erscheint nach dem sichtbaren Nachlauf.

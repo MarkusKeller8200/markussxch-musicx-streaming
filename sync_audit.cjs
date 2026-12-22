@@ -1,0 +1,51 @@
+// Read-only test adapter. Run the same DSP functions as the Studio tests.
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const {execFileSync}=require("node:child_process");
+const source=fs.readFileSync(path.join(__dirname,"dashboard/ui.js"),"utf8");
+const sync={};
+vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),sync);
+const hz=44100;
+function buffer(numberOfChannels,length,sampleRate){
+ const channels=Array.from({length:numberOfChannels},()=>new Float32Array(length));
+ return {numberOfChannels,length,sampleRate,getChannelData:i=>channels[i]};
+}
+function render({files,analysis,bounds,pair}){
+ const ffmpeg=process.argv[2];
+ const skip=Math.max(0,Math.floor(pair.end-pair.fade-12));
+ function decode(i,rate,channels,seconds){
+  const pcm=execFileSync(ffmpeg,["-nostdin","-v","error","-protocol_whitelist","file","-ss",String(i?0:skip),
+   "-i",files[i],"-map","0:a:0","-t",String(seconds),"-ac",String(channels),"-ar",String(rate),"-f","f32le","pipe:1"],
+   {maxBuffer:32*1024*1024,timeout:15000,windowsHide:true});
+  if(!pcm.length)throw Error("empty audio");
+  return new Float32Array(pcm.buffer,pcm.byteOffset,pcm.length/4);
+ }
+ function envelope(samples,rate){
+  // Separate bass filter and 10 ms analysis windows, independent of Studio's attack detector.
+  const data=execFileSync(ffmpeg,["-nostdin","-v","error","-protocol_whitelist","pipe","-f","f32le",
+   "-ar",String(rate),"-ac","1","-i","pipe:0","-af","aresample=4000,lowpass=f=145,highpass=f=38",
+   "-f","s16le","pipe:1"],{input:samples,timeout:10000,windowsHide:true});
+  const values=Array(Math.floor(data.length/80)).fill(0);
+  for(let i=0;i<values.length*40;i++)values[Math.floor(i/40)]+=Math.abs(data.readInt16LE(i*2));
+  return values;
+ }
+ const a=decode(0,8000,1,40),b=decode(1,8000,1,48);
+ const kicks=new Float32Array(skip*200+Math.ceil(a.length/40));
+ kicks.set(sync.kickEnvelope(a),skip*200);
+ const grid=analysis.map((info,i)=>sync.studioGrid(info,{},i?"in":"out"));
+ const plan=sync.syncPlan({...pair,bounds,grid,waves:[{kicks},{kicks:sync.kickEnvelope(b)}]});
+ if(plan.error)return {error:plan.error};
+ const seconds=plan.fade+plan.tail;
+ const raw=decode(1,hz,2,plan.start+plan.warp.at(seconds)+.2);
+ const input=buffer(2,raw.length/2,hz);
+ for(let i=0;i<2;i++){
+  const ch=input.getChannelData(i);
+  for(let j=0;j<ch.length;j++)ch[j]=raw[2*j+i];
+ }
+ const output=sync.stretchDeck({createBuffer:buffer},input,plan.start,plan.warp,seconds);
+ const mono=output.getChannelData(0),right=output.getChannelData(1);
+ for(let i=0;i<mono.length;i++)mono[i]=(mono[i]+right[i])*.5;
+ return {a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,
+  out:plan.end-plan.fade,fade:plan.fade,local:plan.local,estimated:!!plan.estimated};
+}
+process.stdout.write(JSON.stringify(render(JSON.parse(fs.readFileSync(0,"utf8")))));

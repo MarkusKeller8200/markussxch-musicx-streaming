@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #106/#68/#102 — Offline-Vergleich mit 48 Übergängen aus dem lokalen Puffer (32 + 16 weitere, je zur Hälfte schneller und langsamer). 39 vollständig messbar, 32 verbessert, 6 verschlechtert, 1 unverändert. Median der grössten absoluten Abweichung je Paar 44 → 17 ms. Alle 7 Fälle über 60 ms nach Sync waren bereits vorher auffällig. Bassimpulse belegen keine musikalische Eins. Nächster Schritt: problematische Raster und Hörbeispiele gezielt vergleichen. Keine Aktivierung im Sender.
+
 22.12.2026 · #105 — Jeder neue Vorhörstart setzt den lokalen Regler auf 50 %. Laufende Wiedergabe bleibt regelbar, Set-Pause behält den gewählten Wert.
 
 22.12.2026 · #103/#104 — Mix Inspector bindet die Hörprobe an die lokale Audioausgabe und hält beide Decks beim Live-Wechsel bis zum Fensterrand. Live-Zeit bleibt geschätzt. 44 Studio-Tests erfolgreich.
