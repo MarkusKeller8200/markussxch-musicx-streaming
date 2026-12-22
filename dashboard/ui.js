@@ -695,6 +695,10 @@ function renderProbes(rows,manual){
  const {target,valid,median}=probeSummary(rows);
  probeRows=rows;
  $("probeAuto").hidden=!manual;
+ if(manual){
+  $("resumeProbe").hidden=true;
+  set("probeState","Lokale Datei");
+ }
  $("probeProgress").hidden=!target;
  if(target){$("probeProgress").max=target;$("probeProgress").value=rows.length}
  set("probeCount",(manual?"Datei · ":"")+rows.length+(target?" von "+target:" Messungen")+
@@ -728,8 +732,45 @@ function renderProbes(rows,manual){
  }
  set("probeNote",!rows.length?"Keine Messungen vorhanden.":!list.childElementCount?"Keine passenden Messungen.":"");
 }
+function probeStateText(status){
+ return {running:"Messung läuft",complete:"Messziel erreicht",idle:"Messung beendet · Ziel unbekannt",
+  paused:"Messung unterbrochen",changed:"Streamquelle gewechselt",unavailable:"Streamstatus fehlt",
+  invalid:"Reihe nicht fortsetzbar",empty:"Keine Messreihe"}[status?.state]||"Status unbekannt";
+}
+async function refreshProbeState(){
+ const button=$("resumeProbe");
+ if(button.disabled||$("probeFile").dataset.manual)return;
+ try{
+  const response=await fetch("/api/probes/status",{cache:"no-store",signal:AbortSignal.timeout(6000)});
+  if(!response.ok)throw Error();
+  const status=await response.json();
+  if(button.disabled||$("probeFile").dataset.manual)return;
+  set("probeState",probeStateText(status));
+  button.hidden=status.state!=="paused";
+  if(!button.hidden)button.textContent="Fortsetzen · "+status.next+" bis "+status.goal;
+ }catch{
+  if(button.disabled||$("probeFile").dataset.manual)return;
+  button.hidden=true;set("probeState","Status unbekannt");
+ }
+}
+$("resumeProbe").onclick=async()=>{
+ const button=$("resumeProbe");
+ if(button.disabled||button.hidden||$("probeFile").dataset.manual)return;
+ button.disabled=true;
+ set("probeState","Starte Terminal …");
+ try{
+  const response=await fetch("/api/probes/resume",{method:"POST",headers:{"X-MusiCX":"resume"},
+   signal:AbortSignal.timeout(30000)});
+  if(!response.ok)throw Error();
+  button.hidden=true;
+  if(!$("probeFile").dataset.manual)set("probeState","Messung gestartet");
+ }catch{
+  if(!$("probeFile").dataset.manual)set("probeState","Start nicht bestätigt · Terminal prüfen");
+ }finally{button.disabled=false}
+};
 async function refreshProbes(){
  if(location.hash!=="#studio"||document.hidden||$("probeFile").dataset.manual)return;
+ refreshProbeState();
  const revision=probeRevision;
  try{
   const response=await fetch("/api/probes",{cache:"no-store",signal:AbortSignal.timeout(4000)});

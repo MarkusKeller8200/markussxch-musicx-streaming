@@ -1,5 +1,9 @@
 # MusiCX Streaming
 
+**Live Studio → Messverlauf → Fortsetzen** startet die neueste unterbrochene lokale Messreihe im MusiCX-Terminal. Der Starter prüft die Prozesssperren und die Icecast-Startzeit. Ohne gespeichertes Ziel bietet er bei weniger als zehn Messungen das Ziel zehn an. Ohne gespeicherte Quellstartzeit ist die Schaltfläche gesperrt. Manuell geladene Dateien dienen ausschliesslich der Ansicht.
+
+**Startversatz und Beatphase** · `stream_probe.py` misst den zeitlichen Einsatz von Deck B gegenüber dem Plan. `sync_audit.py` prüft zusätzlich je Deck die Bassimpulse relativ zum lokalen Raster (`grid_a`, `grid_b`). Drei aufeinanderfolgende Messpunkte innerhalb von 8 % einer Beatdauer um den Gegenschlag lösen eine Rasterprüfung aus. Das ist ein Hinweis für den Hörvergleich. Es wird keine Korrektur ausgelöst.
+
 **Live Studio → Messverlauf** zeigt die neueste Reihe mit Median der verwertbaren Werte. Der Fortschrittsbalken erscheint bei gespeichertem Messziel. «Messreihe laden» öffnet ältere JSONL-Dateien lokal. «Aktuelle Reihe» aktiviert die automatische Aktualisierung wieder. «Im Inspector öffnen» rekonstruiert einen Übergang aus lokalen MP3s und gespeicherten Mixpunkten. Die Messreihe enthält keinen Tonmitschnitt. «Zurück zu Live» löst das Titelpaar. In der Sync-Hörprobe folgen Basswechsel und Tauschblende den lokalen Taktzeiten von Deck A.
 
 **Unterbrochene Beatmessung fortsetzen** mit `python stream_probe.py --count 10 --resume mix-probe-123.jsonl`. Den Beispielnamen durch den Protokollnamen im lokalen Messordner ersetzen. Die Anzahl ist das Gesamtziel. Der Prüfer übernimmt die bisherigen Zeilen in eine neue Datei und vermerkt die Fortsetzung bei der ersten neuen Messung. Bei einem Quellenwechsel bricht er ab. Für alte Protokolle ohne `source` den damaligen Icecast-Start im unabhängigen Monitoring prüfen und mit `--legacy-source` angeben. Fehlt der Nachweis, eine neue Serie starten. Zeitliche Lücken zwischen den Reihen bleiben bestehen.

@@ -223,11 +223,14 @@
 <details id="probeHistory">
 <summary>Messverlauf <span id="probeCount">Noch keine Messung</span></summary>
 <div class="probeTools">
+<span id="probeState" role="status"></span>
+<button type="button" id="resumeProbe" hidden>Fortsetzen</button>
 <progress id="probeProgress" hidden aria-label="Fortschritt der Messreihe"></progress>
 <label><input id="probeFilter" type="checkbox"> Nur prüfen, auffällig oder unsicher</label>
 <label class="probeFile">Messreihe laden<input id="probeFile" type="file" accept=".jsonl" aria-label="Lokale Messreihe laden"></label>
 <button id="probeAuto" hidden>Aktuelle Reihe</button>
 </div>
+<small>Startversatz von Deck B im Stream. Die Beatphase wird separat in der Sync-Vorschau geschätzt.</small>
 <div id="probeRows"></div>
 <small id="probeNote" role="status"></small>
 </details>
@@ -243,7 +246,7 @@
 <span id="syncInfo" role="status">Taktposition wird geprüft …</span></div>
 <div class="mixReadings">
 <div><small id="planHeading">Auto-DJ · nächster Übergang</small><b id="planReason"></b></div>
-<div><small>Letzte Stream-Messung · Deck B</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>
+<div><small>Startversatz · Deck B im Stream</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>
 </div>
 <details id="decision">
 <summary>Warum diese Blende? <span id="planGrade" class="ampel"></span></summary>

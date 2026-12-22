@@ -44,11 +44,13 @@ def running(name):
         return not acquired
 
 
-def open_tab(name, status=False):
+def open_tab(name, status=False, resume=False):
     # Pass only fixed identifiers to cmd. Paths with spaces stay separate arguments.
     cmd = [os.environ.get("ComSpec", "cmd.exe"), "/d", "/c", "MusiCX-Tab.cmd", name]
     if status:
         cmd.append("status")
+    elif resume and name == "stream_probe":
+        cmd.append("resume")
     wt = shutil.which("wt.exe")
     if wt:
         try:
@@ -120,7 +122,7 @@ def attach(name):
     wait_for(lambda: running(key), 15, f"Status-Tab {name} nicht bereit.")
 
 
-def launch_tab(name):
+def launch_tab(name, resume=False):
     if name in PORTS and ready(name):
         print(name, "laeuft bereits.")
         attach(name)
@@ -134,9 +136,32 @@ def launch_tab(name):
         wait_for(lambda: not running("tab-" + name), 6, f"Status-Tab {name} noch aktiv.")
     (HOME / (name + ".stop")).unlink(missing_ok=True)
     print("Oeffne", TITLES[name], flush=True)
-    open_tab(name)
+    if resume:
+        open_tab(name, resume=True)
+    else:
+        open_tab(name)
     wait_for(lambda: ready(name) if name in PORTS else running(name),
              20, f"{name} nicht bereit. Bitte CMD-Tab pruefen.")
+
+
+def probe_running():
+    return running("stream_probe") or running("manual-stream_probe")
+
+
+def resume_probe():
+    import stream_probe
+    import dashboard
+    with lock("launcher") as acquired:
+        if not acquired or probe_running():
+            return False
+        latest = stream_probe.latest_series()
+        if not latest:
+            return False
+        _, seen, target, source = latest
+        if seen >= (target or 10) or dashboard.live_info().get("stream_start_iso8601") != source:
+            return False
+        launch_tab("stream_probe", resume=True)
+        return probe_running()
 
 
 def wait_for(check, seconds, message):

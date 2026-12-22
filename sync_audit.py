@@ -53,12 +53,36 @@ def deviation_location(points):
     return "within_60_ms"
 
 
+def grid_profile(samples, analysis, edge, origin, fade, skip=0):
+    """Compare each deck with its own grid, independently of the other deck's tempo."""
+    grid = analysis.get(edge) or {}
+    if grid.get("phase") is None or grid.get("quality", 0) < .26:
+        return dict(offsets_ms=[None]*5, half_beat=None)
+    period = 60/analysis["bpm"]
+    points, run, longest = [], 0, 0
+    for step in range(5):
+        t = origin + fade*step/4
+        relative = phase_at(samples, analysis["bpm"], t-skip)
+        if relative is None:
+            points.append(None)
+            run = 0
+            continue
+        delta = math.remainder(t+relative-grid["phase"], period)
+        points.append(round(delta*1000))
+        # Near the phase wrap, +0.49 and -0.49 beats describe the same offbeat.
+        run = run+1 if abs(delta) >= .42*period else 0
+        longest = max(longest, run)
+    return dict(offsets_ms=points, half_beat=True if longest >= 3 else None if None in points else False)
+
+
 def compare(row, p, x, y):
     a, b = x["bpm"], y["bpm"]
     before = offsets(row["a"], row["b"], a, b, p["end"]-p["fade"]-row["skip"], p["start"], p["fade"])
     points = offsets(row["a"], row["render"], a, a, row["out"]-row["skip"], 0, row["fade"],
                      (0, .25, .5, .75, 1))
     return dict(before_ms=before, after_ms=points[::2], sync_profile_ms=points, forecast_ms=row.get("forecast"),
+                grid_a=grid_profile(row["a"], x, "out", p["end"]-p["fade"], p["fade"], row["skip"]),
+                grid_b=grid_profile(row["b"], y, "in", p["start"], p["fade"]),
                 deviation_location=deviation_location(points), local=row["local"], estimated=row["estimated"])
 
 
@@ -67,7 +91,7 @@ def assess(row):
     if "after_ms" not in row or None in row["before_ms"]+row["after_ms"]:
         return "uncertain"
     before, after = (max(map(abs, row[k])) for k in ("before_ms","after_ms"))
-    if before > 60:
+    if before > 60 or any(row.get(k, {}).get("half_beat") for k in ("grid_a", "grid_b")):
         return "check_grid"
     if row.get("deviation_location") == "uncertain":
         return "uncertain"

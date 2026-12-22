@@ -6,6 +6,24 @@ import musicx_launcher as app
 
 
 class LauncherTest(unittest.TestCase):
+    def test_resume_only_incomplete_same_source_once(self):
+        with patch("stream_probe.latest_series",return_value=("old",6,None,"start")) as latest, \
+             patch("dashboard.live_info",return_value={"stream_start_iso8601":"other"}) as info, \
+             patch.object(app,"launch_tab") as launch:
+            self.assertFalse(app.resume_probe())
+            info.return_value={"stream_start_iso8601":"start"}
+            with app.lock("manual-stream_probe"):
+                self.assertFalse(app.resume_probe())
+            with app.lock("stream_probe"):
+                self.assertFalse(app.resume_probe())
+            latest.return_value=("old",6,6,"start")
+            self.assertFalse(app.resume_probe())
+            launch.assert_not_called()
+            latest.return_value=("old",6,10,"start")
+            with patch.object(app,"probe_running",side_effect=[False,True]):
+                self.assertTrue(app.resume_probe())
+            launch.assert_called_once_with("stream_probe",resume=True)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

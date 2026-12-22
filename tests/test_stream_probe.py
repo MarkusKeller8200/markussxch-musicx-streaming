@@ -10,6 +10,27 @@ import stream_probe as probe
 
 
 class ProbeTest(unittest.TestCase):
+    def test_resume_latest_uses_recorded_goal_and_rejects_unknown_source(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(probe.rolling,"STATE",Path(tmp)/"rolling.json"), \
+             patch.object(probe,"series") as series:
+            self.assertIsNone(probe.latest_series())
+            path=Path(tmp)/"mix-probe-123.jsonl"
+            row=dict(number=1,reliable=True,deck_b_ms=1)
+            path.write_text(json.dumps(row))
+            with self.assertRaises(ValueError):
+                probe.resume_latest()
+            row["source"]="start"
+            path.write_text(json.dumps(row))
+            probe.resume_latest()
+            series.assert_called_once_with(10,path.name)
+            path.write_text(json.dumps(dict(row,target=4)))
+            probe.resume_latest()
+            series.assert_called_with(4,path.name)
+            path.write_text(json.dumps(dict(row,target=1)))
+            with self.assertRaises(ValueError):
+                probe.resume_latest()
+            self.assertEqual(series.call_count,2)
+
     def test_resume_preserves_original_and_skips_unassigned_pairs(self):
         info = dict(stream_start_iso8601="start", current={"id":"aa"}, queue=[{"id":"bb"}],
                     mix=dict(pair=dict(fade=4, beats=8, end=160, start=0)))

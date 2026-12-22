@@ -90,6 +90,35 @@ def upstream(path):
     return build_opener(ProxyHandler({})).open(ICECAST + path, timeout=4)
 
 
+def probe_status():
+    import stream_probe
+    if launcher.probe_running():
+        return dict(state="running")
+    try:
+        latest = stream_probe.latest_series()
+    except (OSError, ValueError, RecursionError):
+        return dict(state="invalid")
+    if not latest:
+        return dict(state="empty")
+    _, seen, target, source = latest
+    if target and seen >= target:
+        return dict(state="complete")
+    if not target and seen >= 10:
+        return dict(state="idle")
+    try:
+        with upstream("/status-json.xsl") as response:
+            sources = json.loads(response.read(262144))["icestats"].get("source") or []
+        if isinstance(sources, dict):
+            sources = [sources]
+        current = next((s.get("stream_start_iso8601") for s in sources
+                        if urlsplit(s.get("listenurl") or "").path == MOUNT), None)
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        return dict(state="unavailable")
+    if current != source:
+        return dict(state="changed" if current else "unavailable")
+    return dict(state="paused", next=seen+1, goal=target or 10)
+
+
 REASONS = ("sync", "bass", "vocals", "early", "late", "level", "selection")
 
 
@@ -204,16 +233,18 @@ class Monitor(BaseHTTPRequestHandler):
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
         restart = re.fullmatch(r"/api/services/(dashboard|player)/restart", self.path)
-        if restart:
+        resume = self.path == "/api/probes/resume"
+        if restart or resume:
             if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host
-                    or self.headers.get("X-MusiCX") != "restart" or self.client_address[0] != HOST):
+                    or self.headers.get("X-MusiCX") != ("resume" if resume else "restart") or self.client_address[0] != HOST):
                 self.send_error(403)
                 return
             try:
-                if not launcher.request_restart(restart[1]):
+                started = launcher.resume_probe() if resume else launcher.request_restart(restart[1])
+                if not started:
                     self.send_error(409)
                     return
-            except OSError:
+            except (OSError, RuntimeError, ValueError, RecursionError):
                 self.send_error(503)
                 return
             self.headers_for("application/json", 2)
@@ -269,6 +300,11 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
+        if path == "/api/probes/status":
+            body = json.dumps(probe_status()).encode()
+            self.headers_for("application/json", len(body))
+            self.wfile.write(body)
+            return
         if path == "/api/services":
             body = json.dumps(launcher.service_status()).encode()
             self.headers_for("application/json", len(body))

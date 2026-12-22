@@ -223,6 +223,28 @@ def previous(name, count, legacy_source=None):
     return rows, source
 
 
+def latest_series():
+    """Return the latest local series and its recorded source. Never guess a source."""
+    path = max(rolling.STATE.parent.glob("mix-probe-*.jsonl"), default=None)
+    if path is None:
+        return None
+    rows, source = previous(path.name, 101)
+    target = rows[-1].get("target")
+    if target is not None and (type(target) is not int or not len(rows) <= target <= 100):
+        raise ValueError("Ungültiges Messziel")
+    return path.name, len(rows), target, source
+
+
+def resume_latest():
+    latest = latest_series()
+    if not latest:
+        raise ValueError("Keine Messreihe")
+    name, seen, target, source = latest
+    if seen >= (target or 10):
+        raise ValueError("Messziel bereits erreicht")
+    series(target or 10, name)
+
+
 def series(count, resume=None, legacy_source=None):
     with stage("Messprotokoll"):
         rows, source = previous(resume, count, legacy_source) if resume else ([], None)
@@ -280,7 +302,9 @@ if __name__ == "__main__":
     from musicx_launcher import service
     parser = argparse.ArgumentParser()
     parser.add_argument("--count",type=int,default=1)
-    parser.add_argument("--resume", help="Dateiname einer unvollständigen Messreihe")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--resume", help="Dateiname einer unvollständigen Messreihe")
+    group.add_argument("--resume-latest", action="store_true", help="Letzte Reihe mit Quellstart bis zum gespeicherten Ziel oder 10 fortsetzen")
     parser.add_argument("--legacy-source", help="Geprüfter Icecast-Startzeitpunkt für alte Messreihen")
     args = parser.parse_args()
     count = args.count
@@ -290,10 +314,12 @@ if __name__ == "__main__":
         parser.error("1 bis 100 Messungen")
     with service("stream_probe") as stopped:
         try:
-            if count == 1:
+            if args.resume_latest:
+                resume_latest()
+            elif count == 1:
                 offset = capture()
                 print(json.dumps(dict(deck_b_ms=offset, reliable=offset is not None)))
             else:
                 series(count, args.resume, args.legacy_source)
-        except (ValueError, KeyError) as exc:
+        except (ValueError, KeyError, OSError) as exc:
             raise SystemExit(str(exc)) from None

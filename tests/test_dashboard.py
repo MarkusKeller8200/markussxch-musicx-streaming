@@ -15,6 +15,36 @@ REVIEW = dict(key="musicx.mix.v1:aa:180000:bb:200000:vote:fade:none:0:0:8:0:0:0:
 
 
 class ReviewTest(unittest.TestCase):
+    def test_probe_status_checks_actual_mount_and_lock(self):
+        with patch.object(d.launcher,"probe_running",return_value=True) as running, \
+             patch("stream_probe.latest_series",return_value=("private",6,None,"start")) as latest, \
+             patch.object(d,"upstream") as upstream:
+            self.assertEqual(d.probe_status(),{"state":"running"})
+            running.return_value=False
+            for source,state in [("other","changed"),("start","paused")]:
+                mount=dict(listenurl=d.MOUNT,stream_start_iso8601=source)
+                upstream.return_value=io.BytesIO(json.dumps(dict(icestats=dict(source=mount))).encode())
+                status=d.probe_status()
+                self.assertEqual(status["state"],state)
+                self.assertNotIn("private",str(status))
+            self.assertEqual(status,dict(state="paused",next=7,goal=10))
+            latest.return_value=("private",6,6,"start")
+            self.assertEqual(d.probe_status(),{"state":"complete"})
+
+    def test_resume_requires_local_origin_and_explicit_header(self):
+        handler=Mock(path="/api/probes/resume",client_address=(d.HOST,1234))
+        handler.server.server_port=d.PORT
+        host=f"{d.HOST}:{d.PORT}"
+        handler.headers={"Host":host,"Origin":"http://"+host}
+        with patch.object(d.launcher,"resume_probe",return_value=False) as start:
+            d.Monitor.do_POST(handler)
+            handler.send_error.assert_called_with(403)
+            start.assert_not_called()
+            handler.headers["X-MusiCX"]="resume"
+            d.Monitor.do_POST(handler)
+            handler.send_error.assert_called_with(409)
+            start.assert_called_once_with()
+
     def test_history_pair_uses_timings_and_excludes_private_paths(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling, "TIMINGS", Path(tmp)/"timings"), \
              patch("smartmix.CACHE", Path(tmp)/"cache") as cache:

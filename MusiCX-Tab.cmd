@@ -44,8 +44,15 @@ if errorlevel 1 goto failure
 goto finished
 
 :stream_probe
+if /i "%~2"=="resume" goto resume_probe
 echo python stream_probe.py --count 10
 python.exe -u stream_probe.py --count 10
+if errorlevel 1 goto failure
+goto finished
+
+:resume_probe
+echo python stream_probe.py --resume-latest
+python.exe -u stream_probe.py --resume-latest
 if errorlevel 1 goto failure
 
 :finished

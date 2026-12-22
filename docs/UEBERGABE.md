@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #119/#120 — Messverlauf zeigt den Prozessstatus und kann die letzte unterbrochene lokale Serie im MusiCX-Terminal fortsetzen. Fortsetzung ab 7 von 10 über den Starter bestätigt. Bei Messung 1 zeigte die Offline-Analyse auf A an vier von fünf Stellen 236 ms neben dem Raster bei 124 BPM. Ein Gegenschlag ist möglich. Hörkontrolle vor jeder Korrektur. Die Streamwerte messen den Startversatz, keine musikalische Eins.
+
 22.12.2026 · #116–118 — Messverlauf mit Filter, Median und Ziel bei neuen Reihen. Gespeicherte Mixpunkte lassen sich aus lokalen Titeln im Inspector rekonstruieren. Filter, Laden von Messung 3 und Rückkehr zu Live im Browser geprüft. Sync-Basswechsel folgt den korrigierten Takten von A. Noch keine Live-Freigabe. Vorher Taktanfänge anhand portabler ID3-Daten bestätigen, unsichere Paare zurückstellen, Sender-Rendering mit Hörprobe und Stream vergleichen sowie lückenlosen Dauertest nachweisen.
 
 22.12.2026 · #115/#68 — Unterbrochene Live-Messung mit --resume fortsetzen. Drei gültige Werte (−24,5 / +3,5 / +36,5 ms) nach Abgleich der Icecast-Startzeit in eine neue Reihe übernommen. Keine automatische Korrektur. Bei unklarer Reihenfolge Übergang überspringen, bei Wechsel der Streamquelle abbrechen.

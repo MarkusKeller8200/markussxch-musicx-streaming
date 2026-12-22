@@ -4,6 +4,22 @@ import sync_audit as audit
 
 
 class SyncAuditTest(unittest.TestCase):
+    def test_half_beat_uses_local_grid_across_wrapped_phases_and_trim(self):
+        from unittest.mock import patch
+        period = 60/124
+        analysis = {"out":{"phase":.125, "quality":.47}, "bpm":124}
+        def check(values):
+            with patch.object(audit, "phase_at", side_effect=values):
+                return audit.grid_profile([],analysis,"out",.125+800*period,32*period,300)
+        profile = check([0,.236,-.236,.235,None])
+        self.assertEqual(profile["offsets_ms"], [0,236,-236,235,None])
+        self.assertTrue(profile["half_beat"])
+        self.assertFalse(check([0,.236,0,0,0])["half_beat"])
+        self.assertIsNone(check([None,.236,None,.236,None])["half_beat"])
+        self.assertEqual(audit.assess(dict(before_ms=[1]*3,after_ms=[1]*3,grid_b=profile)),"check_grid")
+        analysis["out"]["quality"]=.1
+        self.assertIsNone(check([.236]*5)["half_beat"])
+
     def test_profile_keeps_original_points_and_flags_quarter_beats(self):
         from unittest.mock import patch
         row = dict(a=[], b=[], render=[], skip=0, out=20, fade=8, local=False, estimated=False)
