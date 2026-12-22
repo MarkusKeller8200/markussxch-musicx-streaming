@@ -499,7 +499,7 @@ function selectMix(custom,save=false){
  $("bassPoint").inert=locked;$("bassManual").inert=locked;$("bassMode").disabled=locked;
  $("listenMix").disabled=!s.waves?.every(Boolean)||!!(custom&&error);
  $("syncListen").disabled=true;
- $("syncBeat").disabled=locked||custom;
+ $("syncBeatA").disabled=$("syncBeat").disabled=locked||custom;
  if(locked)set("syncInfo","Sync benötigt zwei Wellenformen und gültige Mixpunkte.");
  if(custom&&error){
   mixStatus(error,true);set("mixMessage","Ungültige Eingabe · letzte gültige Darstellung");return;
@@ -1307,10 +1307,11 @@ function stopMix(){
   drawMix();
  }
 }
-$("syncBeat").onchange=()=>{
+$("syncBeatA").onchange=$("syncBeat").onchange=()=>{
  if(!scene||scene.custom)return;
  stopMix();
- scene.barShift=Number($("syncBeat").value);
+ scene.barShiftA=$("syncBeatA").value==="auto"?null:Number($("syncBeatA").value);
+ scene.barShift=$("syncBeat").value==="auto"?null:Number($("syncBeat").value);
  prepareSync(scene);
  set("mixMessage",scene.summary);
 };
@@ -1413,7 +1414,8 @@ function inspect(data,previewFinished=false){
  $("mixClock").textContent="";
  cancelAnimationFrame(needleFrame);
  needleFrame=requestAnimationFrame(animateInspector);
- $("syncBeat").value="0";$("syncBeat").disabled=true;
+ $("syncBeatA").value=$("syncBeat").value="auto";
+ $("syncBeatA").disabled=$("syncBeat").disabled=true;
  $("syncListen").disabled=true;set("syncInfo","Taktposition wird geprüft …");
  explainMix(s,data.mix);$("feedback").hidden=true;$("voteStatus").textContent="";
  $("transition").value="fade";$("bassMode").value="none";$("bassMode").disabled=true;$("bassManual").hidden=true;
@@ -2225,6 +2227,41 @@ function kickEnvelope(samples){
  for(let i=bins.length-1;i>=3;i--)bins[i]=Math.max(0,Math.sqrt(bins[i])-Math.sqrt(bins[i-3]));
  return bins;
 }
+// Compare all four positions independently in two consecutive 16-bar sections.
+// A regular kick or alternating kick/snare pattern alone cannot distinguish 1 and 3.
+function downbeat(wave,grid,edge,offset=0){
+ if(!wave?.levels||!grid||grid.weak||!(grid.bpm>=65&&grid.bpm<=200)||!Number.isFinite(grid.first))return null;
+ const beat=60/grid.bpm;
+ const start=edge==="in"?Math.ceil(-grid.first/beat):Math.floor((edge-grid.first)/beat)-128;
+ const onset=[];
+ for(let n=0;n<128;n++){
+  const t=grid.first+(start+n)*beat-offset;
+  if(t<-.001||t+.22>wave.levels.length/50)return null;
+  let low=0,high=0;
+  for(let i=Math.max(0,Math.round(t*200)-8);i<=Math.round(t*200)+16;i++)
+   low=Math.max(low,wave.kicks[i]||0);
+  for(let i=Math.round(t*50);i<Math.round(t*50)+10;i++)
+   high+=Math.exp(.5*wave.levels[i])/10;
+  onset.push([Math.log1p(low*10),Math.log1p(high)]);
+ }
+ function winner(from){
+  const scores=[0,0,0,0],wins=[0,0,0,0];
+  for(let bar=from;bar<from+64;bar+=4){
+   const hits=onset.slice(bar,bar+4);
+   const avg=[0,1].map(i=>hits.reduce((v,h)=>v+h[i],0)/4);
+   if(avg[0]<.18||avg[1]<.1)continue;
+   const rank=hits.map(([bass,full],i)=>({i,score:.6*bass/avg[0]+.4*full/avg[1]}))
+    .sort((a,b)=>b.score-a.score);
+   if(rank[0].score-rank[1].score<.035)continue;
+   wins[rank[0].i]++;
+   scores[rank[0].i]+=Math.min(.3,rank[0].score-rank[1].score);
+  }
+  const [top,next]=[0,1,2,3].sort((a,b)=>scores[b]-scores[a]);
+  return wins[top]>=6&&wins[top]>=wins[next]+3&&scores[top]>scores[next]*1.6?top:null;
+ }
+ const first=winner(0),last=winner(64);
+ return first===null||first!==last?null:((start+first)%4+4)%4;
+}
 function barOffsets(kicks,origin,period,bars){
  // Require several agreeing attacks near each bar. Do not follow an isolated snare.
  const offsets=[];
@@ -2278,8 +2315,10 @@ function syncPlan(s){
  const limit=Math.min(s.bounds.limit??Infinity,s.bounds.length-bars*4*pa);
  const requested=Math.min(limit,s.end-s.fade);
  // A manual pair of cues explicitly defines both downbeats for this audition.
- let out=s.custom?s.end-s.fade:ga.first+4*pa*Math.floor((requested-ga.first+.000001)/(4*pa));
- const firstB=gb.first+(s.barShift||0)*pb;
+ const detected=s.detected||[null,null];
+ const firstA=ga.first+(s.barShiftA??detected[0]??0)*pa;
+ let out=s.custom?s.end-s.fade:firstA+4*pa*Math.floor((requested-firstA+.000001)/(4*pa));
+ const firstB=gb.first+(s.barShift??detected[1]??0)*pb;
  let start=s.custom?s.start:firstB+4*pb*Math.max(Math.ceil(-firstB/(4*pb)),Math.round((s.start-firstB)/(4*pb)));
  if(out>limit+.00001||out<4||start<0)return {error:"Mixpunkte prüfen · ganze Takte benötigen mehr Platz."};
  const da=barOffsets(s.waves[0].kicks,out,pa,bars),db=barOffsets(s.waves[1].kicks,start,pb,bars);
@@ -2303,12 +2342,16 @@ function syncPlan(s){
   grid:[{...ga,first:out},{...gb,first:start}],estimated:ga.estimated||gb.estimated};
 }
 function prepareSync(s){
+ if(!s.detected)s.detected=s.grid.map((grid,i)=>downbeat(s.waves[i],grid,i?"in":s.plan.end));
  const plan=syncPlan(s);
  s.syncPlan=plan.error?null:plan;
  $("syncListen").disabled=!!plan.error;
  if(plan.error){set("syncInfo",plan.error);return}
  const [a,b]=plan.grid;
- const origin=s.custom?"Eins per Mixpunkt":s.barShift?"Eins auf B versetzt":plan.estimated?"Eins geschätzt":"Eins gemäss Raster";
+ const origin=s.custom?"Eins per Mixpunkt":s.detected.map((n,i)=>{
+  const manual=i?s.barShift:s.barShiftA;
+  return (i?"B ":"A ")+(manual!=null?"manuell +"+manual:n==null?"Eins unklar, Raster":"Eins geschätzt +"+n);
+ }).join(" · ");
  set("syncInfo","Hörprobe · B "+b.bpm+" → "+a.bpm+" BPM für "+plan.bars+(plan.bars===1?" Takt":" Takte")+" · zurück über 8 Takte · "+origin+
   (plan.local?" · lokale Drift berücksichtigt":" · konstantes Raster, Drift unklar"));
 }

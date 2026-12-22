@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Akzente im 4/4-Takt prüfen, Unsicherheit anzeigen und die Eins für beide Decks getrennt vorhören (#108).
+
 - Sendepuffer separat auf ganze Takte neu berechnen und relative Halbtaktversätze ausweisen (#107).
 
 - Offline-Audiovergleich für schnellere und langsamere Folgetitel mit dem Studio-Renderer und separater Bassphasenmessung (#106).

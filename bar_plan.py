@@ -1,4 +1,5 @@
 """Recalculate a 4/4 candidate plan. Never write the running rotation."""
+import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -28,7 +29,7 @@ def grid(info, edge):
     return origin, period
 
 
-def propose(a, b, x, y, previous):
+def propose(a, b, x, y, previous, accents=None):
     row = {"a":a["id"], "b":b["id"], "old_offset_beats":None}
     if not x or not y:
         return dict(row, status="missing_analysis")
@@ -45,6 +46,15 @@ def propose(a, b, x, y, previous):
     pair, reason = smartmix.decision(a,b,x,y)
     if not pair:
         return dict(row,status="fallback",reason=reason)
+    if accents:
+        shifts = accents(a,b,x,y,pair)
+        if shifts is None:
+            return dict(row,status="audio_unavailable")
+        row["estimated_offsets"] = shifts
+        if None in shifts:
+            return dict(row,status="ambiguous_downbeat")
+        first_a += shifts[0]*pa
+        first_b += shifts[1]*pb
     beats = pair["beats"]
     duration = beats*pa
     limit = min(a["ms"]/1000, x["seconds"])
@@ -71,7 +81,7 @@ def propose(a, b, x, y, previous):
                 return_bars=8,downbeat_confirmed=False)
 
 
-def build(tracks,cache,pairs):
+def build(tracks,cache,pairs,accents=None):
     rows = []
     counts = Counter()
     offsets = Counter()
@@ -79,7 +89,7 @@ def build(tracks,cache,pairs):
         old = pairs.get(smartmix.media(a))
         if old and old.get("next") != smartmix.media(b):
             old = None
-        row = propose(a,b,cache.get(a["id"]),cache.get(b["id"]),old)
+        row = propose(a,b,cache.get(a["id"]),cache.get(b["id"]),old,accents)
         rows.append(row)
         counts[row["status"]] += 1
         if old and old.get("beats"):
@@ -117,7 +127,28 @@ def complete_cache(state, folder, cache):
             os.environ["MUSICX_FFMPEG"] = original
 
 
-def recalculate():
+def detector(folder):
+    binary = decoder()
+    if not binary:
+        raise ValueError("FFmpeg fehlt")
+    def detect(a,b,x,y,pair):
+        if not all(re.fullmatch("[a-f0-9]{1,24}",t["id"]) for t in (a,b)):
+            raise ValueError("Unbekannte Titel-ID")
+        job = dict(files=[str(folder/(t["id"]+".mp3")) for t in (a,b)],analysis=[x,y],pair=pair)
+        try:
+            reply = subprocess.run(["node",str(Path(__file__).with_name("sync_audit.cjs")),binary,"--bars"],
+                                   input=json.dumps(job).encode(),capture_output=True,check=True,timeout=45)
+        except FileNotFoundError:
+            raise SystemExit("Node.js fehlt")
+        except subprocess.SubprocessError:
+            if not all(Path(f).is_file() for f in job["files"]):
+                return None
+            raise
+        return json.loads(reply.stdout)["detected"]
+    return detect
+
+
+def recalculate(accents=False):
     state = rolling.load()
     folder = Path(state["folder"]).resolve()
     if folder.parent != rolling.STATE.parent.resolve() or not folder.name.startswith("radio-"):
@@ -129,14 +160,21 @@ def recalculate():
     if Path(state["folder"]).resolve()!=folder:
         raise RuntimeError("Puffer gewechselt")
     original = path.read_bytes()
-    report = build(state["tracks"],cache,json.loads(original))
+    report = build(state["tracks"],cache,json.loads(original),detector(folder) if accents else None)
     latest = rolling.load()
-    if (latest["folder"]!=state["folder"] or latest["tracks"]!=state["tracks"]
-            or path.read_bytes()!=original):
-        raise RuntimeError("Sendeplan inzwischen geändert. Erneut berechnen.")
-    rolling.atomic(rolling.STATE.with_name("bar-plan-preview.json"),json.dumps(report))
+    if latest["folder"]!=state["folder"]:
+        raise RuntimeError("Puffer gewechselt")
+    if latest["tracks"]!=state["tracks"] or path.read_bytes()!=original:
+        if not accents:
+            raise RuntimeError("Sendeplan inzwischen geändert. Erneut berechnen.")
+        # A full audio pass may outlast a rolling refill. Explicitly mark the old snapshot.
+        report["summary"]["snapshot_outdated"] = True
+    name = "accent-plan-preview.json" if accents else "bar-plan-preview.json"
+    rolling.atomic(rolling.STATE.with_name(name),json.dumps(report))
     return report["summary"]
 
 
 if __name__ == "__main__":
-    print(json.dumps(recalculate()))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--accents",action="store_true")
+    print(json.dumps(recalculate(parser.parse_args().accents)))

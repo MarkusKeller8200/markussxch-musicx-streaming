@@ -4,6 +4,7 @@ const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const {execFileSync}=require("node:child_process");
 const source=fs.readFileSync(path.join(__dirname,"dashboard/ui.js"),"utf8");
 const sync={};
+vm.runInNewContext(source.slice(source.indexOf("function energy("),source.indexOf("function locateSong(")),sync);
 vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),sync);
 const hz=44100;
 function buffer(numberOfChannels,length,sampleRate){
@@ -12,7 +13,7 @@ function buffer(numberOfChannels,length,sampleRate){
 }
 function render({files,analysis,bounds,pair}){
  const ffmpeg=process.argv[2];
- const skip=Math.max(0,Math.floor(pair.end-pair.fade-12));
+ const skip=Math.max(0,Math.floor(pair.end-130*60/analysis[0].bpm));
  function decode(i,rate,channels,seconds){
   const pcm=execFileSync(ffmpeg,["-nostdin","-v","error","-protocol_whitelist","file","-ss",String(i?0:skip),
    "-i",files[i],"-map","0:a:0","-t",String(seconds),"-ac",String(channels),"-ar",String(rate),"-f","f32le","pipe:1"],
@@ -29,11 +30,15 @@ function render({files,analysis,bounds,pair}){
   for(let i=0;i<values.length*40;i++)values[Math.floor(i/40)]+=Math.abs(data.readInt16LE(i*2));
   return values;
  }
- const a=decode(0,8000,1,40),b=decode(1,8000,1,48);
- const kicks=new Float32Array(skip*200+Math.ceil(a.length/40));
- kicks.set(sync.kickEnvelope(a),skip*200);
+ const a=decode(0,8000,1,pair.end-skip+4),b=decode(1,8000,1,Math.max(48,130*60/analysis[1].bpm));
  const grid=analysis.map((info,i)=>sync.studioGrid(info,{},i?"in":"out"));
- const plan=sync.syncPlan({...pair,bounds,grid,waves:[{kicks},{kicks:sync.kickEnvelope(b)}]});
+ const waves=[a,b].map(samples=>({kicks:sync.kickEnvelope(samples),levels:sync.energy(samples)}));
+ const detected=grid.map((g,i)=>sync.downbeat(waves[i],g,i?"in":pair.end,i?0:skip));
+ if(process.argv[3]==="--bars")return {detected};
+ const kicks=new Float32Array(skip*200+waves[0].kicks.length);
+ kicks.set(waves[0].kicks,skip*200);
+ waves[0].kicks=kicks;
+ const plan=sync.syncPlan({...pair,bounds,grid,waves,detected});
  if(plan.error)return {error:plan.error};
  const seconds=plan.fade+plan.tail;
  const raw=decode(1,hz,2,plan.start+plan.warp.at(seconds)+.2);
@@ -45,7 +50,7 @@ function render({files,analysis,bounds,pair}){
  const output=sync.stretchDeck({createBuffer:buffer},input,plan.start,plan.warp,seconds);
  const mono=output.getChannelData(0),right=output.getChannelData(1);
  for(let i=0;i<mono.length;i++)mono[i]=(mono[i]+right[i])*.5;
- return {a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,
+ return {a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,detected,
   out:plan.end-plan.fade,fade:plan.fade,local:plan.local,estimated:!!plan.estimated};
 }
 process.stdout.write(JSON.stringify(render(JSON.parse(fs.readFileSync(0,"utf8")))));

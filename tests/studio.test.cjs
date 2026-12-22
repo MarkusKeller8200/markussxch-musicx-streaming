@@ -8,6 +8,36 @@ const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8")
 const studio = {};
 const sync={};
 vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),sync);
+function accents(hit){
+ const kicks=new Float32Array(128*100),levels=Array(128*25).fill(-2);
+ for(let i=0;i<128;i++)kicks[i*100]=hit(i)?1:.15;
+ return {kicks,levels};
+}
+test("accent estimates respect all four phases and the excerpt origin",()=>{
+ const g={first:0,bpm:120};
+ for(let n=0;n<4;n++){
+  const wave=accents(i=>i%4===n);
+  assert.equal(sync.downbeat(wave,g,"in"),n);
+  assert.equal(sync.downbeat(wave,g,64.5,.5),(n+1)%4);
+ }
+});
+test("uniform, alternating and contradictory accents cannot confirm a downbeat",()=>{
+ for(const hits of [()=>true,i=>i%2===0,i=>i%4===(i<64?0:2)])
+  assert.equal(sync.downbeat(accents(hits),{first:0,bpm:120},"in"),null);
+});
+test("independent manual A and B positions take priority over estimates",()=>{
+ const s=syncScene(120);
+ s.detected=[2,2];
+ const estimated=sync.syncPlan(s);
+ s.barShiftA=0;
+ const manualA=sync.syncPlan(s);
+ assert.equal(manualA.start,estimated.start);
+ assert.ok(Math.abs(Math.abs(manualA.end-estimated.end)-1)<1e-6);
+ s.barShift=0;
+ const manualB=sync.syncPlan(s);
+ assert.equal(manualB.end,manualA.end);
+ assert.ok(Math.abs(Math.abs(manualB.start-manualA.start)-1)<1e-6);
+});
 function syncScene(bpm){
  const grid=[120,bpm].map(bpm=>sync.studioGrid({bpm,out:{phase:.02,quality:.8},studio:{first:1.02,bpm}},{},"out"));
  return {grid,waves:grid.map(()=>({kicks:new Float32Array(40000)})),bounds:{length:180,second:180,limit:168},start:.02,end:176.02,fade:8};

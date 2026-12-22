@@ -40,6 +40,16 @@ class BarPlanTest(unittest.TestCase):
         self.assertEqual(bp.propose(self.a,self.b,x,analysis(),self.old)["status"],"uncertain_grid")
         self.assertEqual(bp.propose(self.a,self.b,None,analysis(),self.old)["status"],"missing_analysis")
 
+    def test_accent_mode_rejects_ambiguous_decks_and_preserves_old_diagnostic(self):
+        def propose(shifts):
+            return bp.propose(self.a,self.b,analysis(),analysis(),self.old,lambda *args: shifts)
+        self.assertEqual(propose([None,1])["status"],"ambiguous_downbeat")
+        r = propose([2,1])
+        self.assertEqual(r["old_offset_beats"],2)
+        self.assertAlmostEqual(r["start_b"],.52)
+        self.assertAlmostEqual(r["out_a"],161.02)
+        self.assertFalse(r["downbeat_confirmed"])
+
     def test_separate_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

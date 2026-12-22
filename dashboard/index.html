@@ -222,7 +222,11 @@
 <a class="caption" href="#queue">Warteschlange bearbeiten →</a>
 <div id="mixPanel" hidden>
 <div class="syncPreview"><button id="syncListen" disabled>Sync vorhören</button>
+<label for="syncBeatA">Eins auf A</label><select id="syncBeatA" disabled>
+<option value="auto">Automatisch</option><option value="0">Nach Raster</option>
+<option value="1">+1 Beat</option><option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
 <label for="syncBeat">Eins auf B</label><select id="syncBeat" disabled>
+<option value="auto">Automatisch</option>
 <option value="0">Nach Raster</option><option value="1">+1 Beat</option>
 <option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
 <span id="syncInfo" role="status">Taktposition wird geprüft …</span></div>
