@@ -50,6 +50,46 @@ def compare(pair, x, y, left, right):
                 cue=pair["cue"], predicted_ms=pair["drift"])
 
 
+def trial(pair, x, y, left, right, original):
+    """Dry run only. Keep the exit fixed and avoid changing explicit cues."""
+    baseline = original["phase_ms"]
+    if None in baseline or max(map(abs, baseline)) <= 60:
+        return None
+    for beats in (32, 16, 8):
+        if beats > pair["beats"]:
+            continue
+        fade = round(beats * 60 / x["bpm"], 5)
+        if fade < 3:
+            continue
+        candidate = dict(pair, fade=fade, startFade=fade, beats=beats,
+                         drift=round(500*beats*abs(60/x["bpm"] - 60/y["bpm"])))
+        offsets = compare(candidate, x, y, left, right)["phase_ms"]
+        if None in offsets:
+            continue
+        shift = round((max(offsets) + min(offsets)) / 2)
+        # Large shifts may reflect offbeats. Never chase a half-beat ambiguity.
+        if abs(shift) > 80 or pair["cue"]:
+            shift = 0
+        # A negative correction at zero cannot precede the file. Try a full
+        # four-beat bar later only inside the detected intro.
+        options = [(shift, 0), (0, 0)]
+        if not pair["cue"] and pair["start"] + 240/y["bpm"] + .08 <= y["intro"]:
+            options.extend([(shift, 4), (0, 4)])
+        for adjustment, skip in dict.fromkeys(options):
+            start = round(pair["start"] + adjustment / 1000 + skip*60/y["bpm"], 5)
+            if not 0 <= start <= 8 or start + fade > y["seconds"] - 12:
+                continue
+            if any(r > start and l < start + fade for l, r in y["breaks"]):
+                continue
+            candidate["start"] = start
+            check = compare(candidate, x, y, left, right)
+            after = check["phase_ms"]
+            if None not in after and max(map(abs, after)) <= 45:
+                return dict(beats=beats, shift_ms=adjustment, skip_beats=skip, phase_ms=after,
+                            level_delta_db=check["level_delta_db"])
+    return None
+
+
 def audit(limit):
     plan = rolling.load()
     folder = Path(plan["folder"])
@@ -81,7 +121,8 @@ def audit(limit):
             left = previous[1] if previous and previous[0] == a["id"] else read(a)
             right = read(b)
             previous = b["id"], right
-            rows.append(dict(position=i, **compare(pair, x, y, left, right)))
+            data = compare(pair, x, y, left, right)
+            rows.append(dict(position=i, **data, trial=trial(pair,x,y,left,right,data)))
         except (OSError, ValueError, subprocess.SubprocessError):
             rows.append(dict(position=i, error="Audio nicht lesbar"))
     return dict(plan=counts, samples=rows)

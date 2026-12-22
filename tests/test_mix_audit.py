@@ -48,6 +48,23 @@ class AuditTest(unittest.TestCase):
         self.assertAlmostEqual(data["level_delta_db"],-6,places=1)
         self.assertEqual(measure(([0]*18000,[0]*18000))["phase_ms"],[None]*3)
 
+    def test_trial_keeps_plan_and_cues(self):
+        def signal(offset):
+            return ([100 if (i-offset)%50 < 5 else 1 for i in range(18000)], [1]*18000)
+        pair = smartmix.transition(self.a,self.b,self.x,self.x)
+        def check(offset):
+            args = pair,self.x,self.x,signal(0),signal(offset)
+            return mix_audit.trial(*args,mix_audit.compare(*args))
+        self.assertIsNone(check(0))
+        self.assertIsNone(check(20))
+        self.assertEqual(check(-7)["skip_beats"],4)
+        result = check(7)
+        self.assertEqual(result["shift_ms"],70)
+        self.assertEqual(result["phase_ms"],[0,0,0])
+        self.assertEqual(pair["start"],0)
+        pair["cue"] = True
+        self.assertIsNone(check(7))
+
     def test_monitor(self):
         target = live_check.TARGET
         rows = [dict(source="one",ms=target+(i%2)*2000,time=i*60) for i in range(2881)]

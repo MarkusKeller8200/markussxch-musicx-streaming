@@ -4,7 +4,9 @@
 
 ## Wo wir stehen
 
-Der lokale Sender lief bei der Übergabe im Modus **MusiCX Smart**. Dashboard und separater Hörerplayer waren erreichbar. Der letzte Arbeitsschritt war der [Player mit iFrame](PLAYER.md) (#24–25). Die Wiedergabe, das aktuelle Cover und die eingebettete Vorschau wurden im Browser geprüft. Es gibt keine öffentliche Stream-Adresse. GitHub Pages dient der Projektinformation.
+Der lokale Sender lief bei der Übergabe im Modus **MusiCX Smart**. Dashboard und separater Hörerplayer waren erreichbar. Bereits geprüft wurde der [Player mit iFrame](PLAYER.md) (#24–25). Die Wiedergabe, das aktuelle Cover und die eingebettete Vorschau wurden im Browser geprüft. Es gibt keine öffentliche Stream-Adresse. GitHub Pages dient der Projektinformation.
+
+**Priorität #68** — Markus hört bei mehreren Wechseln unsynchrones Beatmatching. Die Offline-Prüfung vergleicht jetzt Varianten. Als Nächstes die konkreten Wechsel im Sendesignal zeitlich mit den beiden Quellen abgleichen. Keine automatische Verschiebung auf Basis unsicherer Impulse.
 
 **Phase 1 · 22.12.2026** — #26–28, #67 sind auf dem Pilotbranch umgesetzt bzw. in Prüfung. Die Auswertung der Quellkopien mit `python mix_audit.py --samples 12` ist im Projektstand zusammengefasst. Der bestehende Dashboard-Prozess muss für die neuen Begründungen neu geladen werden. Den Sender weiterlaufen lassen. `python live_check.py` benötigt Zugriff auf lokales Icecast. In der isolierten Sitzung war der Socket gesperrt, der 48-Stunden-Lauf hat nicht begonnen. #29 bleibt offen. Neue Planung #30–66 im GitHub-Backlog, darunter Titelzeiten, Lyrics, Live-Signal und DJ-Sets.
 
