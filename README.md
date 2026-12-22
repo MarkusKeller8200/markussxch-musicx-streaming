@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**MP3 vor dem Upload prüfen** mit `python mp3_check.py datei.mp3`. Pro Datei erscheint eine JSON-Zeile mit fehlenden oder unlesbaren Angaben. Der Test liest nur die MP3. `unsupported` bedeutet, dass die bestätigte Eins noch kein unterstütztes Austauschformat hat. Exitcode 0 bestätigt nur den Lesevorgang.
+
 **Eins auf A und B** lässt sich für die Sync-Hörprobe getrennt wählen. Die Automatik vergleicht Akzente in zwei Abschnitten von je 16 Takten. Bei unklarer Eins bleibt die Hörprobe auf dem Raster. Eigene Mixpunkte haben Vorrang. `python bar_plan.py --accents` benötigt FFmpeg und Node.js und erzeugt `accent-plan-preview.json` mit einer separaten Momentaufnahme. Nur beidseitig geschätzte Taktpositionen kommen als Vorschlag infrage. Bei einer zwischenzeitlichen Änderung der Rotation erscheint `snapshot_outdated`. Keine Übernahme in den Sender.
 
 **Taktpositionen im Sendepuffer prüfen** mit `python bar_plan.py`. Fehlende Audioanalysen werden im Arbeitsspeicher ergänzt. Die Datei `bar-plan-preview.json` neben `rolling.json` ist eine Momentaufnahme mit vorgeschlagenen 4/4-Mixpunkten und Tempoverhältnissen. `old_adaptive_offsets` zählt den relativen Abstand der bisherigen Einstiege in Schlägen modulo vier. Auch bei null Abstand können beide Decks auf dem falschen Schlag starten. Die Referenz ist der erste Rasterbeat. Die musikalische Eins muss separat geprüft werden. Die Datei wird vom Sender nicht eingelesen.

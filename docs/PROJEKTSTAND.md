@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #110/#109 — `python mp3_check.py datei.mp3` prüft die MP3 ohne Projekt oder Cache. Die bestätigte Eins bleibt bis zur Formatabstimmung mit TagStudio #492 offen. Keine Änderungen an Tags oder Sendebetrieb.
+
 22.12.2026 · #108 — Studio schätzt die Eins über zwei Abschnitte und erlaubt eine getrennte Korrektur für A und B. In 64 geprüften Übergängen kein Paar mit beidseitig belastbarer Schätzung. Kein automatischer Wechsel im Sender. TagStudioSX-Issues 486 bis 491 zur Analyse, Korrektur, Übergabe und zum Prüfprofil MusiCX Track erfasst, noch offen.
 
 22.12.2026 · #107/#101 — Separater 4/4-Prüfplan über python bar_plan.py. 556 Übergänge, 277 Vorschläge, 255 unsichere Raster und 24 Standardfälle. 59 von 234 rasterseitig vergleichbaren alten Beat-Blenden um zwei Schläge versetzt. TagStudio first ist keine bestätigte musikalische Eins. 122 Kandidaten benötigen Tempoanpassung. Vor Live-Übernahme Taktanfänge und Sender-Rendering prüfen. Keine Änderung an mix.json.

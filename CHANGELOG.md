@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- MP3-Vorabtest für eingebettete Daten ohne Dateinamen, Projekt oder Cache als Ersatzquelle (#110).
+
 - Akzente im 4/4-Takt prüfen, Unsicherheit anzeigen und die Eins für beide Decks getrennt vorhören (#108).
 
 - Sendepuffer separat auf ganze Takte neu berechnen und relative Halbtaktversätze ausweisen (#107).

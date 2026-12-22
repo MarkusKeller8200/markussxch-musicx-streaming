@@ -20,7 +20,7 @@ def syncsafe(data):
 
 def frames(file):
     header = file.read(10)
-    if header[:3] != b"ID3" or header[3] not in (3, 4):
+    if len(header) != 10 or header[:3] != b"ID3" or header[3] not in (3, 4):
         raise ValueError("ID3 version")
     version = header[3]
     size = syncsafe(header[6:10])
@@ -69,7 +69,7 @@ def public_catalog(data):
     return {"tracks": rows, "skipped": data["skipped"]}
 
 
-def read_track(path):
+def read_track(path, *, allow_filename=True):
     stat = path.stat()
     fields = {}
     picture = None
@@ -105,7 +105,8 @@ def read_track(path):
     ms = fields.get("TLEN", "")
     return dict(id=hashlib.sha256(os.fsencode(str(path))).hexdigest()[:24],
                 path=str(path), size=stat.st_size, stamp=stat.st_mtime_ns,
-                title=fields.get("TIT2") or path.stem, artist=fields.get("TPE1", ""),
+                title=fields.get("TIT2") or (path.stem if allow_filename else ""),
+                artist=fields.get("TPE1", ""),
                 album=fields.get("TALB", ""), genre=fields.get("TCON", ""),
                 year=year[:4] if year[:4].isdigit() else "",
                 key=key,
