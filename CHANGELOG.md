@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Sendepuffer separat auf ganze Takte neu berechnen und relative Halbtaktversätze ausweisen (#107).
+
 - Offline-Audiovergleich für schnellere und langsamere Folgetitel mit dem Studio-Renderer und separater Bassphasenmessung (#106).
 
 - 22.12.2026 · #105 — Jeder neue Vorhörstart setzt den lokalen Regler auf 50 %. Laufende Wiedergabe bleibt regelbar, Set-Pause behält den gewählten Wert.

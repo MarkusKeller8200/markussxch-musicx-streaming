@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #107/#101 — Separater 4/4-Prüfplan über python bar_plan.py. 556 Übergänge, 277 Vorschläge, 255 unsichere Raster und 24 Standardfälle. 59 von 234 rasterseitig vergleichbaren alten Beat-Blenden um zwei Schläge versetzt. TagStudio first ist keine bestätigte musikalische Eins. 122 Kandidaten benötigen Tempoanpassung. Vor Live-Übernahme Taktanfänge und Sender-Rendering prüfen. Keine Änderung an mix.json.
+
 22.12.2026 · #106/#68/#102 — Offline-Vergleich mit 48 Übergängen aus dem lokalen Puffer (32 + 16 weitere, je zur Hälfte schneller und langsamer). 39 vollständig messbar, 32 verbessert, 6 verschlechtert, 1 unverändert. Median der grössten absoluten Abweichung je Paar 44 → 17 ms. Alle 7 Fälle über 60 ms nach Sync waren bereits vorher auffällig. Bassimpulse belegen keine musikalische Eins. Nächster Schritt: problematische Raster und Hörbeispiele gezielt vergleichen. Keine Aktivierung im Sender.
 
 22.12.2026 · #105 — Jeder neue Vorhörstart setzt den lokalen Regler auf 50 %. Laufende Wiedergabe bleibt regelbar, Set-Pause behält den gewählten Wert.

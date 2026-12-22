@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Taktpositionen im Sendepuffer prüfen** mit `python bar_plan.py`. Fehlende Audioanalysen werden im Arbeitsspeicher ergänzt. Die Datei `bar-plan-preview.json` neben `rolling.json` ist eine Momentaufnahme mit vorgeschlagenen 4/4-Mixpunkten und Tempoverhältnissen. `old_adaptive_offsets` zählt den relativen Abstand der bisherigen Einstiege in Schlägen modulo vier. Auch bei null Abstand können beide Decks auf dem falschen Schlag starten. Die Referenz ist der erste Rasterbeat. Die musikalische Eins muss separat geprüft werden. Die Datei wird vom Sender nicht eingelesen.
+
 **Sync offline prüfen** mit `python sync_audit.py --per-direction 4` im Projektordner. Benötigt lokal Node.js, FFmpeg und einen analysierten Smart-Puffer. `--skip-per-direction 4` überspringt je Richtung vier geeignete Paare. Verglichen werden bisherige Mixpunkte und Studio-Vorschlag inklusive Tempoanpassung von B. Die Analyse misst Bassimpulse am Anfang, in der Mitte und am Ende der Blende. `check_grid` markiert im bisherigen Plan über 60 ms, `check_sync` einen grösseren Maximalversatz nach Sync, `uncertain` fehlende Messungen und `listen` Kandidaten zum Gegenhören. Keine Titel, Audiodateien oder Änderungen am Sendeplan im Bericht. Keine Prüfung der musikalischen Eins oder der Icecast-Latenz.
 
 **Vorhören** beginnt bei jedem neuen Start mit 50 % am MusiCX-Regler. Die Lautstärke im gesendeten Stream bleibt unverändert.
