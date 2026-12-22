@@ -220,6 +220,8 @@
 <div class="syncPreview"><button id="channelPower">Testsender starten</button>
 <button id="channelMain">Hauptstream hören</button><button id="channelTest" disabled>Teststream hören</button>
 <span id="channelLoad"></span></div>
+<label class="caption"><input id="preferTest" type="checkbox"> In diesem Browser beim Vorhören den Testsender bevorzugen</label>
+<p class="caption" id="preferNote">Bei inaktivem Testsender startet der Hauptstream.</p>
 <p class="caption" id="channelPair"></p>
 <div class="syncPreview"><button id="channelA" disabled>A · Klassisch</button>
 <button id="channelB" disabled>B · Testmitschnitt</button>
@@ -400,8 +402,16 @@
 </section>
 <div id="system" hidden>
  <div class="mtHead"><span id="mtStatus" role="status">Warte auf Messwerte …</span>
- <select id="mtPeriod" aria-label="Zeitraum"><option value="1">Letzte Stunde</option><option value="24">24 Stunden</option><option value="168">7 Tage</option></select></div>
+ <select id="mtPeriod" aria-label="Zeitraum"><option value="1">Letzte Stunde</option><option value="24">24 Stunden</option><option value="48" selected>48 Stunden</option><option value="168">7 Tage</option></select></div>
  <section><h2>Aktuelle Streams</h2><div id="mtLive"></div></section>
+ <section>
+  <div class="mtHead"><h2>Testsender · Langzeitauswertung</h2><a href="#studio">Sendervergleich →</a></div>
+  <p id="mtTestStatus" class="caption">Warte auf Testdaten …</p>
+  <div class="mtGrid"><div id="mtQuality"></div><div id="mtCompute"></div></div>
+  <div id="mtLoadBars" aria-label="CPU-Spitzen im Zeitverlauf"></div>
+  <p class="caption" id="mtLoadCaption"></p>
+  <details><summary>Letzte Übergänge und Hörbewertungen</summary><div id="mtMixHistory"></div></details>
+ </section>
  <section id="mtBudget">
   <div class="mtHead"><h2>Monatsverbrauch <span id="mtMonth"></span></h2><a href="#admin">Limit einstellen →</a></div>
   <div id="mtSummary"></div>

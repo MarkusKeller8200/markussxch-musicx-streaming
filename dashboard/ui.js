@@ -162,6 +162,11 @@ function miniControl(){
 miniControl();
 $("miniPlay").onclick=()=>$("play").click();
 let liveEntry=true,liveRequest=0,releaseLive=null,liveHint="";
+let testAvailable=false;
+function preferredMount(){
+ return testAvailable&&$("preferTest").checked?"/musicx-test.mp3":"/musicx.mp3";
+}
+function hearingTest(){return active&&audio?.src?.endsWith("/musicx-test.mp3")}
 let pendingMount="";
 function liveLoading(mount,message=""){
  pendingMount=message?mount:"";
@@ -268,7 +273,7 @@ async function watchLive(token,request){
   if(request===liveRequest){stop();liveNotice("Verbindung verloren · Play zum erneuten Start")}
  }
 }
-async function requestLive(automatic,mount="/musicx.mp3"){
+async function requestLive(automatic,mount=preferredMount()){
  const request=++liveRequest,token=crypto.randomUUID();
  liveEntry=false;
  liveLoading(mount,"Verbinde …");
@@ -361,13 +366,17 @@ async function refresh(){
    set("title",song.title);set("artist",song.artist);
    set("mixinfo",song.bpm+" BPM · "+song.key);
  }
- set("miniTitle",$("title").textContent);
- set("miniArtist",live?liveHint||$("artist").textContent:$("artist").textContent);
+ testAvailable=!!data.testPair;
+ const pair=hearingTest()?data.testPair:null;
+ const side=["Rückführung","Titel B"].includes(pair?.stage)?1:0;
+ set("miniTitle",pair?(pair.stage==="Übergang"?pair.titles.join(" → "):pair.titles[side]):$("title").textContent);
+ set("miniArtist",live?liveHint||(pair?"Testsender · "+pair.stage:$("artist").textContent):$("artist").textContent);
  autoLive();
  const cover=$("miniCover");
- if(cover.getAttribute("src")!==image){
+ const miniImage=pair?"/api/cover/"+pair.ids[side]:image;
+ if(cover.getAttribute("src")!==miniImage){
   cover.onerror=()=>{cover.onerror=null;cover.src="/symbol.jpg"};
-  cover.src=image;
+  cover.src=miniImage;
  }
  renderDJ(data);
  const rotation=data.rotation;
@@ -538,7 +547,7 @@ function paintClock(){
  const mix=c.end-c.fade,active=pos!==null&&pos>=mix;
  set("songLength",clockText(c.length));set("songPosition",pos===null?"–":clockText(pos));
  set("songLeft",pos===null?"–":clockText(Math.ceil(c.end-pos)));
- $("miniLeft").hidden=pos===null;
+ $("miniLeft").hidden=pos===null||hearingTest();
  if(pos!==null)set("miniLeft","−"+$("songLeft").textContent);
  set("fadeLabel",active?"Im Mix":pos===null?"Mix ab":"Mix in");
  set("fadeIn",clockText(pos===null?mix:Math.ceil((active?c.end:mix)-pos)));
@@ -549,6 +558,15 @@ function paintClock(){
 }
 let studioData, scene, audition, closeUp=false;
 let channelStamp="",channelRunning=false;
+try{$("preferTest").checked=localStorage.getItem("musicx.preferTest")==="1"}catch{}
+$("preferTest").onchange=()=>{
+ const enabled=$("preferTest").checked;
+ try{
+  localStorage.setItem("musicx.preferTest",enabled?"1":"0");
+  set("preferNote",enabled?"Gespeichert · bei inaktivem Testsender startet der Hauptstream.":"Gespeichert · Hauptstream bevorzugt.");
+ }catch{set("preferNote","Auswahl gilt nur in diesem Tab.")}
+ if(active&&!!hearingTest()!==(enabled&&testAvailable))switchChannel(enabled&&testAvailable);
+};
 async function channelCall(action,stamp=""){
  const r=await fetch("/api/test-channel/"+action,{method:"POST",headers:{"X-MusiCX":"test-channel","X-Mix-ID":stamp}});
  if(!r.ok)throw Error();
@@ -616,7 +634,7 @@ for(const [id,key] of [["channelA","a"],["channelB","b"]])$(id).onclick=async()=
 };
 window.addEventListener("hashchange",()=>{
  if(audition?.compare)stopMix();
- if(location.hash!=="#studio"&&active&&audio?.src.endsWith("/musicx-test.mp3"))stop();
+ if(location.hash!=="#studio"&&hearingTest()&&!$("preferTest").checked)stop();
  channelStatus();
 });
 setInterval(channelStatus,4000);

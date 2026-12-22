@@ -1,5 +1,11 @@
 #system:not(:target),main:has(>#system:target)>:not(header,#system){display:none!important}
 #system{scroll-margin-top:100px;min-width:0}
+#mtLoadBars{display:flex;align-items:end;height:56px;gap:3px;margin-top:16px;background:repeating-linear-gradient(to top,transparent 0 13px,var(--line) 13px 14px)}
+#mtLoadBars span{flex:1;background:var(--deckB,#62dafa);border-radius:3px 3px 0 0;min-height:3px}
+#mtLoadBars span.empty{background:#657187}
+#mtMixHistory{max-height:330px;overflow:auto}
+#mtMixHistory .mtRow span{flex:1;min-width:180px}
+#mtMixHistory small{display:block;margin-top:5px;line-height:1.5}
 #system section{margin-bottom:16px}
 .mtGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
 .mtHead,.mtRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}

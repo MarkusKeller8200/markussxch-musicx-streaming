@@ -15,11 +15,12 @@ worker = None
 clients = set()
 state = {"status":"off"}
 history = rolling.STATE.with_name("test-channel.jsonl")
+log_lock = threading.Lock()
 comparison = None
 
 
 def log(row):
-    with history.open("a",encoding="utf8") as file:
+    with log_lock, history.open("a",encoding="utf8") as file:
         file.write(json.dumps(dict(row,time=time.time()))+"\n")
 
 
@@ -29,6 +30,7 @@ def status():
 
 
 def events(proc):
+    samples = []
     for line in proc.stderr:
         try:
             data = json.loads(line)
@@ -40,6 +42,14 @@ def events(proc):
             kind = data["event"]
             if kind=="load":
                 state.update(core=data["core"],peakMiB=data["peakMiB"])
+                samples.append(data["core"])
+                if len(samples)==6 or not state.get("recorded"):
+                    data = dict(event="load",core=sum(samples)/len(samples),maxCore=max(samples),
+                                duration=5*len(samples),peakMiB=data["peakMiB"])
+                    samples.clear()
+                    state["recorded"]=True
+                else:
+                    continue
             elif kind=="plan":
                 state.update(plan=data,stage="Titel")
             elif kind=="mix":
@@ -48,8 +58,10 @@ def events(proc):
                 state.update(stage="Titel B")
             elif kind=="error":
                 state.update(error=data["kind"])
-            if kind!="load":
+            try:
                 log(data)
+            except OSError:
+                state["logError"]=True
 
 
 def broadcast(proc):

@@ -62,7 +62,7 @@ def render(info, mode, raw=False):
                 audio = encode(["-f","f32le","-ar","44100","-ac","2","-i","pipe:0"],pcm)
                 return detail, audio
         except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
-            detail = dict(mode="none", reason="Analyse oder Rendering fehlgeschlagen")
+            detail = dict(mode="none", failed=True, reason="Analyse oder Rendering fehlgeschlagen")
     lead = min(4,end-fade)
     args = []
     for path in files:

@@ -492,9 +492,17 @@ class Monitor(BaseHTTPRequestHandler):
                 self.send_error(503)
                 return
         elif path == "/api/monitor":
-            hours = {"hours=24": 24, "hours=168": 168}.get(self.path.partition("?")[2], 1)
+            hours = {"hours=24": 24, "hours=48": 48, "hours=168": 168}.get(self.path.partition("?")[2], 1)
             try:
-                body, mime = json.dumps(telemetry.history(hours)).encode(), "application/json"
+                import channel_report
+                data = telemetry.history(hours)
+                try:
+                    data["testChannel"] = channel_report.report(channel_control.history,hours)
+                    data["testChannel"]["status"] = channel_control.status()["status"]
+                    data["testChannel"]["logError"] = channel_control.status().get("logError",False)
+                except (OSError,ValueError,KeyError,TypeError):
+                    data["testChannel"] = None
+                body, mime = json.dumps(data).encode(), "application/json"
             except (OSError, sqlite3.Error, ValueError):
                 self.send_error(503)
                 return
@@ -504,6 +512,10 @@ class Monitor(BaseHTTPRequestHandler):
                     data = snapshot(json.loads(response.read(262144)))
             except (OSError, ValueError, TypeError, KeyError, AttributeError):
                 data = {"online": False, "live": False}
+            channel = channel_control.status()
+            if channel["status"]=="live" and channel.get("plan"):
+                plan = channel["plan"]
+                data["testPair"] = dict(titles=plan["titles"], ids=plan["ids"],stage=channel.get("stage"))
             body, mime = json.dumps(data).encode(), "application/json"
         elif path in FILES:
             name, mime = FILES[path]

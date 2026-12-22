@@ -145,7 +145,46 @@
   line("Specs","CPU-Kerne",sys.cores??"Nicht gemeldet");
   line("Specs","Logische Prozessoren",sys.logical??"Nicht gemeldet");
  }
+ function testReport(r){
+  for(const id of ["Quality","Compute","LoadBars","LoadCaption","MixHistory"])el(id).replaceChildren();
+  if(!r){el("TestStatus").textContent="Keine Auswertung verfügbar";return}
+  const fmt=(n,unit)=>n==null?"–":n.toLocaleString("de-CH")+unit;
+  const share=n=>r.completed?n+" / "+r.completed+" · "+fmt(Math.round(1000*n/r.completed)/10," %"):"–";
+  const status={live:"Live",off:"Aus",starting:"Startet",stopping:"Stoppt",error:"Fehler"}[r.status];
+  el("TestStatus").textContent=status+" · letzte "+r.hours+" h · "+r.completed+" abgeschlossene Übergänge"+
+   (r.unmatched?" · "+r.unmatched+" ohne Plandaten":"")+(r.logError?" · Protokollierung gestört":"");
+  line("Quality","Basswechsel · direkt / weich",(r.modes.swap||0)+" / "+(r.modes.blend||0));
+  line("Quality","Klassisch · davon Rückfälle",(r.modes.none||0)+" · "+r.fallback);
+  line("Quality","Vollständig gemessen · vor EQ",share(r.full));
+  line("Quality","Max. Versatz je Mix · Median / Spitze",fmt(r.median," ms")+" / "+fmt(r.peak," ms"));
+  line("Quality","Über 40 ms · vollständige Messungen",r.full?r.over40+" / "+r.full:"–");
+  line("Compute","CPU-Zeit je Berechnung · Ø",fmt(r.cpuSeconds," s"));
+  line("Compute","CPU · Ø / Spitze je Kern",fmt(r.meanCore," %")+" / "+fmt(r.maxCore," %"));
+  line("Compute","Speicher · Spitze",fmt(r.peakMiB," MiB"));
+  line("Compute","Technische Ersatzblenden",share(r.failures));
+  line("Compute","Protokollierte Prozessfehler",r.errors);
+  const scale=Math.max(100,r.maxCore||0),step=r.hours*3600/r.buckets.length;
+  r.buckets.forEach((v,i)=>{
+   const bar=document.createElement("span");
+   bar.title=date(r.until-(r.buckets.length-i)*step)+" · "+(v==null?"Keine Daten":fmt(v," %"));
+   if(v==null)bar.className="empty";else bar.style.height=100*v/scale+"%";
+   el("LoadBars").append(bar);
+  });
+  el("LoadCaption").textContent="CPU · Spitze je "+fmt(step/60," min")+" · Skala bis "+scale+
+   " % eines logischen Kerns · Grau ohne Daten · erfasst "+Math.floor(r.covered/3600)+" h "+
+   Math.floor(r.covered%3600/60)+" min "+r.covered%60+" s von "+r.hours+" h";
+  if(!r.recent.length)el("MixHistory").textContent="Noch keine bestätigten Übergänge.";
+  for(const m of r.recent){
+   const name={swap:"Direkt",blend:"Weich",none:"Klassisch"}[m.mode];
+   line("MixHistory",date(m.time)+" · "+m.titles.join(" → "),name+" · "+fmt(m.ms," ms")+" ("+m.points+"/5)"+
+    (m.vote==="like"?" 👍":m.vote==="dislike"?" 👎":""));
+   const detail=document.createElement("small");
+   detail.textContent=m.reason+" · CPU "+fmt(m.cpu," s");
+   el("MixHistory").lastElementChild.firstElementChild.append(detail);
+  }
+ }
  function show(data){
+  testReport(data.testChannel);
   machine(data.traffic.system);
   budget(data);
   const {latest:r,places,series,sessions}=data;

@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Monitoring mit Übergangsqualität, Fehlerraten und CPU-Verlauf des Testsenders (#132). Bevorzugtes Vorhören des Testsenders pro Browser (#133).
+
 - MP3-Zeitstempellücken beim Zuschnitt kompensieren und Basswechsel im Testsender und MP3-Test nach der Tempoanpassung prüfen (#131).
 
 - Ladeanzeige am Miniplayer und an Vorhörbuttons während Verbindungsaufbau, Puffern und Mixvorbereitung (#130).

@@ -755,6 +755,16 @@ test("mix previews show loading until playback starts",()=>{
  assert.equal(button["aria-busy"],"false");
  assert.equal(button.textContent,"Stopp");
 });
+test("preferred channel follows availability on startup",async()=>{
+ for(const available of [true,false]){
+  const ctx=liveHarness("#dashboard");
+  ctx.$("preferTest").checked=true;
+  vm.runInNewContext("testAvailable="+available,ctx);
+  ctx.autoLive();await tick();
+  assert.equal(ctx.audio.src,available?"/musicx-test.mp3":"/musicx.mp3");
+  ctx.stop();
+ }
+});
 test("two independent browsers only transfer playback after explicit Play",async()=>{
  let owner,wake;
  const command=async(action,token)=>{

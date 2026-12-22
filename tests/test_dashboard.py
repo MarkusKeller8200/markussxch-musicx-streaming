@@ -14,6 +14,34 @@ REVIEW = dict(key="musicx.mix.v1:aa:180000:bb:200000:vote:fade:none:0:0:8:0:0:0:
               vote="dislikeMix", reasons=["bass","sync"])
 
 
+class ChannelHistoryTest(unittest.TestCase):
+    def test_window_uses_completed_mixes_and_distinguishes_fallbacks(self):
+        from channel_report import report
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"log"
+            self.assertIsNone(report(path,1,5000)["meanCore"])
+            plan = dict(event="plan",titles=["A","B"],mode="swap",policy="adaptive",cpuSeconds=2)
+            rows = [dict(plan,stamp="1",time=1000,measured=[-5,0,1,0,0]),
+                    dict(event="played",stamp="1",time=1600),
+                    dict(event="load",time=1700,core=5,maxCore=30,duration=30,peakMiB=123),
+                    dict(event="load",time=1800,core=12,maxCore=12,duration=5),
+                    dict(plan,stamp="2",time=2100,mode="none"),
+                    dict(event="played",stamp="2",time=2500),
+                    dict(plan,stamp="3",time=3000,mode="none",failed=True),
+                    dict(event="played",stamp="3",time=3500),
+                    dict(event="error",time=3610),
+                    dict(plan,stamp="4",time=4000,measured=[80]*5),
+                    dict(event="vote",stamp="1",time=4100,value="like"),
+                    dict(event="vote",stamp="1",time=4200,value="dislike")]
+            path.write_text("\n".join(map(json.dumps,rows))+'\n{"truncated":')
+            r = report(path,1,5000)
+            self.assertEqual((r["completed"],r["full"],r["peak"]),(3,1,5))
+            self.assertEqual((r["failures"],r["fallback"],r["errors"]),(1,2,1))
+            self.assertEqual((r["covered"],r["meanCore"],r["maxCore"]),(35,6,30))
+            self.assertEqual(r["recent"][-1]["vote"],"dislike")
+            self.assertEqual(report(path,1,9000)["completed"],0)
+
+
 class ReviewTest(unittest.TestCase):
     def test_mix_policy_is_opt_in_and_reversible(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(d.telemetry, "DB", Path(folder)/"test.db"):
