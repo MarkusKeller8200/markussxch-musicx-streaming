@@ -61,6 +61,16 @@
 <div class="tags"><span id="format">MP3</span><span id="rate">—</span><span hidden id="mixinfo"></span></div>
 <canvas id="wave" aria-label="Pegelverlauf beim Vorhören"></canvas>
 <div class="line caption"><div id="hint" role="status">Vorhören starten für Live-Pegel</div><time id="elapsed">00:00</time></div>
+<div id="trackClock" hidden>
+<div class="clockGrid">
+<div>Spielzeit<b id="songPosition">–</b></div>
+<div>Tracklänge<b id="songLength">–</b></div>
+<div>Restzeit<b id="songLeft">–</b></div>
+<div><span id="fadeLabel">Mix in</span><b id="fadeIn">–</b></div>
+</div>
+<div class="clockBar"><i id="songProgress"></i><i id="fadeZone"></i></div>
+<div class="clockFoot"><span id="clockSync"></span><span id="mixAt"></span></div>
+</div>
 <div class="line controls">
 <button id="play" disabled><i data-icon="play"></i>Vorhören</button>
 <button id="mute" aria-label="Stummschalten"><i data-icon="volume"></i></button>

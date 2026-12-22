@@ -1,6 +1,12 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Now Playing
+
+Das Studio zeigt Spielzeit, vollständige Tracklänge, Restzeit bis zum geplanten Ausstieg und einen Countdown zum Beginn der Blende. Die Mix-Uhrzeit gilt für Zürich. Beim Öffnen lädt das lokale Dashboard die aktuelle MP3 und vergleicht ihre Energie mit einem kurzen Streamausschnitt. Das erzeugt eine zusätzliche lokale Hörverbindung. Ohne zuverlässigen Treffer erscheint der geplante Mixpunkt im Titel, nach einem beobachteten Titelwechsel zunächst eine Näherung. Die Anzeige kann durch Stream- und Browserpuffer um Sekunden abweichen.
+
 ## Einen echten Wechsel messen
+
+Für eine Serie `python stream_probe.py --count 10` ausführen. Die Probe überspringt Standardblenden und schreibt die Ergebnisse lokal neben rolling.json als mix-probe-*.jsonl. Eine Messung mit unklarem Ergebnis zählt zum Umfang, bleibt aber aus Median und Spannweite ausgeschlossen. Die Wartezeit ist auf eine Stunde je angeforderter Messung im Gesamtbudget begrenzt. Bei einem Quellenwechsel endet die Serie. Der Einzelaufruf bleibt unverändert.
 
 Im Projektordner während eines adaptiven Übergangsplans `python stream_probe.py` in einer separaten lokalen Konsole starten. Der Stream muss mit 192 kbit/s laufen, MUSICX_FFMPEG hat Vorrang vor PATH. Unter Windows nutzt die Probe bei fehlendem FFmpeg oder einem WindowsApps-Alias die vorhandene FFmpeg-Datei von DJOID unter Program Files, sofern vorhanden. Fehler nennen den betroffenen Schritt und den Systemcode. Mindestens sechs Sekunden vor Beginn der Blende starten. Die Prüfung zählt vorübergehend als zusätzlicher Hörer. Die Musik und die letzten 80 Sekunden des Streams plus 32 Sekunden Nachlauf werden nur im Arbeitsspeicher ausgewertet. Der Dauertest kann parallel weiterlaufen.
 

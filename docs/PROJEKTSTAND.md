@@ -1,6 +1,8 @@
 # MusiCX Streaming · Projektstand
 
-**22.12.2026 · #73** — FFmpeg über WindowsApps schlug in der isolierten Sitzung mit 1920 fehl. Die korrigierte Probe konnte über den installierten DJOID-Decoder beide lokalen MP3-Kopien lesen. Bei Icecast bleibt 10013 in der isolierten Sitzung. Die Live-Messung in normaler PowerShell steht noch aus. #67 läuft separat, die ersten 17 Stichproben zeigen eine Pufferzunahme und keine Lücken.
+**22.12.2026 · #30, #31, #68, #74** — Erste zuverlässige Messung am laufenden Sender ergab +23 ms für Deck B. Keine automatische Korrektur aktiviert. Messreihe über `python stream_probe.py --count 10`. Dashboard mit Live-Abgleich und Countdown im Browser geprüft. Für die neue Zeit-API des Hörerplayers nur `player.py` neu starten und die Darstellung im iFrame prüfen. Sender und #67 weiterlaufen lassen.
+
+**22.12.2026 · #73** — FFmpeg über WindowsApps schlug in der isolierten Sitzung mit 1920 fehl. Die korrigierte Probe konnte über den installierten DJOID-Decoder beide lokalen MP3-Kopien lesen. Bei Icecast bleibt 10013 in der isolierten Sitzung. Die erste Live-Messung ist erfolgt. #67 läuft separat, die ersten 17 Stichproben zeigen eine Pufferzunahme und keine Lücken.
 
 **22.12.2026 · #68 und #67** — CI 7854eeb mit vier identischen MP3-Paaren, 127 BPM, 32 Beats. Referenzen jeweils +20 ms, bei Cue-In +20 ms jeweils −5 ms. Keine pauschale Korrektur aktiviert. Lokale Gegenprobe mit drei Paaren und FFmpeg ergab maximal 0,2 ms Abweichung vom künstlichen Versatz. Nächster Schritt ist die Messung am laufenden Sender mit `python stream_probe.py` in einer separaten lokalen Konsole. #67 läuft seit 01:38 MEZ. Bis zur Auswertung am 24.12. ab 01:39 MEZ den Sender und die Testprozesse weiterlaufen lassen.
 

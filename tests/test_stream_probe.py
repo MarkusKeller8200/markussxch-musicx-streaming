@@ -9,6 +9,20 @@ import stream_probe as probe
 
 
 class ProbeTest(unittest.TestCase):
+    def test_series(self):
+        info = dict(stream_start_iso8601="source",current=dict(bpm=127,title="private"),
+                    mix=dict(pair=dict(fade=15,beats=32)))
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.object(probe.rolling,"STATE",Path(tmp)/"rolling.json"), \
+             patch.object(probe.dashboard,"live_info",side_effect=[dict(info,mix={}),info,info]), \
+             patch.object(probe.time,"sleep"),patch.object(probe,"capture",side_effect=[None,23]), \
+             patch("builtins.print",wraps=print) as output:
+            probe.series(2)
+            self.assertIn('"median_ms": 23',output.call_args.args[0])
+            log = next(Path(tmp).glob("mix-probe-*")).read_text()
+            self.assertNotIn("private",log)
+            self.assertEqual(len(log.splitlines()),2)
+
     def test_decoder_precedence(self):
         with tempfile.TemporaryDirectory() as tmp:
             binary = Path(tmp)/"DJOID/resources/python_executable/kopf/_internal/ffmpeg.exe"

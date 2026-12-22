@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Dashboard, Player und iFrame zeigen Trackzeiten und den nächsten Mixbeginn (#30, #31). Automatische Messreihe für adaptive Übergänge (#74).
+
 - Stream-Probe unterscheidet Fehler bei Icecast, lokalen Dateien und FFmpeg und unterstützt Windows mit DJOID und WindowsApps-Alias (#73).
 
 - Lokale Messung eines adaptiven Wechsels mit `python stream_probe.py` vergleicht beide Quellaufnahmen mit dem MP3-Ausgang (#68).

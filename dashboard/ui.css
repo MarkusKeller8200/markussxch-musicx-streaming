@@ -47,3 +47,12 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 #mixLine .edge{background:var(--v)}
 #mixLine .blend{background:var(--green)}
 #mixDetails{margin-bottom:0}
+#trackClock{margin:15px 0;font-variant-numeric:tabular-nums}
+.clockGrid,.clockFoot{display:flex;justify-content:space-between;color:var(--soft);font-size:12px;gap:5px}
+.clockGrid b{display:block;color:#f1f5ff;font-size:clamp(16px,1.5vw,22px);margin-top:3px}
+.clockGrid div:last-child{text-align:right}
+#fadeIn,#mixAt{color:var(--green)}
+.clockBar{height:6px;margin:10px 0 7px;position:relative;border-radius:6px;background:#39435b;overflow:hidden}
+.clockBar i{position:absolute;height:100%;left:0;background:linear-gradient(90deg,#aa83ff,#4cdbff)}
+#fadeZone{left:auto;right:0;background:var(--green)}
+.clockFoot{flex-wrap:wrap}

@@ -133,6 +133,7 @@ async function refresh(){
  set("next",pilot?"Testschleife":"Kein Sendeplan");
  set("description",pilot?"440 Hz und 660 Hz im Wechsel · je 2 Sekunden":"Noch keine Titel von MusiCX Core empfangen.");
  const song=data.current;
+ syncClock(data);
  const image=song?.cover?"/api/cover/"+song.id:"/symbol.jpg";
  if($("artwork").getAttribute("src")!==image){
    $("artwork").onerror=()=>{$("artwork").onerror=null;$("artwork").src="/symbol.jpg"};
@@ -204,4 +205,107 @@ function renderDJ(data){
   return line;
  }));
 }
+// Locate the live excerpt in the title using 20 ms log-energy windows.
+function energy(samples){
+ const out=[];
+ for(let i=0;i+160<=samples.length;i+=160){
+  let sum=0;
+  for(let j=i;j<i+160;j++)sum+=samples[j]*samples[j];
+  out.push(Math.log(sum+1e-7));
+ }
+ return out;
+}
+function locateSong(full,clip){
+ const n=clip.length;
+ if(n<150||full.length<n)return null;
+ const mean=clip.reduce((s,x)=>s+x,0)/n;
+ const q=clip.map(x=>x-mean),norm=q.reduce((s,x)=>s+x*x,0);
+ if(norm/n<.02)return null;
+ let best=-1,at=0;
+ const scores=[];
+ for(let i=0;i<=full.length-n;i++){
+  let s=0,v=0,dot=0;
+  for(let j=0;j<n;j++){const x=full[i+j];s+=x;v+=x*x;dot+=q[j]*x}
+  const score=dot/Math.sqrt(Math.max(1e-9,norm*(v-s*s/n)));
+  scores.push(score);
+  if(score>best){best=score;at=i}
+ }
+ if(best<.68||scores.some((v,i)=>Math.abs(i-at)>10&&v>best-.035))return null;
+ return (at+n)/50;
+}
+let clockTrack;
+async function matchLive(track){
+ const signal=track.abort.signal;
+ track.phase="Lade Referenz";
+ const ctx=new OfflineAudioContext(1,1,8000);
+ const source=await fetch("/api/audio/"+track.id,{signal});
+ if(!source.ok)throw Error();
+ const ref=energy((await ctx.decodeAudioData(await source.arrayBuffer())).getChannelData(0));
+ track.phase="Erfasse Signal";
+ const live=await fetch("/musicx.mp3",{signal});
+ if(!live.ok)throw Error();
+ const reader=live.body.getReader(),parts=[];
+ let bytes=0;
+ try{
+  while(bytes<240000){
+   const chunk=await reader.read();
+   if(chunk.done)break;
+   parts.push(chunk.value);bytes+=chunk.value.length;
+  }
+ }finally{reader.cancel().catch(()=>{})}
+ const now=Date.now();
+ track.phase="Vergleiche Signal";
+ const samples=(await ctx.decodeAudioData(await new Blob(parts).arrayBuffer())).getChannelData(0);
+ let pos=null;
+ for(const shift of [0,80,40,120]){
+  pos=locateSong(ref,energy(samples.slice(-72000+shift)));
+  if(pos!==null)break;
+ }
+ if(pos===null)track.phase="Abgleich uneindeutig";
+ if(clockTrack===track&&pos!==null){
+  track.origin=now-pos*1000;track.matched=true;paintClock();
+ }
+}
+function syncClock(data){
+ const t=data.current,p=data.mix?.pair,now=Date.now();
+ if(!data.live||!t?.ms){
+  clockTrack?.abort.abort();clockTrack=null;$("trackClock").hidden=true;return;
+ }
+ const key=data.stream_start_iso8601+"/"+t.id;
+ if(clockTrack?.key!==key){
+  const old=clockTrack;
+  old?.abort.abort();
+  const known=old?.next===t.id&&now-old.seen<10000&&old.source===data.stream_start_iso8601;
+  clockTrack={key,id:t.id,source:data.stream_start_iso8601,abort:new AbortController(),
+    origin:known?(old.seen+now)/2-old.cue*1000:null,matched:false,tries:0,retry:0};
+ }
+ const c=clockTrack;
+ Object.assign(c,{seen:now,length:t.ms/1000,end:p?.end??t.ms/1000,fade:p?.fade??4,
+   cue:p?.start??0,next:data.queue?.[0]?.id});
+ $("trackClock").hidden=false;
+ if(!c.matched&&c.tries<3&&now>=c.retry&&!c.busy&&data.live&&Number(data.bitrate)===192){
+  c.tries++;c.retry=now+22000;c.busy=true;c.abort=new AbortController();
+  const timer=setTimeout(()=>c.abort.abort(),20000);
+  matchLive(c).catch(()=>{c.phase+=" fehlgeschlagen"}).finally(()=>{clearTimeout(timer);c.busy=false});
+ }
+ paintClock();
+}
+function clockText(seconds){
+ const s=Math.max(0,Math.floor(seconds));
+ return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+function paintClock(){
+ const c=clockTrack;if(!c)return;
+ const pos=c.origin===null?null:Math.min(c.end,Math.max(0,(Date.now()-c.origin)/1000));
+ const mix=c.end-c.fade,active=pos!==null&&pos>=mix;
+ set("songLength",clockText(c.length));set("songPosition",pos===null?"–":clockText(pos));
+ set("songLeft",pos===null?"–":clockText(Math.ceil(c.end-pos)));
+ set("fadeLabel",active?"Im Mix":pos===null?"Mix ab":"Mix in");
+ set("fadeIn",clockText(pos===null?mix:Math.ceil((active?c.end:mix)-pos)));
+ $("songProgress").style.width=((pos||0)*100/c.end)+"%";
+ $("fadeZone").style.width=(100*c.fade/c.end)+"%";
+ set("clockSync",c.matched?"≈ Live-Abgleich":pos!==null?"≈ Nach Titelwechsel":c.phase||"Warte auf Titelwechsel");
+ set("mixAt",(pos===null?"Ab "+clockText(mix):"Mix ≈ "+time(new Date(c.origin+mix*1000)))+" · "+c.fade.toFixed(1)+" s");
+}
+setInterval(paintClock,500);
 refresh();

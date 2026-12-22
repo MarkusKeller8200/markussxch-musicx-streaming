@@ -88,10 +88,29 @@ $("play").onclick=async()=>{
 };
 window.addEventListener("pagehide",()=>stop());
 let art;
+let timing;
+function stamp(seconds){
+ const s=Math.max(0,Math.floor(seconds));
+ return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+function paintTime(){
+ $("times").hidden=!timing;
+ if(!timing)return;
+ const t=timing,mix=t.end-t.fade;
+ const buffered=player?.buffered;
+ const lag=buffered?.length?Math.max(0,buffered.end(buffered.length-1)-player.currentTime):0;
+ const pos=t.position==null?null:Math.max(0,Math.min(t.end,t.position+(performance.now()-t.at)/1000-lag));
+ $("duration").textContent=(pos===null?"–":stamp(pos))+" / "+stamp(t.length);
+ $("remaining").textContent=pos===null?"":"Rest "+stamp(Math.ceil(t.end-pos));
+ $("countdown").textContent=(pos===null?"Mix ab "+stamp(mix):pos>=mix?"Im Mix":"Mix in ≈ "+stamp(Math.ceil(mix-pos)))+" · "+t.fade.toFixed(1)+" s";
+}
+setInterval(paintTime,500);
 async function refresh(){
  let s={};
  try{const response=await fetch("/now",{cache:"no-store"});s=await response.json()}catch{}
  document.body.classList.toggle("offline",!s.live);
+ timing=s.live&&s.timing?{...s.timing,at:performance.now()}:null;
+ paintTime();
  $("live").textContent=s.live?"LIVE RADIO":"OFFLINE";
  $("title").textContent=s.title||"MusiCX Radio";
  $("artist").textContent=s.artist||(s.live?"Live aus der Schweiz":"Der Sender ist gerade nicht erreichbar");

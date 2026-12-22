@@ -1,5 +1,7 @@
 """Compare one live Smart transition against both local MP3 copies. Read only."""
 import array
+import argparse
+import statistics
 from contextlib import contextmanager
 from collections import deque
 import json
@@ -119,9 +121,10 @@ def source_audio(folder, uid, deck):
         return decode(data)
 
 
-def capture():
-    with stage("Icecast-Status"):
-        info = dashboard.live_info()
+def capture(info=None):
+    if info is None:
+        with stage("Icecast-Status"):
+            info = dashboard.live_info()
     pair = info.get("mix", {}).get("pair")
     if (not pair or not info.get("queue") or not info.get("stream_start_iso8601")
             or info.get("bitrate") not in (192, "192")):
@@ -167,9 +170,48 @@ def capture():
     raise ValueError("Kein Wechsel innerhalb des Messfensters")
 
 
+def series(count):
+    path = rolling.STATE.with_name(f"mix-probe-{time.time_ns()}.jsonl")
+    values = []
+    seen, source = 0, None
+    deadline = time.monotonic()+3600*count
+    with stage("Messprotokoll"), path.open("x",encoding="utf8") as log:
+        print(path.name,flush=True)
+        while seen != count and time.monotonic()<deadline:
+            with stage("Icecast-Status"):
+                info = dashboard.live_info()
+            stamp = info.get("stream_start_iso8601")
+            if not stamp or source and stamp != source:
+                raise ValueError("Quelle gewechselt oder offline")
+            source = stamp
+            pair = info.get("mix",{}).get("pair")
+            if not pair:
+                time.sleep(10)
+                continue
+            offset = capture(info)
+            seen += 1
+            row = dict(number=seen,deck_b_ms=offset,reliable=offset is not None,
+                       fade=pair["fade"],beats=pair["beats"],bpm=info["current"].get("bpm"))
+            print(json.dumps(row),file=log,flush=True)
+            print(json.dumps(row),flush=True)
+            if offset is not None:
+                values.append(offset)
+    print(json.dumps(dict(measured=seen or 0,reliable=len(values),
+                          median_ms=statistics.median(values) if values else None,
+                          min_ms=min(values,default=None),max_ms=max(values,default=None))))
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--count",type=int,default=1)
+    count = parser.parse_args().count
+    if not 1 <= count <= 100:
+        parser.error("1 bis 100 Messungen")
     try:
-        offset = capture()
-        print(json.dumps(dict(deck_b_ms=offset, reliable=offset is not None)))
+        if count == 1:
+            offset = capture()
+            print(json.dumps(dict(deck_b_ms=offset, reliable=offset is not None)))
+        else:
+            series(count)
     except (ValueError, KeyError) as exc:
         raise SystemExit(str(exc)) from None

@@ -80,3 +80,13 @@ body.embed{height:100svh;min-height:170px;justify-content:center}
 .embed h1{font-size:17px}.embed #open{top:8px}
 }
 @media(prefers-reduced-motion:reduce){.playing .vinyl{animation:none}}
+#times:not([hidden]){display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;width:min(560px,100%);color:#cad4ee;font-size:14px;font-variant-numeric:tabular-nums}
+#times b{color:var(--cyan)}
+.embed #times:not([hidden]){font-size:11px;grid-column:1/-1;width:100%;gap:3px}
+.embed main:has(#times:not([hidden])){gap:5px 12px;padding-block:6px}
+.embed main:has(#times:not([hidden])) .sleeve{grid-row:1/4}
+.embed main:has(#times:not([hidden])) #times{grid-column:2}
+@media(max-width:430px){
+.embed main:has(#times:not([hidden])) .sleeve{grid-row:1}
+.embed main:has(#times:not([hidden])) #times{grid-column:1/-1}
+}

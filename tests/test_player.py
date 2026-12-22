@@ -8,6 +8,21 @@ from unittest.mock import patch
 import player
 
 
+class ClockTest(unittest.TestCase):
+    def test_times(self):
+        player.cache.clear()
+        self.addCleanup(player.cache.clear)
+        info = dict(stream_start_iso8601="source",queue=[dict(id="b")],
+                    mix=dict(pair=dict(start=1.5,end=235,fade=15,next="private")))
+        with patch.object(player.time,"monotonic",side_effect=[10,14,18]):
+            t = player.track_times(info,dict(id="a",ms=240000))
+            self.assertEqual(t,dict(length=240,end=235,fade=15,position=None))
+            t = player.track_times(dict(info,mix={}),dict(id="b",ms=300000))
+            self.assertEqual(t,dict(length=300,end=300,fade=4,position=3.5))
+            t = player.track_times(dict(info,stream_start_iso8601="new"),dict(id="b",ms=300000))
+            self.assertIsNone(t["position"])
+
+
 class ListenerTests(unittest.TestCase):
     def setUp(self):
         player.cache.clear()

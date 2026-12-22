@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import dashboard
+import stream_probe as probe
 
 ROOT = Path(__file__).resolve().parent / "site"
 PORT = 18082
@@ -19,10 +20,61 @@ lock = threading.Lock()
 cache = {}
 
 
+def align(key):
+    try:
+        folder = Path(dashboard.rolling.load()["folder"])
+        if (folder.resolve().parent != dashboard.rolling.STATE.parent.resolve()
+                or not folder.name.startswith("radio-")):
+            return
+        ref = probe.source_audio(folder,key[1],"A")
+        with dashboard.upstream(dashboard.MOUNT) as stream:
+            data = stream.read(8*24000)
+            sampled = time.monotonic()
+        audio = probe.decode(data)
+        pos = probe.locate(ref,audio[-probe.WINDOW:])
+        if pos is not None:
+            with lock:
+                if cache.get("key") == key:
+                    cache["origin"] = sampled - (pos+probe.WINDOW)/probe.RATE
+                    cache["attempts"] = 3
+    except (OSError,KeyError,ValueError,probe.subprocess.SubprocessError):
+        pass
+    finally:
+        with lock:
+            if cache.get("busy") == key:
+                cache.pop("busy",None)
+
+
+def track_times(info, song):
+    now = time.monotonic()
+    key = info.get("stream_start_iso8601"),song.get("id")
+    if not key[0] or not re.fullmatch("[a-f0-9]{1,24}",key[1] or "") or not song.get("ms"):
+        return None
+    if key != cache.get("key"):
+        previous = cache.get("key")
+        known = (previous and previous[0]==key[0] and cache.get("next")==key[1]
+                 and now-cache["seen"] < 10)
+        origin = (now+cache["seen"])/2-cache["cue"] if known else None
+        cache.update(key=key,origin=origin,retry=0,attempts=0)
+    pair = (info.get("mix") or {}).get("pair") or {}
+    queue = info.get("queue") or [{}]
+    cache.update(seen=now,next=queue[0].get("id"),cue=pair.get("start",0))
+    if (not cache.get("busy") and now>=cache["retry"] and cache["attempts"]<3
+            and str(info.get("bitrate"))=="192"):
+        cache.update(busy=key,retry=now+25,attempts=cache["attempts"]+1)
+        threading.Thread(target=align,args=(key,),daemon=True).start()
+    length = song["ms"]/1000
+    return dict(length=length,end=pair.get("end",length),fade=pair.get("fade",4),
+                position=None if cache["origin"] is None else max(0,now-cache["origin"]))
+
+
 def current():
     with lock:
         if time.monotonic() < cache.get("until",0):
-            return cache["data"]
+            data = cache["data"]
+            if data.get("timing") and cache.get("origin") is not None:
+                return dict(data,timing=dict(data["timing"],position=time.monotonic()-cache["origin"]))
+            return data
         try:
             info = dashboard.live_info()
             song = info.get("current") or {}
@@ -30,6 +82,9 @@ def current():
                         artist=song.get("artist") or info.get("artist"),
                         cover=song.get("id") if song.get("cover") else None,
                         bitrate=info.get("bitrate"))
+            timing = track_times(info,song) if data["live"] else None
+            if timing:
+                data["timing"] = timing
         except (ValueError, OSError, KeyError, TypeError, AttributeError):
             data = dict(live=False)
         cache.update(data=data,until=time.monotonic()+2)
