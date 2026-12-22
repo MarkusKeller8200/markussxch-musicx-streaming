@@ -23,6 +23,14 @@ class ClockTest(unittest.TestCase):
             self.assertIsNone(t["position"])
 
 
+class PlayerLayoutTest(unittest.TestCase):
+    def test_times_follow_controls(self):
+        html = (player.ROOT / "player.html").read_text(encoding="utf8")
+        self.assertLess(html.index('class="transport"'),html.index('id="times"'))
+        self.assertLess(html.index('id="level"'),html.index('id="remaining"'))
+        self.assertLess(html.index('id="times"'),html.index('</main>'))
+
+
 class ListenerTests(unittest.TestCase):
     def setUp(self):
         player.cache.clear()

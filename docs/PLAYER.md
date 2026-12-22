@@ -2,6 +2,8 @@
 
 ## Spielzeit und Mixbeginn
 
+Die Zeitangaben stehen direkt unter der Steuerung. Im Hörerplayer liegen sie zwischen den abgerundeten Enden. Bis 510 Pixel Fensterbreite erhält der Mix-Countdown eine zweite Zeile.
+
 Nach einem Neustart von `python player.py` liefert /now für bekannte Titel die Länge und den geplanten Mix-Out mit Blendenlänge in Sekunden. Die Position wird lokal durch Signalvergleich geschätzt und im Player um den erkennbaren Audiopuffer korrigiert. Die Zeitangaben beziehen sich auf das laufende Programm. Auch ohne gestartete Wiedergabe laufen sie weiter. Der Player zeigt bis zum Abgleich den Mixpunkt im Titel und anschliessend einen Countdown. Das iFrame übernimmt dieselben Angaben. Die lokale MP3-Datei und die Warteschlange bleiben intern. Der Abgleich braucht lokal FFmpeg und zählt vorübergehend als Hörverbindung.
 
 Bei laufendem Icecast im Projektordner `python player.py` starten. Der Dienst läuft unabhängig vom Dashboard auf dem lokalen Rechner. Er nutzt dessen Python-Modul für die Zuordnung der Icecast-Titel zum lokalen Plan.
