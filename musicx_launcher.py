@@ -188,7 +188,7 @@ def worker(name):
                     time.sleep(1)
                 return stop.exists()
 
-            return live_check.main(interrupted)
+            return live_check.managed(interrupted)
         handler = dashboard.Monitor if name == "dashboard" else player.Listener
         with dashboard.ThreadingHTTPServer(("127.0.0.1", PORTS[name]), handler) as server:
             if name == "dashboard":
@@ -463,11 +463,33 @@ def supervise(name, attempts):
             request.unlink(missing_ok=True)
 
 
+def supervise_check(attempts):
+    marker = HOME / "live_check.watch"
+    if not marker.is_file() or running("live_check"):
+        return
+    if running("manual-live_check") or (HOME / "live_check.stop").exists():
+        marker.unlink(missing_ok=True)
+        return
+    now = time.monotonic()
+    attempts[:] = [t for t in attempts if now-t < 300]
+    if len(attempts)>=3 or attempts and now-attempts[-1]<15:
+        return
+    with lock("launcher") as acquired:
+        if not acquired or (HOME / "watchdog.stop").exists() or not marker.is_file():
+            return
+        if running("live_check") or running("manual-live_check") or (HOME / "live_check.stop").exists():
+            return
+        attempts.append(now)
+        print(time.ctime(), "Dauertest unterbrochen. Prüfe Fortsetzung.")
+        launch("live_check")
+
+
 def watchdog():
     with lock("watchdog") as acquired:
         if not acquired:
             return
         watched = {}
+        check_attempts = []
         while not (HOME / "watchdog.stop").exists():
             for name in PORTS:
                 marker = HOME / (name + ".watch")
@@ -482,6 +504,10 @@ def watchdog():
                         supervise(name, watched[name])
                     except OSError as exc:
                         print(time.ctime(), name, exc)
+            try:
+                supervise_check(check_attempts)
+            except (OSError, RuntimeError) as exc:
+                print(time.ctime(), "Dauertest", exc)
             time.sleep(2)
 
 
@@ -500,6 +526,7 @@ def restart_dashboard():
 
 def stop():
     (HOME / "watchdog.stop").touch()
+    (HOME / "live_check.watch").unlink(missing_ok=True)
     wait_for(lambda: not running("watchdog"), 10, "Watchdog reagiert nicht.")
     pending = []
     for name in ("adaptive", *reversed(SERVICES), "tab-dashboard", "tab-player"):

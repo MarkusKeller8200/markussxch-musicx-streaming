@@ -6,6 +6,28 @@ import musicx_launcher as app
 
 
 class LauncherTest(unittest.TestCase):
+    def test_check_recovery_is_rate_limited_and_never_controls_sender(self):
+        attempts=[]
+        app.supervise_check(attempts)
+        marker=app.HOME/"live_check.watch"
+        marker.touch()
+        with app.lock("live_check"):
+            app.supervise_check(attempts)
+        self.launch.assert_not_called()
+        with patch.object(app.time,"monotonic",side_effect=[0,1,15,30,60,301]):
+            for _ in range(6):
+                app.supervise_check(attempts)
+        self.assertEqual(self.launch.call_args_list,[call("live_check")]*4)
+        self.run_command.assert_not_called()
+        with app.lock("manual-live_check"):
+            app.supervise_check([])
+        self.assertFalse(marker.exists())
+        marker.touch()
+        (app.HOME/"live_check.stop").touch()
+        app.supervise_check([])
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.launch.call_count,4)
+
     def test_adaptive_reuses_live_sender(self):
         with patch.object(app,"adaptive_live",return_value=True), patch.object(app,"start") as start, \
                 patch.object(app,"start_checks") as checks, patch.object(app,"launch_tab") as spawn:

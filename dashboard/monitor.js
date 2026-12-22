@@ -196,6 +196,7 @@
   line("RunDetails",duration(r.seconds)+" von 48 h",r.samples+" Messpunkte");
   line("RunDetails",r.last.engine||"Letzte Messung",date(r.last.time));
   line("RunDetails","Fehlwerte · Zeitlücken · Ersatzmessungen",[r.missing,r.gaps,r.fallback].join(" · "));
+  if(r.resumes)line("RunDetails","Fortsetzungen nach Prozessabbruch",r.resumes);
   line("RunDetails","Kleinster Programmpuffer",r.min_ms?duration(r.min_ms/1000):"–");
   const reasons={status_error:"Icecast nicht erreichbar",mount_missing:"Stream fehlt",
    title_unmatched:"Titel nicht zugeordnet",rotation_unavailable:"Sendeplan fehlt",

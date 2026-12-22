@@ -9,6 +9,54 @@ import live_check
 
 
 class StatusTest(unittest.TestCase):
+    def test_managed_resume_and_disarm(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("musicx_launcher.HOME",Path(tmp)), \
+                patch("rolling.STATE",Path(tmp)/"rolling.json"), patch("live_check.time.time",return_value=1060):
+            marker = Path(tmp)/"live_check.watch"
+            log = Path(tmp)/"live-check-1000.jsonl"
+            sample = dict(engine="MusiCX Adaptive",source="session",ms=live_check.TARGET,index=1)
+            marker.write_text(log.name)
+            log.write_text(json.dumps(dict(sample,time=1000))+"\n")
+            with patch("live_check.measure",return_value=sample):
+                live_check.managed(lambda:True)
+            self.assertFalse(marker.exists())
+            rows = [json.loads(line) for line in log.read_text().splitlines()]
+            self.assertEqual(len(rows),2)
+            self.assertTrue(rows[1]["resumed"])
+            self.assertEqual(live_check.summary(rows)["gaps"],0)
+            self.assertEqual(live_check.latest()["resumes"],1)
+
+    def test_crash_keeps_marker_but_long_gap_starts_new_log(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("musicx_launcher.HOME", Path(tmp)), \
+                patch("rolling.STATE",Path(tmp)/"rolling.json"), patch("live_check.time.time",return_value=1000) as now, \
+                patch("live_check.measure",return_value=dict(source="one",ms=123)):
+            marker = Path(tmp)/"live_check.watch"
+            with self.assertRaises(OSError):
+                live_check.managed(unittest.mock.Mock(side_effect=OSError("failure")))
+            old = Path(tmp)/marker.read_text()
+            original = old.read_bytes()
+            now.return_value = 1100
+            live_check.managed(lambda:True)
+            self.assertEqual(original,old.read_bytes())
+            self.assertEqual(live_check.latest()["file"],"live-check-1100.jsonl")
+            self.assertFalse(marker.exists())
+
+    def test_recovery_rejects_stale_or_incompatible_log(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("rolling.STATE",Path(tmp)/"rolling.json"):
+            marker = Path(tmp)/"live_check.watch"
+            log = Path(tmp)/"live-check-1000.jsonl"
+            first = dict(source="session",ms=123,engine="adaptive")
+            marker.write_text(log.name)
+            log.write_text(json.dumps(dict(first,time=1000))+"\n")
+            self.assertEqual(live_check.resumable(marker,first,1090)[0],log)
+            self.assertIsNone(live_check.resumable(marker,first,1091)[0])
+            for item in [dict(first,source="new"),dict(first,engine="smart"),dict(first,fallback=True)]:
+                self.assertIsNone(live_check.resumable(marker,item,1060)[0])
+            log.write_text(log.read_text()+'{"partial":')
+            self.assertIsNone(live_check.resumable(marker,first,1060)[0])
+            marker.write_text("../live-check-1000.jsonl")
+            self.assertIsNone(live_check.resumable(marker,first,1060)[0])
+
     def test_adaptive_and_backup_are_separate(self):
         info = dict(live=True, mix={"pair": {}}, server_name="MusiCX Adaptive",
                     stream_start_iso8601="start", rotation={"ms":live_check.TARGET}, radio={"index":0})

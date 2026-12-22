@@ -6,6 +6,8 @@
 
 Bei einem Ausfall des Testsenders versucht die neue Weiterleitung höchstens dreimal in fünf Minuten einen Wiederanlauf, mit mindestens 30 Sekunden Abstand. Ein bewusster Stopp im Studio bleibt auch nach einem Dashboard-Neustart wirksam. Mit «Testsender starten» wird die Pause aufgehoben. Bei geschlossenem Tab 06 endet die Überwachung der Quelle. Der bisherige Dashboard-Watchdog überwacht Dashboard und Player separat.
 
+Der Windows-Watchdog prüft zusätzlich, ob ein über den Starter verwalteter Dauertest unerwartet beendet wurde. Er setzt ein vollständiges, fehlerfreies Protokoll mit derselben Quelle innerhalb von 90 Sekunden fort. Bei grösseren Lücken beginnt eine neue Messdatei. Das alte Protokoll bleibt erhalten. Höchstens drei Wiederanläufe pro fünf Minuten. Ein reguläres Testende, Strg+C und `Stop-MusiCX.cmd` beenden die Überwachung dieser Messung. Ein manuell gestartetes `python live_check.py` läuft unabhängig vom Watchdog.
+
 `python live_check.py --status` liest die zuletzt begonnene Messreihe. Das Monitoring zeigt unabhängig vom gewählten Diagrammzeitraum den Fortschritt der 48-Stunden-Prüfung, fehlende Werte, Messlücken und Ersatzbetrieb. Ein Quellenwechsel, eine Lücke von mehr als 90 Sekunden oder eine Messung auf der Ersatzquelle verhindert ein bestandenes Ergebnis. Der Test prüft Sendeplan und Quellenstatus. Die Audioqualität wird separat gemessen.
 
 ### Adaptive Engine am Hauptstream testen (#136)

@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -23,6 +23,7 @@ class Receiver(BaseHTTPRequestHandler):
         self.send_response(200)
         self.end_headers()
         self.server.audio = self.rfile.read(24000)
+        self.server.received.set()
 
     def do_GET(self):
         self.server.query = parse_qs(urlsplit(self.path).query)
@@ -63,10 +64,13 @@ class BridgeTests(unittest.TestCase):
             spawn.assert_not_called()
 
     def test_source_and_metadata(self):
-        with ThreadingHTTPServer(("127.0.0.1", 0), Receiver) as server:
+        with ThreadingHTTPServer(("127.0.0.1", 0), Receiver) as server, ExitStack() as cleanup:
             server.stop = threading.Event()
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            self.addCleanup(server.shutdown)
+            server.received = threading.Event()
+            thread = threading.Thread(target=server.serve_forever, args=(.05,), daemon=True)
+            thread.start()
+            cleanup.callback(thread.join)
+            cleanup.callback(server.shutdown)
             original = bridge.CLIENT.open
             payload = b"abc"*8000
             def local(url, **kwargs):
@@ -82,6 +86,7 @@ class BridgeTests(unittest.TestCase):
                 bridge.relay(server.server_port, "test", server.stop, None)
             self.assertEqual(server.mount, "/musicx.mp3")
             self.assertEqual(server.auth, bridge.credentials("test"))
+            self.assertTrue(server.received.wait(2))
             self.assertEqual(server.audio, payload)
             self.assertEqual(server.query["song"], ["Band - Ä & B"])
             self.assertEqual(server.query["mount"], [server.mount])

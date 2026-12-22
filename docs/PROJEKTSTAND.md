@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #140 Die erste separate Adaptive-Messreihe endete nach 127 gültigen Werten (2 h 6 min), ohne Wechsel der Quelle. Neue separate Messung ab 22:31 Uhr. Der Windows-Watchdog überwacht nach dem nächsten vollständigen Start auch den verwalteten Dauertest. Laufende manuelle Messungen bleiben eigenständig. Ein vollständiger 48-h-Nachweis steht aus.
+
 22.12.2026 · #139 Die Beatmessung am adaptiven Hauptstream verwendet ab dem nächsten Messstart das gerenderte Titelpaar und vergleicht Deck B nach der Tempo-Rückführung. Ein identischer Live-Mitschnitt ergab mit den bisherigen Ankern −8,8 ms, mit der korrigierten Zeitbasis +0,5 ms. Das ist ein Test der Messmethode, keine nachträgliche Änderung der Audioqualität. Eine laufende alte Messreihe wird nicht umgeschrieben.
 
 22.12.2026 · #136 Der lokale adaptive Hauptstream wurde erfolgreich aktiviert und am MP3-Signal überprüft. Liquidsoap bleibt auf /smart.mp3 verfügbar. #137 Der alte Dauertest schrieb nach dem Wechsel nur noch Zeitstempel. Separate Messreihe live-check-1797967393.jsonl ab 20:23 Uhr mit fünf gültigen Anfangswerten. Vor einer Bewertung python live_check.py --status prüfen. #138 Start-MusiCX-Adaptive.cmd ergänzt Tab 06 und prüft eine laufende Quelle vor dem Start. Neue Wiederanlaufsteuerung und Dauertestanzeige erst nach dem nächsten Start der betreffenden Prozesse aktiv. Windows-Kaltstart und automatischen Wiederanlauf nach Dashboard-Ausfall noch live prüfen. Bei laufendem Betrieb keinen Neustart erzwingen.

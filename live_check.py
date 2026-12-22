@@ -1,6 +1,8 @@
 """Sample the local Smart or Adaptive mount without changing playout."""
 import argparse
 import json
+import os
+import re
 import time
 from collections import Counter
 from http.client import HTTPException
@@ -62,6 +64,7 @@ def summary(rows):
     return dict(seconds=span, missing=len(rows)-len(valid), gaps=gaps, min_ms=low,
                 reasons=Counter(r.get("reason", "unknown") for r in rows if not r.get("source")),
                 sources=starts, increases=refills, fallback=fallback,
+                resumes=sum(bool(r.get("resumed")) for r in rows),
                 passed=bool(span >= DURATION and len(valid) == len(rows) and
                             not fallback and not gaps and low >= TARGET and starts == 1 and refills))
 
@@ -98,18 +101,65 @@ def latest():
     return dict(report, state=state, file=path.name, samples=len(rows), last=last, age=age)
 
 
-def main(interrupted=None):
+def resumable(marker, first, now):
+    """Only resume an intact unfinished log belonging to the managed task."""
+    if not marker.exists():
+        return None, []
+    name = marker.read_text(encoding="ascii").strip()
+    if not re.fullmatch(r"live-check-[0-9]{1,20}\.jsonl", name):
+        return None, []
+    path = rolling.STATE.with_name(name)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 2_000_000:
+        return None, []
+    try:
+        text = path.read_text(encoding="utf8")
+        if not text.endswith("\n"):
+            return None, []
+        rows = [json.loads(line) for line in text.splitlines()]
+        for row in rows:
+            if (type(row.get("time")) is not int or type(row.get("ms")) is not int
+                    or row.get("source") != first["source"] or row.get("engine") != first.get("engine")
+                    or row.get("fallback")):
+                return None, []
+        report = summary(rows)
+        if (rows and not report["gaps"] and report["seconds"] < DURATION
+                and not first.get("fallback") and 0 < now-rows[-1]["time"] <= 90):
+            return path, rows
+    except (ValueError, TypeError, AttributeError, KeyError):
+        pass
+    return None, []
+
+
+def managed(interrupted):
+    from musicx_launcher import HOME
+    marker = HOME / "live_check.watch"
+    try:
+        result = main(interrupted, marker)
+    except KeyboardInterrupt:
+        marker.unlink(missing_ok=True)
+        raise
+    # Leave the marker on unexpected exit only.
+    marker.unlink(missing_ok=True)
+    return result
+
+
+def main(interrupted=None, marker=None):
     first = measure()
     if not first.get("source"):
         raise SystemExit(REASONS.get(first.get("reason"), "Kein messbarer Stream"))
     now = int(time.time())
-    path = rolling.STATE.with_name(f"live-check-{now}.jsonl")
-    rows = []
-    with path.open("x", encoding="utf8") as log:
+    path, rows = resumable(marker, first, now) if marker else (None, [])
+    if path is None:
+        path = rolling.STATE.with_name(f"live-check-{now}.jsonl")
+    with path.open("a" if rows else "x", encoding="utf8") as log:
         print(path.name, flush=True)
-        start = time.monotonic()
+        if marker:
+            rolling.atomic(marker, path.name)
+        start = time.monotonic() - (now-rows[0]["time"] if rows else 0)
+        row = dict(first, time=now)
+        if rows:
+            row["resumed"] = True
         while True:
-            row = dict(first if not rows else measure(), time=int(time.time()))
             rows.append(row)
             print(json.dumps(row), file=log, flush=True)
             if __name__ == "__main__":
@@ -123,6 +173,7 @@ def main(interrupted=None):
             elif interrupted():
                 print("Messung gestoppt.", flush=True)
                 break
+            row = dict(measure(), time=int(time.time()))
     report = summary(rows)
     print(json.dumps(report))
     return 0 if report["passed"] else 1
@@ -143,5 +194,5 @@ if __name__ == "__main__":
                 time.sleep(1)
             return stopped()
 
-        result = main(interrupted)
+        result = managed(interrupted) if os.getenv("MUSICX_TAB")=="live_check" else main(interrupted)
         raise SystemExit(0 if stopped() else result)
