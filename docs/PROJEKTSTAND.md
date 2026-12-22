@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+**22.12.2026 · #82–84** — Grafischer Set-Editor unter `#sets` mit Zeitachse, verschiebbaren Mixmarken, BPM- und Camelot-Vergleich, lokalen Übergangspresets und durchgehender Web-Audio-Vorschau. Stummer Test mit drei Ausschnitten und zwei Basswechseln erfolgreich. Hörprobe und längere Sets noch offen. Sender unverändert.
+
 **22.12.2026 · #37–39** — Lokale DJ-Sets mit M3U/M3U8, MusiCX- und VLC-Zeitmarken, manueller Katalogzuordnung, Wellenformen, Mixvorschau und Kopie in den Wochenplan. 27 Studio-Tests bestanden. Browser-Test mit synthetischer Playlist, fehlenden Einträgen, Zuordnung, Neuladen und Übergabe von 6:02 min erfolgreich. Vorschau stumm geprüft. Ausstrahlung und Rückkehr zum Auto-DJ noch offen. #67 unverändert.
 
 **22.12.2026 · #45** — Lokaler Wochenplan mit wiederkehrenden Profilen, DJ-Set-Kopien aus der Warteschlange, Konfliktprüfung und Schweizer Zeitumstellung. 22 Studio-Tests bestanden. Browser-Test mit Nachtfenster, Neuladen, Folgewoche, Konflikt, Set-Übernahme und mobiler Breite. Automatische Ausstrahlung offen. #67 unverändert.

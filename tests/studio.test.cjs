@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
-for (const name of ["parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -15,6 +15,39 @@ for (const name of ["parsePlaylist","djKey","djIndex","djMatch","djProblem","djS
 }
 
 const queue = Array.from("abcdef",id=>({id,title:id,ms:200000}));
+const mixRows=()=>queue.slice(0,3).map((t,i)=>({...t,bpm:120,key:"8A",marks:{in:2,out:22,fade:i===0?8:4}}));
+test("each set source starts once and middle decks overlap at both ends",()=>{
+  const rows=mixRows(),slots=studio.djLayout(rows),starts=[];
+  assert.equal(slots[2].at+slots[2].duration,studio.djSeconds(rows));
+  const gain=()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){}});
+  for(let i=0;i<3;i++){
+    const src={connect(){},start(...args){starts.push(args)}};
+    studio.djWire({createGain:gain},src,gain(),rows,slots,i,10);
+  }
+  assert.deepEqual(starts,[[10,2,20],[22,2,20],[38,2,20]]);
+});
+test("waveform handles respect adjacent fades and source limits",()=>{
+  const rows=mixRows();
+  assert.equal(studio.djAdjust(rows,0,"dsLeft",-100)[2],16);
+  assert.equal(studio.djAdjust(rows,0,"dsLeft",100)[2],1);
+  assert.equal(studio.djAdjust(rows,1,"dsRight",-100)[2],14);
+  assert.equal(studio.djAdjust(rows,0,"dsRight",300)[2],200);
+  assert.equal(studio.djAdjust(rows,0,"dsCue",80)[2],10);
+  assert.equal(studio.djAdjust(rows,0,"dsCue",.005)[2],2.005);
+});
+test("presets retain effects without source cues and recalculate bass timing",()=>{
+  const rows=mixRows();
+  Object.assign(rows[0].marks,{style:"bass",bassMode:"swap",shift:1});
+  const preset=studio.djPreset(studio.djPair(rows[0],rows[1]));
+  assert.ok(!("in" in preset||"out" in preset));
+  Object.assign(rows[1].marks,preset);
+  rows[1].bpm=100;
+  const next=studio.djPair(rows[1],rows[2]);
+  assert.equal(next.swap.point,4.6);
+  assert.equal(next.bassMode,"swap");
+  assert.match(studio.djCompatibility(rows[0],rows[1]),/20.0 BPM/);
+  assert.match(studio.djCompatibility({},{}),/nicht vergleichbar/);
+});
 test("marked fixture yields the exact duration used for weekly scheduling",()=>{
   const data=studio.parsePlaylist(fs.readFileSync(path.join(__dirname,"fixtures/set-marked.m3u8"),"utf8"));
   assert.equal(studio.djSeconds(data.rows),362);

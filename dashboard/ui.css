@@ -64,6 +64,28 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 #dsMarks{padding:0;min-width:0;border:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0;font-size:12px;color:var(--soft)}
 #dsMarks input{display:block;width:100%;margin-top:4px}
 #dsWaves{width:100%;height:180px;display:block;background:#0c1421;border-radius:8px}
+#dsPlot{position:relative}
+#sets #dsPlot button{position:absolute;top:35px;padding:0;width:26px;height:28px;transform:translateX(-50%);border:1px solid var(--v);color:white;background:#543d86;cursor:ew-resize;touch-action:none;user-select:none}
+#sets #dsPlot #dsCue{top:auto;bottom:28px;background:#12536c;border-color:#5dd9fa}
+#dsLeft{margin-left:-9px}#dsRight{margin-left:9px}
+#dsOverview{margin-top:12px;background:#101a29;padding:12px;border-radius:12px}
+#dsOverview label{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--soft);font-size:12px}
+#sets #dsVolume{width:95px;accent-color:var(--v);padding:0}
+#dsPosition,#dsCompat,#dsPoint{color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+#dsCompat{margin-top:8px}
+#dsViewport{overflow:auto;margin-top:10px;scrollbar-color:#475979 #0c1421}
+#dsStrip{position:relative;height:124px;background:#0a1421}
+#sets .dsClip{position:absolute;top:3px;height:56px;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:left;background:#352954;border-color:#7957bb;font-size:13px;padding:5px 8px}
+#sets .dsClip:nth-child(even){top:64px;background:#143c4e;border-color:#338eae}
+#sets .dsClip[aria-pressed=true]{outline:2px solid white;outline-offset:-2px}
+.dsClip span{display:block;font-size:11px;color:#cbdcf3}
+.dsClip i{position:absolute;right:0;top:0;height:100%;min-width:2px;background:linear-gradient(to bottom right,transparent 47%,#ffc473 50%,#d58a3d77 53%)}
+#dsCursor{position:absolute;top:0;bottom:0;width:2px;background:var(--green);pointer-events:none}
+#dsPresetName,#dsPreset{flex:1 1 130px}
+#dsPair .dsTools label{flex:1 1 128px;font-size:12px;color:var(--soft)}
+#dsPair .dsTools select{display:block;width:100%;margin-top:3px}
+#sets #dsLevels input{width:66px;padding:5px}
+#sets #dsPlayAll{color:var(--green)}
 #dsA{color:var(--v)}#dsB{color:#64daeb}
 #sets details{color:var(--soft);overflow-wrap:anywhere}
 @media(max-width:850px){.dsLayout{grid-template-columns:minmax(0,1fr)}#dsRows{max-height:220px}}

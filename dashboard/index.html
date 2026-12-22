@@ -69,6 +69,12 @@
 <button id="dsSave">Set speichern</button><button id="dsPlan">Im Wochenplan eintragen</button>
 </div>
 <div id="dsStatus" role="status"></div>
+<div id="dsOverview" hidden>
+<div class="qBar"><button id="dsPlayAll">▶ Ganzes Set</button><button id="dsPause" disabled>Pause</button><span id="dsPosition" role="status"></span>
+<label>Monitor <input type="range" min="0" max="100" id="dsVolume" aria-label="Lautstärke der Set-Vorschau"></label></div>
+<div id="dsViewport" tabindex="0" role="region" aria-label="Zeitachse des DJ-Sets">
+<div id="dsStrip"><div id="dsClips"></div><div id="dsCursor" hidden></div></div></div>
+</div>
 <div class="dsLayout">
 <div>
 <input type="search" id="dsSearch" aria-label="Set-Titel suchen" placeholder="Titel oder Interpret suchen …" maxlength="120">
@@ -87,8 +93,20 @@
 <p id="dsError" role="status"></p>
 <div id="dsPair" hidden>
 <div class="qBar"><b>Übergang zum Folgetitel</b><button id="dsListen" disabled>▶ Mix</button></div>
-<p id="dsA"></p><canvas id="dsWaves" aria-label="Wellenformen des ausgewählten Übergangs"></canvas><p id="dsB"></p>
+<div id="dsCompat"></div>
+<div class="qBar dsTools"><label>Übergang <select id="dsStyle"></select></label><label>Bass <select id="dsBass"></select></label></div>
+<div id="dsShift" hidden><button id="dsMinus" aria-label="Bass einen Beat früher">−</button> <span id="dsPoint"></span> <button id="dsPlus" aria-label="Bass einen Beat später">+</button></div>
+<div id="dsLevels" hidden><label>A am Ende <input type="number" id="dsDbA" min="-36" max="0"> dB</label> <label>B am Anfang <input type="number" id="dsDbB" min="-36" max="0"> dB</label></div>
+<p id="dsA"></p>
+<div id="dsPlot"><canvas id="dsWaves" aria-label="Wellenformen des ausgewählten Übergangs"></canvas>
+<button id="dsLeft" aria-label="Blendenbeginn verschieben" title="Blendenbeginn verschieben">◀</button>
+<button id="dsRight" aria-label="Ende von Deck A verschieben" title="Ende von Deck A verschieben">▶</button>
+<button id="dsCue" aria-label="Einstieg von Deck B verschieben" title="Einstieg von Deck B verschieben">B</button>
+</div><p id="dsB"></p>
 <div id="dsAudio" role="status"></div>
+<p class="caption">Ziehe die Marken oder verwende die Pfeiltasten. Oben liegen Blendenbeginn und Ende von A, unten der Einstieg von B.</p>
+<div class="qBar dsTools"><select id="dsPreset" aria-label="Übergangspreset"></select><button id="dsApply">Anwenden</button><button id="dsDropPreset" disabled>Aus Liste nehmen</button></div>
+<div class="qBar dsTools"><input id="dsPresetName" maxlength="45" placeholder="Preset-Name" aria-label="Preset-Name"><button id="dsStore">Preset speichern</button></div>
 </div>
 </div>
 </div>

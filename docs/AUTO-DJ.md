@@ -21,6 +21,12 @@ Audio/Signal 39.mp3
 
 Im Beispiel spielt der erste Titel von 2 bis 180 Sekunden. Ab Sekunde 172 beginnt der zweite Titel an seiner Marke 3 s. Er endet bei 195 s. Die acht Sekunden Überlappung werden einmal abgezogen, der letzte Titel hat keine ausgehende Blende. Das ergibt 6:02 Minuten.
 
+Wähle auf der Zeitachse den ausgehenden Titel. Ziehe den Blendenbeginn, das Ende von Deck A oder den Einstieg von Deck B auf den Wellenformen. Mit den Pfeiltasten verschiebst du die fokussierte Marke um 100 ms, mit Umschalt- und Pfeiltaste um 5 ms. BPM und Camelot helfen, das Titelpaar einzuschätzen. Die Vorschau passt das Tempo nicht automatisch an.
+
+Du kannst für jeden Übergang Effekt und Bassverlauf wählen. Speichere häufig benutzte Einstellungen unter einem eigenen Namen und wende sie auf weitere Übergänge an. Die Presets bleiben lokal im Browser.
+
+«Ganzes Set» startet die lokale Vorschau mit den ersten beiden Titeln. Weitere Titel lädt der Browser rund 30 Sekunden vor dem Einsatz nach. Falls ein Titel zu spät bereitsteht, stoppt die Vorschau mit einem Hinweis. Lass den Tab beim Vorhören geöffnet und im Vordergrund.
+
 «Set speichern» sichert die Liste lokal im Browser. «Set aus Liste nehmen» belässt die aktuelle Fassung im Editor. Für «Im Wochenplan eintragen» müssen alle Titel und Zeiten gültig sein. Die Aktion speichert das Set und öffnet das Wochenformular mit einer Kopie der Reihenfolge und Mixmarken. Das vorgeschlagene Zeitfenster wird auf volle Minuten aufgerundet. Erst «Speichern» im Wochenplan legt die Wiederholung an. Die Planung steuert den Sender noch nicht.
 
 ## Wochenplan
