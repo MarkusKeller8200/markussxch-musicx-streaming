@@ -496,6 +496,41 @@ test("live listener follows buffered playback and pauses with the media clock",(
  audio.currentTime=23;
  assert.equal(studio.liveTime(s,audio,206000),8);
 });
+test("pinned pair survives preview end, keeps beat edits and releases to latest metadata",()=>{
+ const nodes={inspector:{},pinMix:{},needle:{style:{}},mixClock:{}};
+ const pair={pending:true,barShift:2,end:198,fade:16,clock:{origin:10000},waves:[]};
+ const ctx={...studio,scene:pair,audition:null,audio:null,closeUp:false,location:{hash:"#studio"},
+  Date:{now:()=>200000},$:id=>nodes[id],syncQueue(){},studioData:null,set(){},stopMix(){}};
+ for(const name of ["inspect","drawNeedle"]){
+  const start=source.indexOf("function "+name+"(");
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ }
+ vm.runInNewContext(source.slice(source.indexOf('$("pinMix").onclick'),source.indexOf("function beginComparison")),ctx);
+ nodes.pinMix.onclick();
+ const next={live:true,current:{id:"b",ms:200000},queue:[{id:"c",ms:100000}]};
+ ctx.inspect(next,true);
+ ctx.drawNeedle();
+ assert.equal(nodes.needle.hidden,true);
+ assert.equal(ctx.scene.barShift,2);
+ assert.equal(pair.pending,false);
+ let released;
+ ctx.inspect=(data,force)=>{released=[data,force]};
+ nodes.pinMix.onclick();
+ assert.deepEqual(released,[next,true]);
+ assert.equal(pair.pinned,false);
+});
+test("switching audition mode starts the other version, same button stops",()=>{
+ const ctx={scene:{},set(){},stopMix(){ctx.audition=null}};
+ const start=source.indexOf("function beginComparison(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ for(const sync of [false,true]){
+  for(const switchMode of [false,true]){
+   ctx.audition={view:{warp:sync?{}:null}};
+   assert.equal(ctx.beginComparison(switchMode?!sync:sync),switchMode);
+   assert.equal(ctx.audition,null);
+  }
+ }
+});
 test("metadata switches in the middle, but Inspector retains A until the frame ends",()=>{
  const nodes={inspector:{},needle:{style:{}},mixClock:{textContent:""}};
  const pair={end:198,fade:16,tracks:[{id:"a"},{id:"b"}],clock:{origin:10000},waves:[]};

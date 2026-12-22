@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #111 — Studio hält auf Wunsch das Paar samt Taktkorrekturen bis zur Rückkehr zu Live oder zum Menüwechsel. Wechsel zwischen Mix und Sync startet die jeweilige Vorschau neu. #112 — Fünf fehlende Statuswerte im laufenden Dauertest von 13:01 bis 13:05 MEZ, gleiche Quelle davor und danach. Ursache offen.
+
 22.12.2026 · #110/#109 — `python mp3_check.py datei.mp3` prüft die MP3 ohne Projekt oder Cache. Die bestätigte Eins bleibt bis zur Formatabstimmung mit TagStudio #492 offen. Keine Änderungen an Tags oder Sendebetrieb.
 
 22.12.2026 · #108 — Studio schätzt die Eins über zwei Abschnitte und erlaubt eine getrennte Korrektur für A und B. In 64 geprüften Übergängen kein Paar mit beidseitig belastbarer Schätzung. Kein automatischer Wechsel im Sender. TagStudioSX-Issues 486 bis 491 zur Analyse, Korrektur, Übergabe und zum Prüfprofil MusiCX Track erfasst, noch offen.

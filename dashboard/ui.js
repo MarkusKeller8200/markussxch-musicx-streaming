@@ -933,7 +933,7 @@ function previewTime(run,now){
  return audible-run.started-run.lead;
 }
 function liveTime(s,player,now){
- if(s.custom)return null;
+ if(s.custom||s.pinned)return null;
  const origin=s.liveZero??(s.clock?.origin==null?null:s.clock.origin+(s.end-s.fade)*1000);
  if(origin==null)return null;
  let t=(now-origin)/1000;
@@ -967,7 +967,7 @@ function drawNeedle(){
  const pos=t==null?-1:frame.fraction(t);
  const needle=$("needle");
  needle.hidden=pos<0||pos>1;
- const mode=audition?.view?(s.warp?"Sync-Vorschau":"Vorschau"):needle.hidden?"":"≈ Live";
+ const mode=audition?.view?(s.warp?"Sync-Vorschau":"Vorschau"):s.pinned?"Paar festgehalten":needle.hidden?"":"≈ Live";
  if($("mixClock").textContent!==mode)$("mixClock").textContent=mode;
  if(!needle.hidden)needle.style.left="min("+100*pos+"%, calc(100% - 2px))";
  if(scene.pending&&!audition?.view&&(t==null||t>=s.fade+frame.tail||t< -8)){
@@ -1315,16 +1315,34 @@ $("syncBeatA").onchange=$("syncBeat").onchange=()=>{
  prepareSync(scene);
  set("mixMessage",scene.summary);
 };
+$("pinMix").onclick=()=>{
+ if(!scene)return;
+ scene.pinned=!scene.pinned;
+ scene.pending=false;
+ $("pinMix").textContent=scene.pinned?"Zurück zu Live":"Paar festhalten";
+ if(!scene.pinned){
+  stopMix();
+  set("mixMessage",scene.summary);
+  inspect(studioData,true);
+ }
+};
+function beginComparison(sync){
+ if(!audition)return true;
+ const switchMode=!!audition.view&&!!audition.view.warp!==sync;
+ stopMix();
+ set("mixMessage",scene.summary);
+ return switchMode;
+}
 $("syncListen").onclick=()=>{
- if(audition){stopMix();set("mixMessage",scene.summary);return}
+ if(!beginComparison(true))return;
  if(scene?.syncPlan){
   const mix={...scene,...scene.syncPlan};
   mix.swap=bassTiming(mix);
   playTransition(mix);
  }
 };
-$("listenMix").onclick=async()=>{
- if(audition){stopMix();set("mixMessage",scene.summary);return}
+$("listenMix").onclick=()=>{
+ if(!beginComparison(false))return;
  if(!scene?.waves)return;
  playTransition(scene);
 };
@@ -1384,6 +1402,7 @@ function inspect(data,previewFinished=false){
  studioData=data;syncQueue(data);
  const a=data?.current,b=data?.queue?.[0],p=data?.mix?.pair;
  $("inspector").hidden=location.hash!=="#studio";
+ if(!$("inspector").hidden&&scene?.pinned)return;
  if(!$("inspector").hidden&&scene&&!previewFinished){
   // Icecast can announce B halfway through A → B. Keep A's own clock and both decks.
   if(!scene.custom&&scene.clock?.origin==null&&scene.liveZero==null&&a?.id===scene.tracks[1].id)
@@ -1393,6 +1412,8 @@ function inspect(data,previewFinished=false){
    return;
   }
  }
+ $("pinMix").textContent="Paar festhalten";
+ $("pinMix").disabled=!data?.live||!a?.ms||!b?.ms||$("inspector").hidden;
  if(data?.mix?.probe&&!$("probeFile").dataset.manual)showProbe(data.mix.probe);
  if($("inspector").hidden||!data?.live||!a?.ms||!b?.ms){
   if(audition&&!audition.queue&&!audition.whole)stopMix();
