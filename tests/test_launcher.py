@@ -16,6 +16,21 @@ class LauncherTest(unittest.TestCase):
         self.occupied = self.enterContext(patch.object(app, "occupied", return_value=False))
         self.launch = self.enterContext(patch.object(app, "launch"))
 
+    def test_restart_only_dashboard(self):
+        def active(name):
+            return name == "dashboard" and not (app.HOME / "dashboard.stop").exists()
+        with patch.object(app, "running", side_effect=active), patch.object(app, "launch_tab") as launch, \
+                patch.object(app, "ready", return_value=False), patch.object(app.os, "startfile", create=True):
+            app.restart_dashboard()
+        launch.assert_called_once_with("dashboard")
+        self.assertEqual(list(app.HOME.glob("*.stop")), [app.HOME / "dashboard.stop"])
+        self.run_command.assert_not_called()
+
+    def test_manual_dashboard_untouched(self):
+        with app.lock("manual-dashboard"), self.assertRaises(RuntimeError):
+            app.restart_dashboard()
+        self.assertFalse((app.HOME / "dashboard.stop").exists())
+
     def test_new_station_and_stop(self):
         self.ids.side_effect = [[], [], ["a", "b"], ["a", "b"]]
         app.start(False)

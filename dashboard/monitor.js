@@ -133,7 +133,20 @@
   }catch{el("Feedback").textContent="Speichern fehlgeschlagen. Eingabe und Dienst prüfen."}
   finally{el("Save").disabled=false}
  };
+ function machine(sys){
+  const box=el("Specs");
+  box.replaceChildren();
+  if(!sys){
+   box.textContent="Für Betriebssystem und CPU-Kerne einmal Restart-Dashboard.cmd im MusiCX-Ordner ausführen.";
+   return;
+  }
+  line("Specs","Betriebssystem",sys.os);
+  line("Specs","Architektur",sys.arch);
+  line("Specs","CPU-Kerne",sys.cores??"Nicht gemeldet");
+  line("Specs","Logische Prozessoren",sys.logical??"Nicht gemeldet");
+ }
  function show(data){
+  machine(data.traffic.system);
   budget(data);
   const {latest:r,places,series,sessions}=data;
   for(const k of ["Live","Rates","Host","Disk","History","Tracks","Points","Places","Axis"])el(k).replaceChildren();
@@ -149,12 +162,7 @@
   }
   line("Rates","Eingang",rate(r.rates?.[0]),"mtIn");line("Rates","Ausgang",rate(r.rates?.[1]),"mtOut");
   if(!r.rates)line("Rates",r.net?"Zweiter Messpunkt ausstehend":"Docker-Messung nicht verfügbar","");
-  const sys=data.traffic.system;
-  if(sys){
-   line("Host","Betriebssystem",sys.os+" · "+sys.arch);
-   line("Host","CPU-Topologie",(sys.cores?sys.cores+" Kerne · ":"")+(sys.logical??"–")+" logische CPUs");
-  }
-  gauge("CPU",r.cpu,100,r.cpu==null?"–":r.cpu+" %");
+  gauge("CPU-Last",r.cpu,100,r.cpu==null?"–":r.cpu+" %");
   const ram=n=>(n/1073741824).toFixed(1)+" GiB";
   gauge("Arbeitsspeicher",r.ram,r.memory,r.memory?ram(r.ram)+" / "+ram(r.memory)+" · "+ram(r.memory-r.ram)+" verfügbar":"–");
   gauge("Anwendungslaufwerk",r.disk,r.capacity,size(r.disk)+" / "+size(r.capacity)+(r.capacity?" · "+size(r.capacity-r.disk)+" frei":""));

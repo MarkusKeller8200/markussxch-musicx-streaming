@@ -7,6 +7,10 @@
 .mtRow{padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .mtRow span{color:var(--soft)}
 .mtIn{color:var(--green)}.mtOut{color:var(--v)}
+#mtSpecs{margin:12px 0 6px;background:#111e2e;border:1px solid var(--line);border-radius:11px;padding:8px 12px;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+#mtSpecs .mtRow{border:0;padding:4px 0;gap:4px 10px}
+#mtSpecs strong{color:#edf4ff}
+#mtMachine h2 i{color:var(--green)}
 #system progress{width:100%;height:10px;accent-color:var(--b);margin:5px 0 16px}
 #mtTraffic{width:100%;height:150px;display:block;margin:10px 0}
 #system svg[role="img"]{display:block;width:100%;background:#101b29;border-radius:12px;margin:12px 0}

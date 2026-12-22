@@ -313,6 +313,17 @@ def start_services(check, tabs):
     print("Stream     http://127.0.0.1:18000/musicx.mp3")
 
 
+def restart_dashboard():
+    if running("manual-dashboard") or (occupied(PORTS["dashboard"]) and not running("dashboard")):
+        raise RuntimeError("Dashboard separat gestartet. Bitte nur dort Strg+C und python dashboard.py ausfuehren.")
+    if running("dashboard"):
+        (HOME / "dashboard.stop").touch()
+        wait_for(lambda: not running("dashboard"), 20, "Dashboard reagiert nicht.")
+        wait_for(lambda: not ready("dashboard"), 6, "Dashboard ist noch aktiv.")
+    launch_tab("dashboard")
+    os.startfile("http://127.0.0.1:18081/#system")
+
+
 def stop():
     pending = []
     for name in (*reversed(SERVICES), "tab-dashboard", "tab-player"):
@@ -337,7 +348,7 @@ def stop():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", "status", *PORTS, "live_check"))
+    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", "status", "restart-dashboard", *PORTS, "live_check"))
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--live-check", action="store_true")
     args = parser.parse_args()
@@ -357,6 +368,8 @@ def main():
                 start(True, tabs=True, reuse=True)
                 return
             # Release the launcher lock before handing off to the new sender tab.
+        elif args.action == "restart-dashboard":
+            restart_dashboard()
         elif args.action == "status":
             for name in PORTS:
                 attach(name)

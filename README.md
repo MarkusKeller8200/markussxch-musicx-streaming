@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Systeminformationen** im Monitoring zeigen Betriebssystem, Architektur und Kerne. Restart-Dashboard.cmd aktualisiert nur das verwaltete Dashboard.
+
 **[Admin](http://127.0.0.1:18081/#admin)** · Monatslimit, Zählrichtung und Netzwerkquelle einstellen. Das Monitoring zeigt Restvolumen, Gesamtsummen und die Systemausstattung. [Messgrenzen und Ausbauplan](docs/plan/ADMIN.md).
 
 **Navigation** · Das [Dashboard](http://127.0.0.1:18081/#dashboard) zeigt Now Playing, Ausgangspegel und nächste Titel. Der Miniplayer bleibt beim Scrollen sichtbar. Ein Klick auf Cover oder Titel führt zurück zum Dashboard. Beide Player steuern dieselbe lokale Wiedergabe. Das [Live Studio](http://127.0.0.1:18081/#studio) zeigt den Mix Inspector, [Streaming](http://127.0.0.1:18081/#stream) die Verbindungen, den Puffer und den Systemstatus.
