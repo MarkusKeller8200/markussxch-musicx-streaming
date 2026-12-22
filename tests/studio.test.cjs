@@ -6,6 +6,16 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("traffic accounting distinguishes directions and reports excess",()=>{
+ const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
+ const ctx={};
+ vm.runInNewContext(monitor.slice(monitor.indexOf("function allowance("),monitor.indexOf("function budget(")),ctx);
+ const month={up:800000000,down:400000000};
+ assert.equal(ctx.allowance(month,{limitGB:1,mode:"both"}).remaining,-200000000);
+ assert.equal(ctx.allowance(month,{limitGB:1,mode:"up"}).percent,80);
+ assert.equal(ctx.allowance(month,{limitGB:1,mode:"down"}).percent,40);
+ assert.equal(ctx.allowance(month,{limitGB:0,mode:"both"}).percent,null);
+});
 test("mini player renders the same direct SVG on load and after stopping",()=>{
  const button={setAttribute(){},classList:{toggle(){}}};
  const ctx={active:false,$:()=>button,icon:name=>"<svg>"+name+"</svg>"};
@@ -29,7 +39,7 @@ test("menu title and content follow the active page",()=>{
   $:()=>heading,requestAnimationFrame(){}};
  const start=source.indexOf("function navigation(");
  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
- assert.equal(links.length,10);
+ assert.equal(links.length,11);
  for(const link of links){
   location.hash=link.hash;
   ctx.navigation();

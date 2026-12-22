@@ -3,6 +3,9 @@ import csv
 import ipaddress
 import json
 import os
+import platform
+from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 import shutil
 import sqlite3
@@ -25,7 +28,125 @@ def database():
     with closing(sqlite3.connect(DB, timeout=3)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS samples(t INTEGER PRIMARY KEY, data TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS origins(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, place TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY, value TEXT)")
+        db.execute("""CREATE TABLE IF NOT EXISTS traffic(
+            source TEXT, t INTEGER, dt INTEGER, rx INTEGER, tx INTEGER, PRIMARY KEY(source,t))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS traffic_total(
+            source TEXT PRIMARY KEY, first INTEGER, seconds INTEGER, down INTEGER, up INTEGER)""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS sum_traffic AFTER INSERT ON traffic BEGIN
+            INSERT INTO traffic_total VALUES(NEW.source, NEW.t-NEW.dt, NEW.dt, NEW.rx, NEW.tx)
+            ON CONFLICT(source) DO UPDATE SET first=min(first,excluded.first),
+                seconds=seconds+NEW.dt, down=down+NEW.rx, up=up+NEW.tx;
+            END""")
         yield db
+
+
+@lru_cache(maxsize=1)
+def system_info():
+    name = platform.system() + " " + platform.release()
+    cores = None
+    logical = os.cpu_count()
+    try:
+        if os.name == "nt":
+            import ctypes as c
+            kernel = c.windll.kernel32
+            length = c.c_ulong()
+            kernel.GetLogicalProcessorInformationEx(0, None, c.byref(length))
+            buf = c.create_string_buffer(length.value)
+            if kernel.GetLogicalProcessorInformationEx(0, buf, c.byref(length)):
+                offset = count = 0
+                while offset < length.value:
+                    size = int.from_bytes(buf[offset+4:offset+8], "little")
+                    if size < 8:
+                        raise ValueError()
+                    count += 1
+                    offset += size
+                cores = count or None
+            name += " (Build " + platform.version().split(".")[-1] + ")"
+        elif platform.system() == "Linux":
+            name = platform.freedesktop_os_release().get("PRETTY_NAME", name)
+            pairs = set()
+            for block in Path("/proc/cpuinfo").read_text().split("\n\n"):
+                fields = {k.strip(): v.strip() for k, v in
+                          (line.split(":", 1) for line in block.splitlines() if ":" in line)}
+                if "physical id" in fields and "core id" in fields:
+                    pairs.add((fields["physical id"], fields["core id"]))
+            cores = len(pairs) or None
+    except (OSError, ValueError, AttributeError):
+        pass
+    return dict(os=name, arch=platform.machine(), logical=logical, cores=cores)
+
+
+def uplink():
+    # Count only one interface, never all bridges plus the same physical traffic.
+    if not Path("/proc/net/dev").exists():
+        return {}
+    try:
+        nic = os.getenv("MUSICX_WAN")
+        if not nic:
+            routes = [s.split() for s in Path("/proc/net/route").read_text().splitlines()[1:]]
+            nic = min((r for r in routes if r[1] == "00000000" and int(r[3], 16) & 1),
+                      key=lambda r: int(r[6]))[0]
+        for line in Path("/proc/net/dev").read_text().splitlines():
+            device, _, raw = line.partition(":")
+            if device.strip() == nic and nic != "lo":
+                fields = raw.split()
+                boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+                return dict(wan=[int(fields[0]), int(fields[8])], nic=nic, boot=boot)
+    except (OSError, ValueError, IndexError):
+        pass
+    return {}
+
+
+def preferences(db, values=None):
+    if values is not None:
+        if (not isinstance(values, dict) or set(values) != {"limitGB", "mode", "source"}
+                or type(values["limitGB"]) not in (int, float)
+                or not 0 <= values["limitGB"] <= 100000000
+                or values["mode"] not in ("both", "up", "down")
+                or values["source"] not in ("icecast", "host")):
+            raise ValueError("Invalid traffic settings")
+        db.execute("INSERT OR REPLACE INTO settings VALUES('traffic',?)", (json.dumps(values),))
+    entry = db.execute("SELECT value FROM settings WHERE name='traffic'").fetchone()
+    return json.loads(entry[0]) if entry else dict(limitGB=0, mode="both", source="icecast")
+
+
+def add_intervals(db, rows):
+    last = None
+    for row in rows:
+        if last and 0 < (dt := row["time"]-last["time"]) <= 3*INTERVAL:
+            for key, source, ids in (("net", "icecast", ("instance",)), ("wan", "host", ("nic", "boot"))):
+                if key not in row or key not in last or not all(
+                        row.get(i) and row[i] == last.get(i) for i in ids):
+                    continue
+                down, up = (x-y for x, y in zip(row[key], last[key]))
+                if min(down, up) >= 0:
+                    db.execute("INSERT OR IGNORE INTO traffic VALUES(?,?,?,?,?)",
+                               (source, row["time"], dt, down, up))
+        last = row
+
+
+def traffic_totals(db, source, start, end):
+    # Prorate the first interval when a calendar or selection boundary cuts it.
+    down, up, covered, first = db.execute("""
+        SELECT sum(rx * min(dt,t-?) * 1.0 / dt), sum(tx * min(dt,t-?) * 1.0 / dt),
+               sum(min(dt,t-?)), min(t-dt)
+        FROM traffic WHERE source=? AND t>? AND t<=?
+    """, (start, start, start, source, start, end)).fetchone()
+    return dict(down=round(down or 0), up=round(up or 0), seconds=covered or 0,
+                start=start, first=max(start, first) if first is not None else None)
+
+
+def traffic_report(db, hours, now):
+    settings = preferences(db)
+    source = settings["source"]
+    total = db.execute("SELECT first,seconds,down,up FROM traffic_total WHERE source=?",
+                       (source,)).fetchone()
+    month = datetime.fromtimestamp(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return dict(settings=settings, month=traffic_totals(db, source, int(month.timestamp()), now),
+                total=dict(zip(("first","seconds","down","up"),total)) if total else None,
+                period=traffic_totals(db, source, now-hours*3600, now),
+                label=month.strftime("%Y-%m"), system=system_info())
 
 
 def peer(client, headers):
@@ -187,6 +308,7 @@ def collect(upstream, last):
         row.update(counters())
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         pass
+    row.update(uplink())
     rates(row, last)
     if row["time"]//300 != last.get("time", 0)//300:
         row["storage"] = storage()
@@ -198,6 +320,15 @@ def collect(upstream, last):
 def record(row):
     with database() as db:
         db.execute("INSERT OR REPLACE INTO samples VALUES(?,?)", (row["time"], json.dumps(row)))
+        if not db.execute("SELECT 1 FROM settings WHERE name='backfill'").fetchone():
+            add_intervals(db, (json.loads(s) for s, in db.execute("SELECT data FROM samples ORDER BY t")))
+            db.execute("INSERT INTO settings VALUES('backfill','1')")
+        else:
+            prev = db.execute("SELECT data FROM samples WHERE t<? ORDER BY t DESC LIMIT 1",
+                              (row["time"],)).fetchone()
+            if prev:
+                add_intervals(db, [json.loads(prev[0]), row])
+        db.execute("DELETE FROM traffic WHERE t < ?", (row["time"]-40*DAY,))
         db.execute("DELETE FROM origins WHERE t < ?", (row["time"]-120,))
         db.execute("DELETE FROM samples WHERE t < ?", (row["time"]-7*DAY,))
 
@@ -216,6 +347,7 @@ def monitor(upstream):
 
 def history(hours):
     with database() as db:
+        report = traffic_report(db, hours, int(time.time()))
         places = [json.loads(p)+[n] for p, n in db.execute(
             "SELECT place,count(*) FROM origins WHERE t >= ? GROUP BY place ORDER BY count(*) DESC",
             (int(time.time())-90,))]
@@ -242,5 +374,7 @@ def history(hours):
             item.update(end=t, peak=max(item["peak"], int(s["listeners"] or 0)))
             current[k] = item
         previous = current
-    return dict(latest=rows[-1] if rows else None, series=series, places=places,
+    if rows:
+        rows[-1].pop("boot", None)
+    return dict(traffic=report, latest=rows[-1] if rows else None, series=series, places=places,
                 sessions=sessions[-100:][::-1], tracks=tracks[-100:][::-1])

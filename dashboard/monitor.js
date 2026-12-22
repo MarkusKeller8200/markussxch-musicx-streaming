@@ -42,7 +42,99 @@
   }
   el("Axis").textContent=date(start)+" – "+date(end)+" · kbit/s";
  }
+ const localKey="musicx.traffic.preview";
+ const volume=n=>n==null?"–":n===0?"0 MB":n<1e6?(n/1000).toFixed(1)+" kB":n<1e9?(n/1e6).toFixed(2)+" MB":(n/1e9).toLocaleString("de-CH",{maximumFractionDigits:3})+" GB";
+ function estimate(series,start){
+  const totals={down:0,up:0,seconds:0,start,first:null};
+  for(let i=1;i<series.length;i++){
+   const [t,rx,tx]=series[i],dt=t-series[i-1][0];
+   if(t<=start||dt>90||dt<=0||rx==null||tx==null)continue;
+   const sec=Math.min(dt,t-start);
+   totals.first??=t-sec;totals.seconds+=sec;
+   totals.down+=rx*125*sec;totals.up+=tx*125*sec;
+  }
+  return totals;
+ }
+ function preview(data,hours){
+  const now=new Date(),month=new Date(now.getFullYear(),now.getMonth(),1);
+  let settings={limitGB:0,mode:"both",source:"icecast"};
+  try{settings=JSON.parse(localStorage.getItem(localKey))||settings}catch{}
+  return {settings,legacy:true,month:estimate(data.series,month.getTime()/1000),
+   period:estimate(data.series,Math.floor(Date.now()/1000)-hours*3600),
+   label:month.getFullYear()+"-"+String(month.getMonth()+1).padStart(2,"0")};
+ }
+ function allowance(month,settings){
+  const used=settings.mode==="up"?month.up:settings.mode==="down"?month.down:month.up+month.down;
+  const cap=settings.limitGB*1e9;
+  return {used,cap,remaining:cap-used,percent:cap?100*used/cap:null};
+ }
+ function budget(data){
+  const {settings,month,period,label,legacy}=data.traffic;
+  const src=settings.source==="host"?"Server · "+(data.latest?.nic||"keine Schnittstelle"):"Icecast";
+  const {used,cap,remaining,percent}=allowance(month,settings);
+  const mode={both:"Upload + Download",up:"Upload",down:"Download"}[settings.mode];
+  const partial=!month.seconds||month.seconds<Math.floor(Date.now()/1000)-month.start-90;
+  const bar=el("Bar");
+  el("Summary").replaceChildren();el("Month").textContent=label.split("-").reverse().join(".")+" · "+src;
+  const pair=x=>x.seconds?"↑ "+volume(x.up)+" Upload · ↓ "+volume(x.down)+" Download":"Keine Messwerte";
+  line("Summary",el("Period").selectedOptions[0].textContent,pair(period));
+  line("Summary","Kalendermonat",pair(month));
+  const total=data.traffic.total;
+  if(total)line("Summary","Total seit "+date(total.first),pair(total));
+  bar.hidden=!cap||!month.seconds;
+  if(month.seconds){
+   let text=volume(used);
+   if(cap){
+    const pct=percent>0&&percent<.1?"< 0.1":percent.toFixed(1);
+    text+=" von "+volume(cap)+" · "+pct+" % · "+(partial?"≈ ":"")+volume(Math.abs(remaining))+(remaining<0?" über Limit":" frei");
+    bar.value=Math.min(100,percent);bar.className=percent>=100?"over":percent>=80?"warn":"";
+   }else text+=" · Kein Limit gesetzt";
+   line("Summary","Angerechnet · "+mode,text);
+  }
+  const notes=[];
+  if(legacy)notes.push("Vorschau aus maximal 7 Tagen. Dashboard-Dienst neu starten für dauerhafte Monatswerte und Systemdaten.");
+  if(partial&&month.first)notes.push("Unvollständig · erfasst ab "+date(month.first)+". Fehlende Daten können den Rest zu hoch erscheinen lassen.");
+  if(settings.source==="icecast")notes.push("Nur Containerverkehr, inklusive interner Zugriffe.");
+  else notes.push("Netzwerkschnittstelle des Hosts. Die Provider-Abrechnung kann abweichen.");
+  el("Note").textContent=notes.join(" ");
+ }
+ let localOnly=false;
+ function admin(data){
+  const {settings,legacy}=data.traffic;
+  localOnly=!!legacy;
+  el("Limit").value=settings.limitGB;
+  el("Mode").value=settings.mode;
+  el("Source").value=settings.source;
+  el("Source").querySelector('[value="host"]').disabled=!data.latest?.nic&&settings.source!=="host";
+  el("Save").disabled=false;
+  el("Feedback").textContent=legacy?"Vorschau · Einstellungen gelten nur in diesem Browser. Nach dem Dashboard-Neustart erneut speichern.":data.latest?.nic?"Server-Schnittstelle · "+data.latest.nic:"Linux-Netzwerkschnittstelle nicht verfügbar.";
+  if(!legacy){
+   try{
+    const draft=JSON.parse(localStorage.getItem(localKey));
+    if(draft&&!settings.limitGB){
+     el("Limit").value=draft.limitGB;el("Mode").value=draft.mode;
+     el("Feedback").textContent="Lokale Vorschau geladen. Zum Übernehmen auf dem Server speichern.";
+    }
+   }catch{}
+  }
+ }
+ el("Form").onsubmit=async event=>{
+  event.preventDefault();
+  const settings={limitGB:el("Limit").valueAsNumber,mode:el("Mode").value,source:el("Source").value};
+  el("Save").disabled=true;
+  try{
+   if(localOnly)localStorage.setItem(localKey,JSON.stringify(settings));
+   else{
+    const res=await fetch("/api/traffic",{method:"POST",headers:{"Content-Type":"application/json","X-MusiCX":"traffic"},body:JSON.stringify(settings)});
+    if(!res.ok)throw Error();
+    try{localStorage.removeItem(localKey)}catch{}
+   }
+   el("Feedback").textContent=localOnly?"Im Browser gespeichert · nach Neustart im Admin-Bereich bestätigen.":"Auf dem Dashboard-Server gespeichert.";
+  }catch{el("Feedback").textContent="Speichern fehlgeschlagen. Eingabe und Dienst prüfen."}
+  finally{el("Save").disabled=false}
+ };
  function show(data){
+  budget(data);
   const {latest:r,places,series,sessions}=data;
   for(const k of ["Live","Rates","Host","Disk","History","Tracks","Points","Places","Axis"])el(k).replaceChildren();
   const now=Math.floor(Date.now()/1000);
@@ -57,9 +149,15 @@
   }
   line("Rates","Eingang",rate(r.rates?.[0]),"mtIn");line("Rates","Ausgang",rate(r.rates?.[1]),"mtOut");
   if(!r.rates)line("Rates",r.net?"Zweiter Messpunkt ausstehend":"Docker-Messung nicht verfügbar","");
+  const sys=data.traffic.system;
+  if(sys){
+   line("Host","Betriebssystem",sys.os+" · "+sys.arch);
+   line("Host","CPU-Topologie",(sys.cores?sys.cores+" Kerne · ":"")+(sys.logical??"–")+" logische CPUs");
+  }
   gauge("CPU",r.cpu,100,r.cpu==null?"–":r.cpu+" %");
-  gauge("Arbeitsspeicher",r.ram,r.memory,size(r.ram)+" / "+size(r.memory));
-  gauge("Anwendungslaufwerk",r.disk,r.capacity,size(r.disk)+" / "+size(r.capacity));
+  const ram=n=>(n/1073741824).toFixed(1)+" GiB";
+  gauge("Arbeitsspeicher",r.ram,r.memory,r.memory?ram(r.ram)+" / "+ram(r.memory)+" · "+ram(r.memory-r.ram)+" verfügbar":"–");
+  gauge("Anwendungslaufwerk",r.disk,r.capacity,size(r.disk)+" / "+size(r.capacity)+(r.capacity?" · "+size(r.capacity-r.disk)+" frei":""));
   const st=r.storage||{};
   line("Disk","Anwendung",size(st.app));line("Disk","Medienbibliothek",size(st.media));line("Disk","Audiopuffer",size(st.buffer));
   if(!st.containers)line("Disk","Container","Keine Docker-Daten");
@@ -81,18 +179,24 @@
  async function refresh(){
   controller?.abort();
   document.getElementById("system").hidden=location.hash!=="#system";
-  if(location.hash!=="#system")return;
-  document.getElementById("heading").textContent="Monitoring";
+  const editing=location.hash==="#admin";
+  if(!editing&&location.hash!=="#system")return;
+  if(editing)el("Save").disabled=true;
   const req=controller=new AbortController();
   try{
    const res=await fetch("/api/monitor?hours="+el("Period").value,{signal:req.signal});
    if(!res.ok)throw Error();
    const data=await res.json();
-   if(req===controller)show(data);
-  }catch{if(!req.signal.aborted)el("Status").textContent="Keine aktuellen Daten · Dashboard-Dienst prüfen"}
+   if(!data.traffic){
+    const hours=Number(el("Period").value);
+    const more=hours===168||editing?data:await (await fetch("/api/monitor?hours=168",{signal:req.signal})).json();
+    data.traffic=preview(more,hours);
+   }
+   if(req===controller){if(editing)admin(data);else show(data)}
+  }catch{if(!req.signal.aborted)el(editing?"Feedback":"Status").textContent="Keine aktuellen Daten · Dashboard-Dienst prüfen"}
  }
  el("Period").onchange=refresh;
  window.addEventListener("hashchange",refresh);
  window.addEventListener("resize",()=>{if(location.hash==="#system")refresh()});
- setInterval(refresh,15000);refresh();
+ setInterval(()=>{if(location.hash==="#system")refresh()},15000);refresh();
 })();

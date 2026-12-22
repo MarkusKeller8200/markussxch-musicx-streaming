@@ -32,6 +32,50 @@ class TelemetryTest(unittest.TestCase):
         with patch.object(m, "docker", side_effect=["abc", "lo: 100 0 0 0 0 0 0 0 200\neth0: 23 0 0 0 0 0 0 0 42"]):
             self.assertEqual(m.counters()["net"], [23, 42])
 
+    def test_monthly_budget_and_backfill(self):
+        start = int(m.datetime.now().replace(day=1,hour=0,minute=0,second=0,microsecond=0).timestamp())
+        def sample(dt, n):
+            return dict(time=start+dt, streams=[], instance="radio", net=[n, 2*n],
+                        wan=[3*n, 4*n], nic="eth0", boot="boot")
+        with m.database() as db:
+            for row in (sample(-15, 0), sample(15, 100)):
+                db.execute("INSERT INTO samples VALUES(?,?)", (row["time"], json.dumps(row)))
+        m.record(sample(45, 200))
+        m.record(sample(45, 200))
+        with m.database() as db:
+            month=m.traffic_report(db,1,start+45)["month"]
+            self.assertEqual((month["down"], month["up"], month["seconds"]), (150,300,45))
+            m.preferences(db, dict(limitGB=20.5, source="host", mode="up"))
+        with m.database() as db:
+            report=m.traffic_report(db,1,start+45)
+            self.assertEqual(report["month"]["up"],600)
+            self.assertEqual(report["settings"]["limitGB"],20.5)
+        m.record(sample(9*m.DAY, 999999))
+        with m.database() as db:
+            report=m.traffic_report(db,1,start+9*m.DAY)
+            self.assertEqual(report["month"]["up"],600)
+            self.assertEqual(report["period"]["seconds"],0)
+        m.record(sample(41*m.DAY, 999999))
+        with m.database() as db:
+            report=m.traffic_report(db,1,start+41*m.DAY)
+            self.assertEqual(report["month"]["up"],0)
+            self.assertEqual(report["total"]["up"],800)
+
+    def test_invalid_budget_and_resets(self):
+        with m.database() as db:
+            for invalid in (-1,True,None,"10",float("nan")):
+                with self.assertRaises(ValueError):
+                    m.preferences(db,dict(limitGB=invalid,source="icecast",mode="both"))
+            base=dict(time=10,net=[100,100],instance="one")
+            m.add_intervals(db,[base,dict(base,time=40,net=[1,1]),
+                                dict(base,time=70,instance="two"),dict(base,time=700,instance="two")])
+            self.assertEqual(m.traffic_totals(db,"icecast",0,800)["seconds"],0)
+
+    def test_linux_uplink(self):
+        with patch.dict(os.environ,MUSICX_WAN="ens3"), patch.object(Path,"exists",return_value=True), \
+             patch.object(Path,"read_text",side_effect=["docker0: 100 0 0 0 0 0 0 0 90\nens3: 27 0 0 0 0 0 0 0 42","abc"]):
+            self.assertEqual(m.uplink(),dict(wan=[27,42],nic="ens3",boot="abc"))
+
     def test_sessions_and_tracks(self):
         t = int(time.time())-180
         stream = m.mounts({"icestats": {"source": {"listenurl": "http://localhost/musicx.mp3",

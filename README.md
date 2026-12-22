@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**[Admin](http://127.0.0.1:18081/#admin)** · Monatslimit, Zählrichtung und Netzwerkquelle einstellen. Das Monitoring zeigt Restvolumen, Gesamtsummen und die Systemausstattung. [Messgrenzen und Ausbauplan](docs/plan/ADMIN.md).
+
 **Navigation** · Das [Dashboard](http://127.0.0.1:18081/#dashboard) zeigt Now Playing, Ausgangspegel und nächste Titel. Der Miniplayer bleibt beim Scrollen sichtbar. Ein Klick auf Cover oder Titel führt zurück zum Dashboard. Beide Player steuern dieselbe lokale Wiedergabe. Das [Live Studio](http://127.0.0.1:18081/#studio) zeigt den Mix Inspector, [Streaming](http://127.0.0.1:18081/#stream) die Verbindungen, den Puffer und den Systemstatus.
 
 **Erneuter Start** · `Start-MusiCX.cmd` verwendet das bestehende Windows-Terminal-Fenster MusiCX. Ein erreichbarer Smart-Stream bleibt aktiv. Laufende Messungen mit Prozesssperre bleiben erhalten. Fehlende Prozesse starten neu, auch eine bereits abgeschlossene Messreihe. Für bereits laufende Webdienste ohne eigenen Tab öffnen sich reine Statusanzeigen. `Status-MusiCX.cmd` ergänzt nur die Anzeigen 02 und 03. Das Schliessen einer Statusanzeige lässt den Dienst weiterlaufen.

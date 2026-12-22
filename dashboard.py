@@ -183,9 +183,10 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
-        if self.path == "/api/reviews":
+        if self.path in ("/api/reviews", "/api/traffic"):
+            traffic = self.path == "/api/traffic"
             if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
-                    or self.headers.get("X-MusiCX") != "review" or self.headers.get_content_type()!="application/json"):
+                    or self.headers.get("X-MusiCX") != ("traffic" if traffic else "review") or self.headers.get_content_type()!="application/json"):
                 self.send_error(403)
                 return
             try:
@@ -195,7 +196,11 @@ class Monitor(BaseHTTPRequestHandler):
                 entry = json.loads(self.rfile.read(size))
                 if not isinstance(entry, dict):
                     raise ValueError()
-                body = json.dumps(review_summary(entry)).encode()
+                if traffic:
+                    with telemetry.database() as db:
+                        body = json.dumps(telemetry.preferences(db, entry)).encode()
+                else:
+                    body = json.dumps(review_summary(entry)).encode()
             except (ValueError, TypeError):
                 self.send_error(400)
                 return

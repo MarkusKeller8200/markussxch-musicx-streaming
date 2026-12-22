@@ -28,6 +28,7 @@
 <a href="#sets"><i data-icon="phones"></i>DJ-Sets</a>
 <a href="#stream"><i data-icon="radio"></i>Streaming</a>
 <a href="#system"><i data-icon="monitor"></i>Monitoring</a>
+<a href="#admin"><i data-icon="lock"></i>Admin</a>
 </nav>
 <a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
 </aside>
@@ -324,10 +325,28 @@
 <section id="upNext" data-pages="dashboard"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
 <section data-pages="stream"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">-</output></div><div class="row">Audioquelle <output id="source">-</output></div><div class="row">Sendestart <output id="start">-</output></div></section>
 </div>
+<section id="admin" data-pages="admin" hidden>
+<h2>Monitoring · Datenvolumen</h2>
+<p class="caption">Die Abrechnung gilt für den Kalendermonat in der Zeitzone des Servers. 1 GB entspricht 1’000 MB.</p>
+<form id="mtForm">
+<label>Monatslimit in GB<input id="mtLimit" type="number" min="0" max="100000000" step="any" required placeholder="0 = kein Limit"></label>
+<label>Angerechnet<select id="mtMode"><option value="both">Upload + Download</option><option value="up">Nur Upload</option><option value="down">Nur Download</option></select></label>
+<label>Messquelle<select id="mtSource"><option value="icecast">Icecast-Container</option><option value="host">Linux-Server · Netzwerk</option></select></label>
+<button id="mtSave" type="submit" disabled>Speichern</button>
+</form>
+<p id="mtFeedback" role="status"></p>
+<a href="#system">Zum Monitoring →</a>
+</section>
 <div id="system" hidden>
  <div class="mtHead"><span id="mtStatus" role="status">Warte auf Messwerte …</span>
  <select id="mtPeriod" aria-label="Zeitraum"><option value="1">Letzte Stunde</option><option value="24">24 Stunden</option><option value="168">7 Tage</option></select></div>
  <section><h2>Aktuelle Streams</h2><div id="mtLive"></div></section>
+ <section id="mtBudget">
+  <div class="mtHead"><h2>Monatsverbrauch <span id="mtMonth"></span></h2><a href="#admin">Limit einstellen →</a></div>
+  <div id="mtSummary"></div>
+  <progress id="mtBar" max="100" value="0" aria-label="Anteil des Monatslimits" hidden></progress>
+  <div id="mtNote" class="caption"></div>
+ </section>
  <div class="mtGrid">
   <section><h2>Datenverkehr · Icecast</h2><div id="mtRates"></div><canvas id="mtTraffic" height="150" aria-label="Eingang und Ausgang in kbit/s"></canvas><div class="caption" id="mtAxis"></div></section>
   <section><h2>System · Dashboard-Host</h2><div id="mtHost"></div></section>

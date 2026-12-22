@@ -13,3 +13,17 @@
 #system .caption{margin-top:12px}
 #mtHistory,#mtTracks{max-height:360px;overflow:auto}
 @media(max-width:960px){.mtGrid{grid-template-columns:1fr}}
+
+#mtForm{display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin:22px 0}
+#mtForm label{display:grid;gap:7px;font-size:14px;color:var(--soft);flex:1 1 180px;min-width:0}
+#mtForm :is(select,input,button){width:100%;min-width:0;border:1px solid #425675;background:#132033;color:white;font:inherit;border-radius:10px;padding:10px}
+#mtForm button{width:auto;background:var(--green);color:#101723;font-weight:650}
+#mtForm button:disabled{opacity:.5}
+#admin a,#mtBudget a{color:#80dfff}
+#mtBudget .mtHead{margin:0}
+#mtMonth{color:var(--soft);font-size:16px}
+#system #mtBar{height:18px;accent-color:var(--green);margin:10px 0 0}
+#system #mtBar.warn{accent-color:#ffc36a}
+#system #mtBar.over{accent-color:#ff7181}
+#mtBudget .mtRow{gap:6px 22px}
+#mtBudget .mtRow strong{font-size:16px}
