@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Vier MP3-Wechsel im isolierten Pilot-Test vergleichen den unveränderten Einstieg mit einer Cue-Verschiebung von 20 ms (#68).
+
 - Pilot-Test misst mit markierten WAV- und MP3-Quellen den zeitlichen Versatz beider Decks im Icecast-Ausgang (#68).
 
 - Offline-Vergleich kürzerer Blenden und alternativer Einstiege ohne Änderung des Sendeplans (#68).

@@ -7,6 +7,7 @@ import wave
 
 
 MARKS = (1.25, 2.5, 4.5)
+MP3_TRIALS_MS = (0, 20, 0, 20)
 
 
 def marker(tone):
@@ -48,17 +49,34 @@ def fixture(folder, encode=None):
             f.writeframes(pcm)
         if encode:
             path.with_suffix(".mp3").write_bytes(encode(path.read_bytes()))
-    pairs = {f"/music/{a}.{ext}":dict(next=f"/music/{b}.{ext}", start=cue, end=end,
-                                  fade=fade if a==440 else 2, startFade=fade if a==440 else 2) for a,b in [(440,660),(660,440)]}
+    if encode:
+        pairs = trial_pairs(folder, cue, end, fade)
+    else:
+        pairs = {f"/music/{a}.{ext}":dict(next=f"/music/{b}.{ext}", start=cue, end=end,
+                                      fade=fade if a==440 else 2, startFade=fade if a==440 else 2) for a,b in [(440,660),(660,440)]}
     (folder / "mix.json").write_text(json.dumps(pairs))
     (folder / "rotation.m3u").write_text("\n".join(pairs)+"\n", encoding="utf8")
+
+
+def trial_pairs(folder, cue, end, fade):
+    # Unique IDs keep the cursor unambiguous. Only B's cue changes.
+    pairs = {}
+    for i, shift in enumerate(MP3_TRIALS_MS):
+        for tone in (440, 660):
+            (folder/f"{i}{tone}.mp3").write_bytes((folder/f"{tone}.mp3").read_bytes())
+        pairs[f"/music/{i}440.mp3"] = dict(next=f"/music/{i}660.mp3", start=cue+shift/1000,
+                                         end=end, fade=fade, startFade=fade)
+        following = (i+1) % len(MP3_TRIALS_MS)
+        pairs[f"/music/{i}660.mp3"] = dict(next=f"/music/{following}440.mp3", start=0,
+                                         end=end, fade=2, startFade=2)
+    return pairs
 
 
 def marks(fade):
     return tuple(t*fade/6 for t in MARKS)
 
 
-def timing(pcm, fade):
+def timing(pcm, fade, repeats=1):
     """Recover marker centres in the decoded 8 kHz stream, independent of startup latency."""
     def centres(freq):
         # 50 ms Fourier windows cancel the two steady tones exactly.
@@ -83,10 +101,23 @@ def timing(pcm, fade):
     a, b = centres(1600), centres(2400)
     expected = marks(fade)
     for peaks in (a,b):
-        if len(peaks) != len(expected) or any(abs((p-peaks[0])*.005 - (t-expected[0])) > .04
-                                             for p,t in zip(peaks,expected)):
+        if len(peaks) != repeats*len(expected) or any(
+                abs((peaks[k+j]-peaks[k])*.005 - (t-expected[0])) > .04
+                for k in range(0,len(peaks),len(expected)) for j,t in enumerate(expected)):
             raise RuntimeError(f"Missing or ambiguous timing markers: {a}, {b}")
     return [(right-left)*5 for left,right in zip(a,b)]
+
+
+def trial_summary(offsets):
+    if len(offsets) != len(MARKS)*len(MP3_TRIALS_MS):
+        raise ValueError("Incomplete timing trial")
+    groups = {0: [], 20: []}
+    for i, shift in enumerate(MP3_TRIALS_MS):
+        row = offsets[i*len(MARKS):(i+1)*len(MARKS)]
+        groups[shift].append(row)
+    baseline, adjusted = groups[0], groups[20]
+    better = all(max(map(abs, b)) < min(map(abs, a)) for a,b in zip(baseline,adjusted))
+    return dict(baseline=baseline, adjusted=adjusted, improved=better)
 
 
 def overlap(pcm):

@@ -23,8 +23,24 @@ class PilotTest(unittest.TestCase):
                         pcm[int(t*8000)-480+offset+i] += int(1600*math.sin(math.pi*i/960)**2 *
                                                                math.sin(math.tau*hz*i/8000))
             self.assertEqual(dj_check.timing(pcm,6),[delay]*3)
+            self.assertEqual(dj_check.timing(pcm*4,6,4),[delay]*12)
             with self.assertRaises(RuntimeError):
                 dj_check.timing(pcm[:28000],6)
+
+    def test_trial(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for tone in (440,660):
+                (folder/f"{tone}.mp3").write_bytes(str(tone).encode())
+            pairs = dj_check.trial_pairs(folder,.5,24,15)
+            self.assertEqual(len(pairs),8)
+            self.assertEqual([v["start"] for v in pairs.values() if v["fade"] == 15],
+                             [.5,.52,.5,.52])
+            self.assertEqual([v["next"] for v in pairs.values()],list(pairs)[1:]+list(pairs)[:1])
+        self.assertTrue(dj_check.trial_summary(([20]*3+[0]*3)*2)["improved"])
+        self.assertFalse(dj_check.trial_summary([20]*12)["improved"])
+        with self.assertRaises(ValueError):
+            dj_check.trial_summary([20]*9)
 
     def test_signal(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -2,6 +2,8 @@
 
 ## Timing am Ausgang prüfen (#68)
 
+Der MP3-Test spielt vier identische Paare in derselben Sitzung aus. Beim zweiten und vierten Paar beginnt Deck B 20 ms weiter in der Datei. Damit sollte die zugehörige Markierung früher eintreffen. Das Protokoll `Cue +20 ms` enthält alle drei Messwerte je Wechsel. `improved` setzt voraus, dass beide korrigierten Wechsel an allen Messpunkten einen kleineren absoluten Versatz als alle Messpunkte des vorangehenden Referenzwechsels zeigen. Ein negatives Ergebnis ist zulässig. Eine Korrektur wird nicht automatisch in die Rotation übernommen.
+
 `python pilot.py test` startet isolierte Docker-Testdienste auf Port 18001. Zu den beiden Prüftönen kommen drei gleichzeitige Markierungen pro Deck mit 1600 bzw. 2400 Hz. Die erste Blende verwendet WAV und sechs Sekunden, die zweite MP3, gebrochene Cue-Zeiten und 32 Beats bei 127 BPM. Beide verwenden den regulären Liquidsoap-Mix und den dekodierten Icecast-MP3-Ausgang. Die Messung sucht in 5-ms-Schritten nach den Markierungen. Positive Werte bedeuten einen späteren Einsatz von Deck B. Fehlende oder mehrdeutige Marker sowie Abweichungen über 40 ms lassen die Prüfung scheitern. Die Messung prüft die Ausspielung. Ob die musikalischen Beats im Katalog richtig erkannt wurden, muss getrennt geprüft werden.
 
 ## Phase 1 · Mix und Puffer prüfen

@@ -13,7 +13,7 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 Für das laufend ergänzte Programm zuerst den lokalen Musikkatalog erstellen, dann `python pilot.py radio` und `python dashboard.py` starten.
 
-[Auto-DJ starten, Deckversatz messen, Mixvarianten offline vergleichen und den Puffer überwachen](docs/AUTO-DJ.md)
+[Auto-DJ starten, Deckversatz und Cue-Korrektur vergleichen, Mixvarianten offline vergleichen und den Puffer überwachen](docs/AUTO-DJ.md)
 
 [Lokale Musikbibliothek](docs/MUSIKBIBLIOTHEK.md) mit MP3-Import, Filtern und Vorhören. Der Katalog bleibt ausserhalb des Repositorys.
 

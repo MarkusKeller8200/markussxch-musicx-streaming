@@ -90,7 +90,8 @@ def run_check(compose, port, url, dj, prepare=None, compressed=False):
         with client.open(url, timeout=15) as stream:
             if stream.headers.get_content_type() != "audio/mpeg":
                 raise RuntimeError("Expected MP3")
-            audio = stream.read(696000 if compressed else 384000 if dj else 192000)
+            # Each additional A/B cycle lasts about 30.14 s including both fades.
+            audio = stream.read(120*24000 if compressed else 384000 if dj else 192000)
         data = compose("exec", "-T", "liquidsoap", "ffmpeg", "-v", "error",
                        "-f", "mp3", "-i", "pipe:0", "-ar", "8000", "-ac", "1",
                        "-f", "s16le", "pipe:1", input=audio, stdout=subprocess.PIPE,
@@ -109,10 +110,12 @@ def run_check(compose, port, url, dj, prepare=None, compressed=False):
                                timeout=30).stdout
             fixture(prepare, encode)
         if dj:
-            from dj_check import overlap, timing
+            from dj_check import MP3_TRIALS_MS, overlap, timing, trial_summary
             fade = 32*60/127 if compressed else 6
-            offsets = timing(pcm, fade)
+            offsets = timing(pcm, fade, len(MP3_TRIALS_MS) if compressed else 1)
             print(f"Auto-DJ {fade:.3f} s: deck B minus A (ms) {offsets}", flush=True)
+            if compressed:
+                print("Cue +20 ms:", trial_summary(offsets), flush=True)
             seconds = overlap(pcm)
             print(f"Auto-DJ overlap: {seconds:.1f} s")
             if seconds < .7*fade:
