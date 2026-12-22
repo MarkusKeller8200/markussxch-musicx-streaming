@@ -197,7 +197,7 @@ function volume(){
 }
 $("volume").oninput=volume;
 $("mute").onclick=()=>{$("volume").value=Number($("volume").value)?0:previous;volume()};
-async function playLive(automatic){
+async function playLive(automatic,mount="/musicx.mp3"){
  if(audition){stopMix();if(scene)set("mixMessage",scene.summary)}
  liveNotice("");
  const player=new Audio();
@@ -207,7 +207,7 @@ async function playLive(automatic){
  $("elapsed").hidden=false;$("elapsed").textContent="Verbinde …";
  try{
   player.onerror=player.onended=()=>{if(audio===player)stop("Stream unterbrochen")};
-  player.src="/musicx.mp3";
+  player.src=mount;
   await player.play();
   if(audio!==player)return;
   document.body.classList.add("playing");
@@ -222,7 +222,7 @@ async function playLive(automatic){
 function otherPreview(){
  return !!audition||!$("trackaudio").paused;
 }
-function requestLive(automatic){
+function requestLive(automatic,mount="/musicx.mp3"){
  const request=++liveRequest;
  liveEntry=false;
  function start(lock){
@@ -232,7 +232,7 @@ function requestLive(automatic){
   // Keep the cross-tab lock only for the lifetime of this player.
   return new Promise(resolve=>{
    releaseLive=resolve;
-   playLive(automatic).catch(()=>{if(request===liveRequest)stop("Vorhören fehlgeschlagen")});
+   playLive(automatic,mount).catch(()=>{if(request===liveRequest)stop("Vorhören fehlgeschlagen")});
   });
  }
  if(navigator.locks){
@@ -494,6 +494,78 @@ function paintClock(){
  set("mixAt",(pos===null?"Ab "+clockText(mix):"Mix ≈ "+time(new Date(c.origin+mix*1000)))+" · "+c.fade.toFixed(1)+" s");
 }
 let studioData, scene, audition, closeUp=false;
+let channelStamp="",channelRunning=false;
+async function channelCall(action,stamp=""){
+ const r=await fetch("/api/test-channel/"+action,{method:"POST",headers:{"X-MusiCX":"test-channel","X-Mix-ID":stamp}});
+ if(!r.ok)throw Error();
+ return r;
+}
+async function channelStatus(){
+ if(location.hash!=="#studio")return;
+ try{
+  const d=await (await fetch("/api/test-channel",{cache:"no-store"})).json();
+  const p=d.plan,c=d.comparison;
+  channelRunning=["starting","live","stopping"].includes(d.status);
+  channelStamp=c?.stamp||"";
+  $("channelPower").textContent=channelRunning?"Testsender stoppen":"Testsender starten";
+  $("channelTest").disabled=d.status!=="live";
+  for(const id of ["channelA","channelB","channelGood","channelBad"])$(id).disabled=!c;
+  const label={off:"Aus",starting:"Startet …",stopping:"Stoppt …",live:"Live",error:"Fehler"}[d.status];
+  set("channelLoad",label+(d.core!=null?" · "+d.core+" % eines Kerns · Spitze "+d.peakMiB+" MiB":""));
+  const mode={swap:"Basswechsel",blend:"Weicher Basswechsel",none:"Klassisch"};
+  set("channelPair",p&&channelRunning?"Test · "+p.titles.join(" → ")+" · "+mode[p.mode]+" · "+p.reason+" · "+p.seconds+" s Berechnung":"Lokaler Testkanal · unabhängig vom Hauptsender");
+  const points=c?.measured?.filter(Number.isFinite)||[];
+  const quality=points.length?" · vor EQ max. "+Math.max(...points.map(Math.abs))+" ms ("+points.length+"/5)":" · Beatversatz unklar";
+  set("channelLast",c?c.titles.join(" → ")+" · "+mode[c.mode]+quality:"Vergleich nach dem ersten Übergang");
+ }catch{set("channelLoad","Teststatus nicht erreichbar")}
+}
+$("channelPower").onclick=async()=>{
+ try{await channelCall(channelRunning?"stop":"start");await channelStatus()}
+ catch{set("channelNote","Testsender nicht erreichbar")}
+};
+function switchChannel(test){
+ const mount=test?"/musicx-test.mp3":"/musicx.mp3";
+ const same=active&&audio?.src.endsWith(mount);
+ if(active)stop();
+ if(!same)requestLive(false,mount);
+ set("channelNote",same?"Wiedergabe gestoppt":test?"Teststream · Mix Inspector zeigt weiterhin den Hauptsender":"Hauptstream");
+}
+$("channelMain").onclick=()=>switchChannel(false);
+$("channelTest").onclick=()=>switchChannel(true);
+for(const [id,key] of [["channelGood","like"],["channelBad","dislike"]])$(id).onclick=async()=>{
+ try{await channelCall(key,channelStamp);set("channelNote","Testübergang bewertet")}
+ catch{set("channelNote","Vergleich hat gewechselt. Erneut prüfen.")}
+};
+for(const [id,key] of [["channelA","a"],["channelB","b"]])$(id).onclick=async()=>{
+ const same=audition?.compare===key;
+ if(audition)stopMix();
+ if(same)return;
+ if(active)stop();
+ const run=audition={compare:key,ctx:new AudioContext(),abort:new AbortController()};
+ startVolume();
+ $(id).textContent="Stopp";
+ try{
+  const stamp=channelStamp;
+  await run.ctx.resume();
+  const r=await channelCall(key,stamp);
+  const buffer=await run.ctx.decodeAudioData(await r.arrayBuffer());
+  if(audition!==run)return;
+  const src=run.ctx.createBufferSource();
+  src.buffer=buffer;
+  run.output=run.ctx.createGain();run.output.gain.value=Number($("volume").value)/100;
+  src.connect(run.output);run.output.connect(run.ctx.destination);
+  src.onended=()=>{if(audition===run)stopMix()};
+  src.start();
+  set("channelNote",key==="a"?"A · klassische Referenz mit denselben Mixpunkten":"B · Mitschnitt des Testsenders");
+ }catch{if(audition===run){stopMix();set("channelNote","Vergleich derzeit nicht verfügbar")}}
+};
+window.addEventListener("hashchange",()=>{
+ if(audition?.compare)stopMix();
+ if(location.hash!=="#studio"&&active&&audio?.src.endsWith("/musicx-test.mp3"))stop();
+ channelStatus();
+});
+setInterval(channelStatus,4000);
+channelStatus();
 let pilotMode="classic";
 async function pilotSettings(save=false){
  const select=$("pilotMode"),button=$("pilotSave");
@@ -1562,6 +1634,11 @@ $("qUndo").onclick=()=>{if(q.undo.length)qApply(q.undo.pop(),"Änderung rückgä
 $("qReset").onclick=()=>qApply(q.base,"Live-Plan wiederhergestellt");
 function stopMix(){
  const run=audition;audition=null;
+ if(run?.compare){
+  $("channelA").textContent="A · Klassisch";
+  $("channelB").textContent="B · Testmitschnitt";
+  set("channelNote","Vergleich beendet");
+ }
  if(run?.shadow){
   $("shadowListen").textContent="MP3-Test vorhören";
   if(!run.output)set("shadowStatus","Test abgebrochen");

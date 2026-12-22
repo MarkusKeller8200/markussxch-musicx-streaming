@@ -1,5 +1,6 @@
 """MusiCX monitor for the local Docker pilot."""
 import musicx_launcher as launcher
+import channel_control
 import json
 from html import unescape
 import sqlite3
@@ -248,6 +249,34 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        action = re.fullmatch(r"/api/test-channel/(start|stop|like|dislike|a|b)", self.path)
+        if action:
+            import subprocess
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
+                    or self.headers.get("X-MusiCX") != "test-channel" or self.client_address[0] != HOST):
+                self.send_error(403)
+                return
+            key = action[1]
+            stamp = self.headers.get("X-Mix-ID","")
+            mime = "application/json"
+            try:
+                if key in ("start","stop"):
+                    body = json.dumps(channel_control.control(key)).encode()
+                elif key in ("like","dislike"):
+                    plan = channel_control.status().get("comparison")
+                    if not plan or plan["stamp"]!=stamp:
+                        raise ValueError()
+                    channel_control.log(dict(event="vote",stamp=stamp,value=key))
+                    body = b"{}"
+                else:
+                    body = channel_control.compare(key,stamp)
+                    mime = "audio/mpeg"
+            except (KeyError,ValueError,OSError,subprocess.SubprocessError):
+                self.send_error(409)
+                return
+            self.headers_for(mime,len(body))
+            self.wfile.write(body)
+            return
         if self.path == "/api/shadow-mix":
             import shadow_mix
             import subprocess
@@ -342,6 +371,14 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
+        if path == "/musicx-test.mp3":
+            channel_control.listen(self)
+            return
+        if path == "/api/test-channel":
+            body = json.dumps(channel_control.status()).encode()
+            self.headers_for("application/json",len(body))
+            self.wfile.write(body)
+            return
         if path == "/api/probes/status":
             body = json.dumps(probe_status()).encode()
             self.headers_for("application/json", len(body))

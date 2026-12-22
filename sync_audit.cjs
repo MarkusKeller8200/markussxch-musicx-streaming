@@ -50,9 +50,10 @@ function render({files,analysis,bounds,pair,mode}){
   if(process.argv[3]==="--stereo"){
    if(!mix.warp)return {mode:"none",reason:mix.reason};
    vm.runInNewContext(source.slice(source.indexOf("function levelAt("),source.indexOf("function wirePreview(")),sync);
-   const pcm=require("./stereo_mix.cjs").renderStereo(mix,decode,sync,buffer,hz);
-   return Buffer.concat([Buffer.from(JSON.stringify({mode:mix.bassMode,reason:mix.reason,fade:mix.fade,
-    point:mix.swap.point,returnSeconds:mix.warp.ramp})+"\n"),pcm]);
+   const {pcm,measured}=require("./stereo_mix.cjs").renderStereo(mix,decode,sync,buffer,hz);
+   return Buffer.concat([Buffer.from(JSON.stringify({mode:mix.bassMode,reason:mix.reason,fade:mix.fade,measured,
+    point:mix.swap.point,returnSeconds:mix.warp.ramp,phase:sync.syncProfile(waves,mix),
+    end:mix.end,start:mix.start,resume:mix.start+mix.warp.at(mix.fade+mix.tail)})+"\n"),pcm]);
   }
   return {mode:mix.bassMode,reason:mix.reason,end:mix.end,start:mix.start,fade:mix.fade,
    bass:[sync.bassEnvelope(mix,0),sync.bassEnvelope(mix,1)],bars:mix.barTimes};

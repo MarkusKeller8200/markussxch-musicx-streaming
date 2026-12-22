@@ -9,7 +9,7 @@ import smartmix
 from stream_probe import decoder
 
 
-def render(info, mode):
+def render(info, mode, raw=False):
     folder = Path(rolling.load()["folder"]).resolve()
     if folder.parent != rolling.STATE.parent.resolve() or not folder.name.startswith("radio-"):
         raise ValueError("Radiopuffer")
@@ -36,6 +36,9 @@ def render(info, mode):
         raise ValueError("FFmpeg")
     encoder = ["-map_metadata","-1","-ac","2","-ar","44100","-b:a","192k","-f","mp3","pipe:1"]
 
+    if raw:
+        encoder = ["-ac","2","-ar","44100","-f","f32le","pipe:1"]
+
     def encode(args, pcm=None):
         return subprocess.run([ff,"-nostdin","-v","error",*args,*encoder],input=pcm,
                               capture_output=True,timeout=15,check=True).stdout
@@ -54,6 +57,8 @@ def render(info, mode):
             if detail["mode"] in ("swap","blend"):
                 if not pcm or len(pcm)%8 or len(pcm)>60*44100*8:
                     raise ValueError("PCM")
+                if raw:
+                    return detail, pcm
                 audio = encode(["-f","f32le","-ar","44100","-ac","2","-i","pipe:0"],pcm)
                 return detail, audio
         except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
@@ -63,4 +68,7 @@ def render(info, mode):
     for path,offset,length in zip(files,[end-fade-lead,start],[lead+fade,fade+4]):
         args.extend(["-protocol_whitelist","file","-ss",str(offset),"-t",str(length),"-i",path])
     args.extend(["-filter_complex",f"[0:a][1:a]acrossfade=d={fade}:c1=tri:c2=tri,volume=0.55"])
-    return detail, encode(args)
+    audio = encode(args)
+    if raw:
+        detail.update(end=end,start=start,fade=fade,resume=start+len(audio)/352800-lead)
+    return detail, audio

@@ -102,6 +102,26 @@ class ReviewTest(unittest.TestCase):
 
 
 class DashboardTest(unittest.TestCase):
+    def test_test_channel_is_local_and_votes_bind_to_recording(self):
+        import channel_control as channel
+        port = self.server.server_port
+        with patch.object(channel,"comparison",({"stamp":"123"},b"sample")),patch.object(channel,"log") as log:
+            for origin,key,stamp,expected in [("https://example.invalid","start","",403),
+                    (f"http://{d.HOST}:{port}","like","124",409),
+                    (f"http://{d.HOST}:{port}","like","123",200),
+                    (f"http://{d.HOST}:{port}","b","123",200)]:
+                conn = HTTPConnection(d.HOST,port,timeout=5)
+                try:
+                    conn.request("POST","/api/test-channel/"+key,headers={
+                        "Origin":origin,"X-MusiCX":"test-channel","X-Mix-ID":stamp})
+                    response=conn.getresponse()
+                    self.assertEqual(response.status,expected)
+                    if key=="b":
+                        self.assertEqual(response.read(),b"sample")
+                finally:
+                    conn.close()
+            log.assert_called_once_with(dict(event="vote",stamp="123",value="like"))
+
     def test_shadow_test_only_accepts_local_requests(self):
         info = {"current":{"title":"A"}, "queue":[{"title":"B"}]}
         with patch.object(d,"live_info",return_value=info), patch.object(d,"mix_policy",return_value={"mode":"prefer"}), \

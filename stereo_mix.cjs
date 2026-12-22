@@ -31,6 +31,15 @@ function renderStereo(mix,decode,sync,buffer,hz){
   for(let i=0;i<dest.length;i++)dest[i]=raw[2*i+ch];
  }
  const b=sync.stretchDeck({createBuffer:buffer},input,0,mix.warp,seconds);
+ // End on the original source clock, independent of the last WSOLA search offset.
+ const resume=Math.round(mix.warp.at(seconds)*hz);
+ for(let ch=0;ch<2;ch++){
+  const dst=b.getChannelData(ch),src=input.getChannelData(ch);
+  for(let j=1;j<=hz/5;j++){
+   const weight=Math.min(1,2-10*j/hz);
+   dst[b.length-j]+=weight*(src[resume-j]-dst[b.length-j]);
+  }
+ }
  const eq=[0,1].map(i=>shelf(hz,sync.bassEnvelope(mix,i)));
  const first=Math.round(lead*hz),last=Math.round((lead+mix.fade)*hz);
  if(a.length<2*last)throw Error("short A");
@@ -46,6 +55,16 @@ function renderStereo(mix,decode,sync,buffer,hz){
    out[2*i+ch]=y;
   }
  }
- return Buffer.from(out.buffer);
+ // Check the rendered decks before EQ, while both bass signals are still measurable.
+ const decks=[0,1].map(deck=>{
+  const samples=new Float32Array(Math.floor((deck?b.length:last)*8000/hz));
+  for(let i=0;i<samples.length;i++){
+   const j=Math.floor(i*hz/8000);
+   samples[i]=deck?(b.getChannelData(0)[j]+b.getChannelData(1)[j])/2:(a[2*j]+a[2*j+1])/2;
+  }
+  return {bass:sync.bassAttacks(samples)};
+ });
+ const measured=sync.syncProfile(decks,{...mix,end:lead+mix.fade,start:0,warp:{at:t=>t}});
+ return {pcm:Buffer.from(out.buffer),measured};
 }
 module.exports={renderStereo,shelf};

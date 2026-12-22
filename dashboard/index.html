@@ -215,6 +215,19 @@
 </div></div></div></section>
 <section class="meters"><h2>Ausgang</h2><div class="vu"><div><label>L</label><div class="bar" id="left"></div></div><div class="scale"><label>dBFS</label><div id="db"></div></div><div><label>R</label><div class="bar" id="right"></div></div></div><div class="caption meterOptions"><label><input type="checkbox" id="showLevels"> Werte</label><span id="levelReadout" hidden>– / –</span></div></section>
 </div>
+<section data-pages="studio" hidden>
+<h2>Sendervergleich</h2>
+<div class="syncPreview"><button id="channelPower">Testsender starten</button>
+<button id="channelMain">Hauptstream hören</button><button id="channelTest" disabled>Teststream hören</button>
+<span id="channelLoad"></span></div>
+<p class="caption" id="channelPair"></p>
+<div class="syncPreview"><button id="channelA" disabled>A · Klassisch</button>
+<button id="channelB" disabled>B · Testmitschnitt</button>
+<button id="channelGood" disabled aria-label="Testübergang gelungen">👍</button>
+<button id="channelBad" disabled aria-label="Testübergang unsauber">👎</button>
+<span id="channelLast"></span></div>
+<p class="caption" id="channelNote" role="status">Die Sender laufen zeitversetzt. Der Mix Inspector zeigt den Hauptsender.</p>
+</section>
 <section id="inspector" hidden aria-labelledby="inspectTitle">
 <div class="inspectHead"><h2 id="inspectTitle">Mix Inspector</h2><span id="inspectMode"></span>
 <div class="inspectActions"><button id="pinMix" disabled>Paar festhalten</button><button id="editMix" aria-controls="mixEditor" aria-expanded="false" disabled>Mix anpassen</button><button id="zoomMix" aria-pressed="false">Zoom</button><button id="listenMix" disabled>Mix vorhören</button></div></div>

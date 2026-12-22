@@ -1,0 +1,147 @@
+"""Loopback dashboard fan-out. Slow listeners never block the encoder."""
+import json
+import os
+from pathlib import Path
+import queue
+import subprocess
+import sys
+import threading
+import time
+
+import rolling
+
+lock = threading.RLock()
+worker = None
+clients = set()
+state = {"status":"off"}
+history = rolling.STATE.with_name("test-channel.jsonl")
+comparison = None
+
+
+def log(row):
+    with history.open("a",encoding="utf8") as file:
+        file.write(json.dumps(dict(row,time=time.time()))+"\n")
+
+
+def status():
+    with lock:
+        return dict(state, listeners=len(clients), comparison=comparison[0] if comparison else None)
+
+
+def events(proc):
+    for line in proc.stderr:
+        try:
+            data = json.loads(line)
+        except ValueError:
+            continue
+        with lock:
+            if proc is not worker:
+                return
+            kind = data["event"]
+            if kind=="load":
+                state.update(core=data["core"],peakMiB=data["peakMiB"])
+            elif kind=="plan":
+                state.update(plan=data,stage="Titel")
+            elif kind=="mix":
+                state.update(stage="Übergang",offset=data["offset"])
+            elif kind=="played":
+                state.update(stage="Titel B")
+            elif kind=="error":
+                state.update(error=data["kind"])
+            if kind!="load":
+                log(data)
+
+
+def broadcast(proc):
+    global worker,comparison
+    sample = bytearray()
+    tail = b""
+    position = 0
+    plan = None
+    while block := proc.stdout.read(4096):
+        with lock:
+            if proc is not worker:
+                return
+            if state["status"]=="stopping":
+                continue
+            state["status"]="live"
+            if state.get("stage")=="Übergang" and plan is None:
+                plan = state["plan"]
+                offset = state["offset"]
+                if offset<position:
+                    sample.extend(tail[max(0,len(tail)+offset-position):])
+            if plan:
+                sample.extend(block[max(0,offset-position):])
+                if len(sample)>=24000*(plan["fade"]+8):
+                    comparison = (plan,bytes(sample))
+                    # Keep recording disabled until the next plan.
+                    sample.clear()
+                    plan = None
+                    if state.get("stage")=="Übergang":
+                        state["stage"]="Rückführung"
+            position += len(block)
+            tail = (tail+block)[-16384:]
+            for client in list(clients):
+                try:
+                    client.put_nowait(block)
+                except queue.Full:
+                    clients.discard(client)
+    proc.wait()
+    with lock:
+        if proc is worker:
+            worker = None
+            state["status"]="off" if state["status"]=="stopping" else "error"
+            clients.clear()
+
+
+def control(action):
+    global worker,comparison
+    with lock:
+        if action=="start" and worker is None:
+            worker = subprocess.Popen([sys.executable,"-B",str(Path(__file__).with_name("test_channel.py"))],
+                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                creationflags=getattr(subprocess,"BELOW_NORMAL_PRIORITY_CLASS",0)|getattr(subprocess,"CREATE_NO_WINDOW",0))
+            state.clear()
+            state.update(status="starting")
+            comparison = None
+            for target in (events,broadcast):
+                threading.Thread(target=target,args=(worker,),daemon=True).start()
+        elif action=="stop" and worker is not None:
+            state["status"]="stopping"
+            worker.stdin.close()
+        return status()
+
+
+def listen(handler):
+    client = queue.Queue(36)
+    with lock:
+        if state["status"]!="live" or len(clients)>=6:
+            handler.send_error(503)
+            return
+        clients.add(client)
+    try:
+        handler.headers_for("audio/mpeg")
+        while client in clients:
+            handler.wfile.write(client.get(timeout=3))
+    except (OSError,queue.Empty):
+        pass
+    finally:
+        with lock:
+            clients.discard(client)
+
+
+def compare(side,stamp):
+    import shadow_mix
+    import smartmix
+    with lock:
+        if not comparison or str(comparison[0]["stamp"])!=stamp:
+            raise ValueError()
+        plan,audio = comparison
+    if side=="b":
+        return audio
+    # Same pair and mix onset as B, with the classical linear volume curve.
+    radio = rolling.load()
+    tracks = {t["id"]:t for t in radio["tracks"]+radio.get("recent",[])}
+    a,b = [tracks[key] for key in plan["ids"]]
+    pair = dict(end=plan["end"],start=plan["start"],fade=plan["fade"],next=smartmix.media(b))
+    return shadow_mix.render(dict(current=a,queue=[b],mix=dict(pair=pair)),"classic")[1]
