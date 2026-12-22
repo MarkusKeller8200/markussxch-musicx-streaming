@@ -33,7 +33,7 @@
 <a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
 </aside>
 <main id="dashboard">
-<header><h1 id="heading">Dashboard</h1><div class="badge">Lokaler Test</div>
+<header><h1 id="heading">Dashboard</h1><div class="badge" id="sourceBadge">Prüfe …</div>
 <div class="miniRadio">
 <button id="miniPlay" disabled aria-label="Livestream vorhören"></button>
 <a id="miniHome" href="#dashboard" title="Zum Dashboard">
@@ -219,7 +219,7 @@
 <h2>Sendervergleich</h2>
 <div class="syncPreview"><button id="channelPower">Testsender starten</button>
 <button id="channelMain">Hauptstream hören</button><button id="channelTest" disabled>Teststream hören</button>
-<span id="channelLoad"></span></div>
+<span class="badge" id="studioSource"></span><span id="channelLoad"></span></div>
 <label class="caption"><input id="preferTest" type="checkbox"> In diesem Browser beim Vorhören den Testsender bevorzugen</label>
 <p class="caption" id="preferNote">Bei inaktivem Testsender startet der Hauptstream.</p>
 <p class="caption" id="channelPair"></p>
@@ -228,7 +228,7 @@
 <button id="channelGood" disabled aria-label="Testübergang gelungen">👍</button>
 <button id="channelBad" disabled aria-label="Testübergang unsauber">👎</button>
 <span id="channelLast"></span></div>
-<p class="caption" id="channelNote" role="status">Die Sender laufen zeitversetzt. Der Mix Inspector zeigt den Hauptsender.</p>
+<p class="caption" id="channelNote" role="status">Now Playing und Mix Inspector folgen dem gewählten Sender.</p>
 </section>
 <section id="inspector" hidden aria-labelledby="inspectTitle">
 <div class="inspectHead"><h2 id="inspectTitle">Mix Inspector</h2><span id="inspectMode"></span>
@@ -270,7 +270,7 @@
 </section>
 <div class="mixReadings">
 <div><small id="planHeading">Auto-DJ · nächster Übergang</small><b id="planReason"></b></div>
-<div><small>Startversatz · Deck B im Stream</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>
+<div><small>Startversatz · Deck B im Hauptstream</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>
 </div>
 <details id="decision">
 <summary>Warum diese Blende? <span id="planGrade" class="ampel"></span></summary>

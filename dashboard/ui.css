@@ -437,4 +437,6 @@ main#dashboard select option:disabled{color:#8899ad}
 #phaseChoices button{border:1px solid var(--line);background:#19273b;color:#e5edf9;border-radius:8px;padding:6px 10px;font-size:13px}
 #phaseChoices button:is(:hover,[aria-pressed=true]){border-color:var(--deckB);color:var(--deckB);background:#153443}
 #phaseChoices button:disabled{opacity:.45;cursor:default}
+#sourceBadge,#studioSource{color:#56dfc3}
+#sourceBadge.testSource,#studioSource.testSource,#air.testSource{color:#f8c175;border-color:#886439}
 @media(max-width:550px){#phaseGrid{font-size:11px;gap:2px;grid-template-columns:15px repeat(5,minmax(0,1fr))}#phasePanel{padding:9px}}

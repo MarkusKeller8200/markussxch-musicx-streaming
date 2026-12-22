@@ -256,3 +256,13 @@ class DashboardTest(unittest.TestCase):
         upstream.side_effect = TimeoutError()
         self.assertEqual(self.get(d.MOUNT)[0], 503)
         self.assertFalse(json.loads(self.get("/api/status")[1])["online"])
+
+    def test_listener_clock_is_connection_specific(self):
+        import channel_control as channel
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        client = SimpleNamespace(key="second", start=3.25)
+        with patch.object(channel, "clients", [client]), patch.object(channel, "cursor", 96000):
+            self.assertIsNone(channel.listener_clock("first")["start"])
+            self.assertEqual(channel.listener_clock("second")["start"], 3.25)
+            self.assertEqual(channel.listener_clock("second")["edge"], 4)

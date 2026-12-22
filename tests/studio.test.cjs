@@ -6,6 +6,30 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("test channel follows the buffered listener across prefetch, pause and mix out",()=>{
+ const ctx={};
+ for(const name of ["testView","liveTime","tempoWarp"]){
+  const start=source.indexOf("function "+name+"(");
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ }
+ const player={currentTime:3},raw={current:{id:"main"},queue:[{}]};
+ assert.equal(ctx.testView(raw,player).current,null);
+ const first={tracks:[{id:"a"},{id:"b"}],analysis:[],zero:24,
+  plan:{fade:8,end:100,start:2,barTimes:[0,8],sourceBars:[0,8.4],returnSeconds:16}};
+ const next={tracks:[{id:"b"},{id:"c"}],analysis:[],zero:204,plan:{fade:4,end:187}};
+ raw.listenerClock={start:21,windows:[first,next]};
+ const a=ctx.testView(raw,player);
+ assert.equal(a.current.id,"a");
+ assert.equal(a.position(),92);
+ assert.equal(ctx.liveTime({clock:a},player,99999),0);
+ player.currentTime=11;
+ const b=ctx.testView(raw,player);
+ assert.equal(b.current.id,"b");
+ assert.equal(b.queue[0].id,"c");
+ assert.equal(b.position(),10.4);
+ assert.equal(ctx.liveTime({clock:a},player,123456),8);
+ assert.equal(raw.current.id,"main");
+});
 test("rendered beats can veto a forecast but never promote a softer choice",()=>{
  const {verifiedMode}=require("../stereo_mix.cjs");
  const mode=(points,policy)=>verifiedMode("swap",points,policy);
@@ -761,7 +785,8 @@ test("preferred channel follows availability on startup",async()=>{
   ctx.$("preferTest").checked=true;
   vm.runInNewContext("testAvailable="+available,ctx);
   ctx.autoLive();await tick();
-  assert.equal(ctx.audio.src,available?"/musicx-test.mp3":"/musicx.mp3");
+  if(available)assert.match(ctx.audio.src,/^\/musicx-test\.mp3\?listen=[a-f0-9-]{36}$/);
+  else assert.equal(ctx.audio.src,"/musicx.mp3");
   ctx.stop();
  }
 });

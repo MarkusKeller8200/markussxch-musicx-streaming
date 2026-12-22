@@ -96,7 +96,7 @@ function peaks(buffer){
 }
 async function monitorStream(session){
  const ctx=new OfflineAudioContext(2,1,44100);
- const res=await fetch("/musicx.mp3",{signal:session.signal});
+ const res=await fetch(session.mount,{signal:session.signal});
  if(!res.ok)throw Error();
  const reader=res.body.getReader();
  let tail=new Uint8Array(),pending=0;
@@ -117,13 +117,16 @@ async function monitorStream(session){
  }
 }
 function syncMonitor(){
+ const mount=hearingTest()?"/musicx-test.mp3":"/musicx.mp3";
+ if(monitor&&monitor.mount!==mount){monitor.abort();monitor=null;resetSignal("Senderwechsel …","")}
  const enabled=live&&!document.hidden&&location.hash!=="#library";
  if(!enabled){
   monitor?.abort();monitor=null;
   resetSignal(live?"Anzeige pausiert":"Kein Signal",live?"":"error");
  }else if(!monitor){
   const session=monitor=new AbortController();
-  session.start=Date.now();signalStatus("Verbinde mit Icecast …");
+  session.mount=mount;
+  session.start=Date.now();signalStatus("Verbinde mit Sender …");
   monitorStream(session).catch(()=>{
    if(monitor!==session)return;
    session.abort();monitor=null;
@@ -166,7 +169,7 @@ let testAvailable=false;
 function preferredMount(){
  return testAvailable&&$("preferTest").checked?"/musicx-test.mp3":"/musicx.mp3";
 }
-function hearingTest(){return active&&audio?.src?.endsWith("/musicx-test.mp3")}
+function hearingTest(){return !!(active&&audio?.testKey)}
 let pendingMount="";
 function liveLoading(mount,message=""){
  pendingMount=message?mount:"";
@@ -238,7 +241,8 @@ async function playLive(automatic,mount="/musicx.mp3"){
   player.onwaiting=()=>{if(audio===player)liveLoading(mount,"Puffer wird geladen …")};
   player.onplaying=()=>{if(audio===player&&pendingMount)liveLoading(mount)};
   player.onerror=player.onended=()=>{if(audio===player)stop("Stream unterbrochen")};
-  player.src=mount;
+  if(mount==="/musicx-test.mp3")player.testKey=crypto.randomUUID();
+  player.src=mount+(player.testKey?"?listen="+player.testKey:"");
   await player.play();
   if(audio!==player)return;
   if(pendingMount)liveLoading(mount);
@@ -332,15 +336,48 @@ function showLegacyMonitor(){
 }
 window.addEventListener("load",showLegacyMonitor);
 window.addEventListener("hashchange",showLegacyMonitor);
+function testView(raw,player){
+ const clock=raw.listenerClock;
+ const windows=clock?.windows;
+ const data={...raw,testSource:true,current:null,queue:[],mix:null,title:"Zeitabgleich …",artist:"Teststream"};
+ if(!windows?.length||clock.start==null)return data;
+ const time=()=>clock.start+player.currentTime;
+ let index=0;
+ while(index+1<windows.length&&time()>=windows[index].zero+windows[index].plan.fade)index++;
+ const w=windows[index],p=w.plan,prev=windows[index-1];
+ const read=()=>time()-w.zero;
+ const prior=prev?.plan;
+ const warp=prior?.barTimes?.length>1?tempoWarp(prior.barTimes,prior.sourceBars,prior.returnSeconds):null;
+ const position=()=>warp&&time()<prev.zero+prior.fade+prior.returnSeconds?
+  prior.start+warp.at(time()-prev.zero):p.end-p.fade+read();
+ const samples=p.measured?.filter(Number.isFinite)||[];
+ const pair={...p,beats:p.barTimes?(p.barTimes.length-1)*4:0,drift:samples.length?Math.max(...samples.map(Math.abs)):null};
+ return {...data,current:w.tracks[0],queue:w.tracks.slice(1),testWindow:w,read,position,
+  mix:{pair,analysis:w.analysis[0],nextAnalysis:w.analysis[1],reason:p.reason}};
+}
+let refreshTimer,requestNumber=0,displayKey="";
 async function refresh(){
+ clearTimeout(refreshTimer);
+ const request=++requestNumber,key=audio?.testKey||"";
  let data={};
- try{data=await (await fetch("/api/status",{signal:AbortSignal.timeout(5500)})).json()}catch{}
- live=!!data.live;
+ try{data=await (await fetch("/api/status"+(key?"?listen="+key:""),{signal:AbortSignal.timeout(5500),cache:"no-store"})).json()}catch{}
+ if(request!==requestNumber)return;
+ if(key!==(audio?.testKey||""))return refresh();
  lastStatus=data;
+ displayKey=key;
+ displayStatus(key?testView(data,audio):data);
+ refreshTimer=setTimeout(refresh,key&&data.listenerClock?.start==null?750:5000);
+}
+function displayStatus(data){
+ live=!!data.live;
+ const label=data.testSource?"Teststream":"Hauptstream";
+ for(const id of ["sourceBadge","studioSource","air"]){
+  set(id,live?label:"Offline");$(id).classList.toggle("testSource",!!data.testSource);
+ }
  if(document.readyState==="complete")showLegacyMonitor();
  if(!live&&(active||pendingMount))stop("Quelle nicht verfügbar");
  $("miniPlay").disabled=$("play").disabled=!live;
- set("air",live?"ON AIR":"OFFLINE");$("air").classList.toggle("live",live);
+ $("air").classList.toggle("live",live);
  set("title",live?(data.title||data.server_name||"Livestream"):"Kein Signal");
  set("artist",live?(data.artist||"Lokaler Teststream"):"Quelle nicht verfügbar");
  set("ice",data.online?(data.server||"Erreichbar"):"Nicht erreichbar",data.online);
@@ -367,18 +404,16 @@ async function refresh(){
    set("mixinfo",song.bpm+" BPM · "+song.key);
  }
  testAvailable=!!data.testPair;
- const pair=hearingTest()?data.testPair:null;
- const side=["Rückführung","Titel B"].includes(pair?.stage)?1:0;
- set("miniTitle",pair?(pair.stage==="Übergang"?pair.titles.join(" → "):pair.titles[side]):$("title").textContent);
- set("miniArtist",live?liveHint||(pair?"Testsender · "+pair.stage:$("artist").textContent):$("artist").textContent);
+ set("miniTitle",$("title").textContent);
+ set("miniArtist",live&&liveHint?liveHint:$("artist").textContent);
  autoLive();
  const cover=$("miniCover");
- const miniImage=pair?"/api/cover/"+pair.ids[side]:image;
+ const miniImage=image;
  if(cover.getAttribute("src")!==miniImage){
   cover.onerror=()=>{cover.onerror=null;cover.src="/symbol.jpg"};
   cover.src=miniImage;
  }
- renderDJ(data);
+ renderDJ(lastStatus);
  const rotation=data.rotation;
  const minutes=Math.floor((rotation?.ms||0)/60000);
  set("coverageTime",rotation?Math.floor(minutes/60)+" h "+minutes%60+" min":"—");
@@ -395,8 +430,19 @@ async function refresh(){
      $("upcoming").append(row);
    }
  }
- setTimeout(refresh,5000);
 }
+setInterval(()=>{
+ const key=audio?.testKey||"";
+ if(key!==displayKey){
+  displayKey=key;
+  delete lastStatus.listenerClock;
+  displayStatus(key?testView(lastStatus,audio):lastStatus);
+  refresh();
+ }else if(key&&lastStatus.listenerClock){
+  const view=testView(lastStatus,audio);
+  if(view.testWindow!==studioData?.testWindow)displayStatus(view);
+ }
+},250);
 const modes=document.querySelectorAll("[data-mode]");
 let posting=false;
 for(const button of modes) button.onclick=async()=>{
@@ -518,6 +564,11 @@ function syncClock(data){
  if(!data.live||!t?.ms){
   clockTrack?.abort.abort();clockTrack=null;$("miniLeft").hidden=$("trackClock").hidden=true;return;
  }
+ if(data.testWindow){
+  clockTrack?.abort.abort();
+  clockTrack={read:data.read,position:data.position,abort:new AbortController(),length:t.ms/1000,end:p.end,fade:p.fade};
+  $("trackClock").hidden=false;paintClock();return;
+ }
  const key=data.stream_start_iso8601+"/"+t.id;
  if(clockTrack?.key!==key){
   const old=clockTrack;
@@ -543,18 +594,19 @@ function clockText(seconds){
 }
 function paintClock(){
  const c=clockTrack;if(!c)return;
- const pos=c.origin===null?null:Math.min(c.end,Math.max(0,(Date.now()-c.origin)/1000));
+ const pos=c.position?Math.min(c.end,Math.max(0,c.position())):c.origin===null?null:Math.min(c.end,Math.max(0,(Date.now()-c.origin)/1000));
  const mix=c.end-c.fade,active=pos!==null&&pos>=mix;
  set("songLength",clockText(c.length));set("songPosition",pos===null?"–":clockText(pos));
  set("songLeft",pos===null?"–":clockText(Math.ceil(c.end-pos)));
- $("miniLeft").hidden=pos===null||hearingTest();
+ $("miniLeft").hidden=pos===null;
  if(pos!==null)set("miniLeft","−"+$("songLeft").textContent);
  set("fadeLabel",active?"Im Mix":pos===null?"Mix ab":"Mix in");
  set("fadeIn",clockText(pos===null?mix:Math.ceil((active?c.end:mix)-pos)));
  $("songProgress").style.width=((pos||0)*100/c.end)+"%";
  $("fadeZone").style.width=(100*c.fade/c.end)+"%";
- set("clockSync",c.matched?"≈ Live-Abgleich":pos!==null?"≈ Nach Titelwechsel":c.phase||"Warte auf Titelwechsel");
- set("mixAt",(pos===null?"Ab "+clockText(mix):"Mix ≈ "+time(new Date(c.origin+mix*1000)))+" · "+c.fade.toFixed(1)+" s");
+ set("clockSync",c.read?"Teststream · Playerzeit":c.matched?"≈ Live-Abgleich":pos!==null?"≈ Nach Titelwechsel":c.phase||"Warte auf Titelwechsel");
+ const when=c.read?Date.now()-c.read()*1000:c.origin+mix*1000;
+ set("mixAt",(pos===null?"Ab "+clockText(mix):"Mix ≈ "+time(new Date(when)))+" · "+c.fade.toFixed(1)+" s");
 }
 let studioData, scene, audition, closeUp=false;
 let channelStamp="",channelRunning=false;
@@ -576,7 +628,7 @@ async function channelStatus(){
  if(location.hash!=="#studio")return;
  try{
   const d=await (await fetch("/api/test-channel",{cache:"no-store"})).json();
-  const p=d.plan,c=d.comparison;
+  const p=hearingTest()?studioData?.testWindow?.plan:d.plan,c=d.comparison;
   channelRunning=["starting","live","stopping"].includes(d.status);
   channelStamp=c?.stamp||"";
   $("channelPower").textContent=channelRunning?"Testsender stoppen":"Testsender starten";
@@ -597,10 +649,10 @@ $("channelPower").onclick=async()=>{
 };
 function switchChannel(test){
  const mount=test?"/musicx-test.mp3":"/musicx.mp3";
- const same=pendingMount===mount||active&&audio?.src.endsWith(mount);
+ const same=pendingMount===mount||active&&audio?.src.split("?")[0].endsWith(mount);
  if(active||pendingMount)stop();
  if(!same)requestLive(false,mount);
- set("channelNote",same?"Wiedergabe gestoppt":test?"Teststream · Mix Inspector zeigt weiterhin den Hauptsender":"Hauptstream");
+ set("channelNote",same?"Wiedergabe gestoppt":test?"Teststream":"Hauptstream");
 }
 $("channelMain").onclick=()=>switchChannel(false);
 $("channelTest").onclick=()=>switchChannel(true);
@@ -808,7 +860,7 @@ function prepareEditor(s){
  }
  $("editMix").disabled=!s.waves.every(Boolean);
  if($("editMix").disabled){$("mixEditor").hidden=true;$("editMix").setAttribute("aria-expanded","false");return}
- selectMix(!!draft&&!$("mixEditor").hidden);
+ selectMix(!s.testWindow&&!!draft&&!$("mixEditor").hidden);
 }
 $("editMix").onclick=()=>{
  const open=$("mixEditor").hidden;
@@ -881,13 +933,13 @@ function explainMix(s,mix){
  const [a,b]=s.tracks,p=mix?.pair;
  const ms=p?.beats?p.drift:null,grade=gradeFor(ms);
  $("planGrade").dataset.grade=grade;
- $("planGrade").textContent="Plan · "+({good:"geringe Abweichung",check:"prüfen",poor:"auffällig"}[grade]||"keine Schätzung");
+ $("planGrade").textContent=(s.testSource?"Test vor EQ · ":"Plan · ")+({good:"geringe Abweichung",check:"prüfen",poor:"auffällig"}[grade]||"keine Schätzung");
  const limit=mixBounds(a,b,mix?.analysis).limit;
  const delta=limit===null?null:Math.round((s.end-s.fade-limit)*1000);
  const tempo=a.bpm>0&&b.bpm>0?a.bpm+" → "+b.bpm+" BPM · Δ "+Math.abs(a.bpm-b.bpm).toFixed(1):"Tempo nicht verfügbar";
  const rows=[
   ["Tempo",tempo],
-  ["Länge",lengthReason(p,mix)],
+  ["Länge",s.testSource?p.fade.toFixed(2)+" s · "+p.reason:lengthReason(p,mix)],
  ["Mixpunkte",s.historyNumber?"Aus Messprotokoll":p?.cue?"Cue berücksichtigt":"Automatisch gewählt"],
   ["Outro A",delta===null?"Keine sichere Marke":delta===0?"Start am Outro":(Math.abs(delta)/1000).toFixed(3)+" s "+(delta>0?"nach dem Outro":"vor dem Outro")],
   ["Camelot · ergänzender Hinweis",harmony(a.key,b.key)],
@@ -898,7 +950,7 @@ function explainMix(s,mix){
   if(name==="Outro A"&&delta>0)box.className="lateOutro";
   title.textContent=name;box.append(title,text);return box;
  }));
- if(latestProbe)$("probeMatch").textContent=matchProbe(latestProbe,s);
+ if(latestProbe)$("probeMatch").textContent=s.testSource?"Messung des Hauptsenders":matchProbe(latestProbe,s);
 }
 function probeReading(row){
  const ms=row?.deck_b_ms;
@@ -910,7 +962,7 @@ function probeReading(row){
 }
 function showProbe(row){
  const result=probeReading(row);
- latestProbe=row;$("probeMatch").textContent=matchProbe(row,scene);
+ latestProbe=row;$("probeMatch").textContent=scene?.testSource?"Messung des Hauptsenders":matchProbe(row,scene);
  $("probeResult").dataset.grade=result.grade;
  $("probeResult").textContent=result.text;
 }
@@ -1252,6 +1304,15 @@ function previewSchedule(end,start,fade,begin,lead,tail=4){
 }
 function drawMix(s=scene,canvas=$("mixWaves")){
  if(s===scene&&audition?.view)s=audition.view;
+ else if(s?.testWindow&&!s.custom&&s===scene){
+  const p=s.testWindow.plan;
+  s={...s,style:p.mode==="none"?"fade":"bass",bassMode:p.mode,shift:0,barTimes:p.barTimes};
+  if(p.barTimes?.length>1){
+   s.warp=tempoWarp(p.barTimes,p.sourceBars,p.returnSeconds);
+   s.grid=s.grid.map((grid,i)=>grid?{...grid,first:i?s.start:s.end-s.fade}:grid);
+  }
+  s.swap=bassTiming(s);
+ }
  if(!s?.waves||!canvas.clientWidth)return;
  const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(2,window.devicePixelRatio||1);
  canvas.width=w*scale;canvas.height=h*scale;
@@ -1351,6 +1412,7 @@ function previewTime(run,now){
 }
 function liveTime(s,player,now){
  if(s.custom||s.pinned)return null;
+ if(s.clock?.read)return s.clock.read();
  const origin=s.liveZero??(s.clock?.origin==null?null:s.clock.origin+(s.end-s.fade)*1000);
  if(origin==null)return null;
  let t=(now-origin)/1000;
@@ -1841,13 +1903,20 @@ async function playTransition(s,queue=null){
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
 function inspect(data,previewFinished=false,historyNumber=null){
- if(!historyNumber){studioData=data;syncQueue(data)}
+ if(!historyNumber){
+  syncQueue(data?.testSource?lastStatus:data);
+  studioData=data;
+  if(audition?.compare||audition?.shadow||audition?.view)return;
+  if(scene&&!scene.pinned&&!!scene.testSource!==!!data?.testSource){
+   cancelAnimationFrame(needleFrame);scene=null;
+  }
+ }
  const a=data?.current,b=data?.queue?.[0],p=data?.mix?.pair;
  $("inspector").hidden=location.hash!=="#studio";
  if(!historyNumber&&!$("inspector").hidden&&scene?.pinned)return;
  if(!$("inspector").hidden&&scene&&!previewFinished){
   // Icecast can announce B halfway through A → B. Keep A's own clock and both decks.
-  if(!scene.custom&&scene.clock?.origin==null&&scene.liveZero==null&&a?.id===scene.tracks[1].id)
+  if(!scene.testSource&&!scene.custom&&scene.clock?.origin==null&&scene.liveZero==null&&a?.id===scene.tracks[1].id)
    scene.liveZero=Date.now()-scene.fade*500;
   if(keepInspector(scene,audition,audio,Date.now(),closeUp)){
    scene.pending=true;
@@ -1864,7 +1933,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
   set("mixMessage","Kein Titelpaar im Sendeplan");set("inspectMode","");return;
  }
  const end=p?.end??a.ms/1000,fade=p?.fade??4,start=p?.start??0;
- const key=JSON.stringify([data.stream_start_iso8601,a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
+ const key=JSON.stringify([data.testWindow?.plan.stamp,data.stream_start_iso8601,a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
  if(scene?.key===key){scene.clock=clockTrack;return}
  stopMix();
  const phase=data.mix?.analysis;
@@ -1874,7 +1943,8 @@ function inspect(data,previewFinished=false,historyNumber=null){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber};
- set("planHeading",historyNumber?"Messverlauf · Hörprobe":"Auto-DJ · nächster Übergang");
+ s.testWindow=data.testWindow;s.testSource=data.testSource;
+ set("planHeading",historyNumber?"Messverlauf · Hörprobe":data.testSource?"Teststream · nächster Übergang":"Auto-DJ · nächster Übergang");
  if(historyNumber){
   $("mixEditor").hidden=true;$("editMix").setAttribute("aria-expanded","false");
  }
@@ -1908,6 +1978,10 @@ function inspect(data,previewFinished=false,historyNumber=null){
  s.summary=p?.beats?"Geplante Beatabweichung bis "+p.drift+" ms · "+(p.cue?"Cue berücksichtigt":"Automatische Mixpunkte"):
   data.mix?.reason||"Standardblende ohne Beat-Abgleich";
  set("mixMessage","Lade Wellenformen …");
+ if(data.testWindow){
+  s.summary=({swap:"Basswechsel",blend:"Weicher Basswechsel",none:"Klassisch"}[p.mode])+" · "+p.reason;
+  set("planReason",s.summary+(p.drift!=null?" · max. "+p.drift+" ms vor EQ":""));
+ }
  Promise.all(s.tracks.map(t=>reference(t.id).catch(()=>null))).then(waves=>{
   if(s!==scene)return;
   s.waves=waves;

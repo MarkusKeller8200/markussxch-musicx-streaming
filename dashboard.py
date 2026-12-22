@@ -427,8 +427,9 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
+        listener = re.fullmatch(r"listen=([a-f0-9-]{36})",self.path.partition("?")[2])
         if path == "/musicx-test.mp3":
-            channel_control.listen(self)
+            channel_control.listen(self,listener[1] if listener else "")
             return
         if path == "/api/test-channel":
             body = json.dumps(channel_control.status()).encode()
@@ -516,6 +517,8 @@ class Monitor(BaseHTTPRequestHandler):
             if channel["status"]=="live" and channel.get("plan"):
                 plan = channel["plan"]
                 data["testPair"] = dict(titles=plan["titles"], ids=plan["ids"],stage=channel.get("stage"))
+                if listener:
+                    data["listenerClock"] = channel_control.listener_clock(listener[1])
             body, mime = json.dumps(data).encode(), "application/json"
         elif path in FILES:
             name, mime = FILES[path]

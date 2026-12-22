@@ -7,12 +7,15 @@ import subprocess
 import sys
 import threading
 import time
+from collections import deque
 
 import rolling
 
 lock = threading.RLock()
 worker = None
 clients = set()
+timeline = deque(maxlen=4)
+cursor = 0
 state = {"status":"off"}
 history = rolling.STATE.with_name("test-channel.jsonl")
 log_lock = threading.Lock()
@@ -29,6 +32,12 @@ def status():
         return dict(state, listeners=len(clients), comparison=comparison[0] if comparison else None)
 
 
+def listener_clock(key):
+    with lock:
+        start = next((c.start for c in clients if key and c.key==key),None)
+        return dict(start=start,edge=cursor/24000,windows=list(timeline))
+
+
 def events(proc):
     samples = []
     for line in proc.stderr:
@@ -40,6 +49,9 @@ def events(proc):
             if proc is not worker:
                 return
             kind = data["event"]
+            if kind=="timeline":
+                timeline.append(data)
+                continue
             if kind=="load":
                 state.update(core=data["core"],peakMiB=data["peakMiB"])
                 samples.append(data["core"])
@@ -65,7 +77,7 @@ def events(proc):
 
 
 def broadcast(proc):
-    global worker,comparison
+    global worker,comparison,cursor
     sample = bytearray()
     tail = b""
     position = 0
@@ -92,6 +104,7 @@ def broadcast(proc):
                     if state.get("stage")=="Übergang":
                         state["stage"]="Rückführung"
             position += len(block)
+            cursor = position
             tail = (tail+block)[-16384:]
             for client in list(clients):
                 try:
@@ -107,13 +120,15 @@ def broadcast(proc):
 
 
 def control(action):
-    global worker,comparison
+    global worker,comparison,cursor
     with lock:
         if action=="start" and worker is None:
             worker = subprocess.Popen([sys.executable,"-B",str(Path(__file__).with_name("test_channel.py"))],
                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                 creationflags=getattr(subprocess,"BELOW_NORMAL_PRIORITY_CLASS",0)|getattr(subprocess,"CREATE_NO_WINDOW",0))
             state.clear()
+            timeline.clear()
+            cursor = 0
             state.update(status="starting")
             comparison = None
             for target in (events,broadcast):
@@ -124,12 +139,14 @@ def control(action):
         return status()
 
 
-def listen(handler):
+def listen(handler,key=""):
     client = queue.Queue(36)
     with lock:
         if state["status"]!="live" or len(clients)>=6:
             handler.send_error(503)
             return
+        client.key = key
+        client.start = cursor/24000
         clients.add(client)
     try:
         handler.headers_for("audio/mpeg")

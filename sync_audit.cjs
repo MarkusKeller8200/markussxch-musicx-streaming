@@ -59,6 +59,7 @@ function render({files,analysis,bounds,pair,mode}){
    const reason=mix.reason+(verified!==mix.bassMode?" · nach Messung weich ("+check+", "+valid.length+"/5)":"");
    return Buffer.concat([Buffer.from(JSON.stringify({mode:verified,reason,fade:mix.fade,measured,
     point:mix.swap.point,returnSeconds:mix.warp.ramp,phase:sync.syncProfile(waves,mix),
+    barTimes:mix.barTimes,sourceBars:mix.barTimes.map(t=>mix.warp.at(t)),
     end:mix.end,start:mix.start,resume:mix.start+mix.warp.at(mix.fade+mix.tail)})+"\n"),pcm]);
   }
   return {mode:mix.bassMode,reason:mix.reason,end:mix.end,start:mix.start,fade:mix.fade,

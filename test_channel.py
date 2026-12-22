@@ -76,6 +76,23 @@ def prepare(a,b,folder,sample):
     return detail,pcm
 
 
+def schedule(tracks,folder,sample,offset=0,resume=None):
+    detail,pcm = prepare(*tracks[:2],folder,sample)
+    origin = detail["end"]-detail["fade"]
+    start = resume if resume is not None else max(0,origin-24)
+    # Publish the next pair before the current tempo ramp has ended.
+    try:
+        cache = json.loads(smartmix.CACHE.read_text())
+    except (OSError,ValueError):
+        cache = {}
+    fields = ("id","title","artist","ms","bpm","key","cover","grid","cues","outro_ms")
+    visible = [{k:t[k] for k in fields if k in t} for t in tracks[:4]]
+    analysis = [cache.get(t["id"]) for t in tracks[:2]]
+    report(event="timeline",tracks=visible,analysis=analysis,plan=detail,
+           zero=offset/352800+origin-start)
+    return detail,pcm
+
+
 def body(pipe,path,start,stop):
     if stop<=start:
         return 0
@@ -125,7 +142,7 @@ def run():
                     report(event="load",core=round((current-last)*20,1),peakMiB=peak)
                 last = current
         threading.Thread(target=monitor,daemon=True).start()
-        pending = pool.submit(prepare,*tracks[:2],folder,sample)
+        pending = pool.submit(schedule,tracks,folder,sample)
         resume = None
         total = 0
         while len(tracks)>=2:
@@ -148,7 +165,7 @@ def run():
                             tracks = fresh["tracks"][i:]
                             break
             if len(tracks)>1:
-                pending = pool.submit(prepare,*tracks[:2],folder,sample)
+                pending = pool.submit(schedule,tracks,folder,sample,total+len(pcm),resume)
             report(event="mix",stamp=detail["stamp"],offset=round(total*24000/352800))
             encoder.stdin.write(pcm)
             total += len(pcm)

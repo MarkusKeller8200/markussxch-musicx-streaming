@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #134 Now Playing, Miniplayer, Pegel und Mix Inspector folgen der aktiven Hörquelle. Der Testsender liefert eigene Titelpaare, Mixpunkte und Tempokurven. Die Playerzeit berücksichtigt Pufferpausen. Hauptprogramm und dessen Messprotokoll bleiben getrennt. Nach Dashboard-Update geöffnete Tabs neu laden.
+
 22.12.2026 · #132 Monitoring mit 48-Stunden-Auswertung des Testsenders. Bestätigte Übergänge, Beatqualität, technische Rückfälle und CPU-Messdauer getrennt. Laufende CPU-Last erst ab dieser Version erfasst. #133 Im Live-Studio kann jeder Browser den Testsender bevorzugen. Die Umstellung des Icecast-Hauptmounts steht noch aus. Docker-Zugriff in dieser Sitzung verweigert.
 
 22.12.2026 · #131 Testsender und MP3-Test schneiden auf Basis der dekodierten Samples. Bei einem Übergang mit Zeitstempellücken sank der maximale Versatz vor EQ von 60 auf 7 ms. Vier nachgerechnete Paare benötigten im Mittel rund 3,74 CPU-Sekunden statt 2,94 pro Übergang. Prüfung der Beatphase nach der Tempoanpassung vor der Freigabe. Hauptsender unverändert.
