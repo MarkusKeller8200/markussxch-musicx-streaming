@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from http.client import HTTPException
 
 import dashboard
+import musicx_launcher as launcher
 import rolling
 import stream_probe
 
@@ -187,7 +188,7 @@ def post(path, action):
 
 
 def ensure_dashboard():
-    if read_json(STUDIO+"/api/status").get("adaptiveReady"):
+    if read_json(STUDIO+"/api/status").get("adaptiveReady") and "manualStop" in read_json(STUDIO+"/api/test-channel"):
         return
     if read_json(STUDIO+"/api/services").get("dashboard") != "managed":
         raise RuntimeError("Dashboard aktualisieren und Testsender erneut starten")
@@ -216,16 +217,52 @@ def ensure_dashboard():
     raise RuntimeError("Dashboard oder Testsender nicht bereit. Hauptsender unverändert.")
 
 
+class Recovery:
+    """Limit worker starts during a fault. The backup stays on air during retries."""
+    def __init__(self):
+        self.attempts = []
+
+    def ready(self, channel, now):
+        if channel["status"] == "live":
+            return True
+        # Never infer consent from a missing flag on an older dashboard.
+        if channel["status"] not in ("off", "error") or channel.get("manualStop") is not False:
+            return False
+        self.attempts = [t for t in self.attempts if now-t < 300]
+        if len(self.attempts)<3 and (not self.attempts or now-self.attempts[-1]>=30):
+            self.attempts.append(now)
+            post("test-channel/recover", "test-channel")
+        return False
+
+
 def run(activate):
+    if not activate:
+        return prepare(False)
+    if launcher.running("adaptive") or launcher.running("manual-adaptive"):
+        print("Adaptive Übertragung bereits gestartet.")
+        return
+    with launcher.service("adaptive") as stopped:
+        if read_json(STUDIO+"/api/status").get("adaptive"):
+            print("Adaptiver Hauptsender läuft bereits. Keine Änderung.")
+            return
+        return prepare(True, stopped)
+
+
+def prepare(activate, stopped=lambda:False):
     try:
         subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], check=True)
     except (OSError, subprocess.CalledProcessError):
         raise SystemExit("Docker nicht erreichbar. Hauptsender unverändert.") from None
-    if read_json(STUDIO+"/api/test-channel")["status"] != "live":
+    channel = read_json(STUDIO+"/api/test-channel")
+    if activate and channel["status"] in ("off","error"):
+        post("test-channel/start", "test-channel")
+        launcher.wait_for(lambda: read_json(STUDIO+"/api/test-channel")["status"]=="live",
+                          45, "Testsender nicht bereit")
+    elif channel["status"] != "live":
         raise RuntimeError("Zuerst den Testsender im Live-Studio starten")
     rehearse()
     print("Probe bestanden. Quelle, Ersatzton und Rückkehr am selben Hörer bestätigt.", flush=True)
-    if not activate:
+    if not activate or stopped():
         return
     ensure_dashboard()
     folder = Path(rolling.load()["folder"]).resolve()
@@ -233,20 +270,40 @@ def run(activate):
         raise RuntimeError("Smart-Puffer fehlt")
     if read_json(STUDIO+"/api/test-channel")["status"] != "live":
         raise RuntimeError("Testsender nicht mehr aktiv")
+    marker = launcher.HOME / "containers"
+    managed = False
+    if os.getenv("MUSICX_TAB") == "adaptive" and marker.exists():
+        prior = launcher.containers()
+        managed = bool(prior) and set(prior) == set(marker.read_text(encoding="ascii").split())
     print("Probe erfolgreich. Icecast wird jetzt kurz neu gestartet.", flush=True)
     key = secrets.token_hex(24)
+    if stopped():
+        return
     try:
         up("musicx-pilot", 18000, key, folder)
     except (subprocess.CalledProcessError, KeyboardInterrupt):
         subprocess.run([sys.executable, "pilot.py", "smart"], cwd=ROOT, check=True)
         raise
     print("Adaptive Übertragung aktivieren. Dieses Fenster offen lassen. Strg+C lässt Liquidsoap weiterlaufen.", flush=True)
+    if managed:
+        try:
+            marker.write_text(" ".join(launcher.containers()), encoding="ascii")
+        except (OSError,subprocess.SubprocessError):
+            print("Container-Zuordnung nicht aktualisiert. Beim Stopp Docker prüfen.")
+    recovery = Recovery()
+    class Stop:
+        def is_set(self):
+            return stopped()
     try:
-        while True:
+        while not stopped():
             try:
-                relay(18000, key, threading.Event(), None)
+                if recovery.ready(read_json(STUDIO+"/api/test-channel"), time.monotonic()):
+                    relay(18000, key, Stop(), None)
             except ERRORS as exc:
                 print("Quelle unterbrochen. Liquidsoap als Ersatz vorgesehen.", type(exc).__name__, flush=True)
-                time.sleep(10)
+            for _ in range(10):
+                if stopped():
+                    return
+                time.sleep(1)
     except KeyboardInterrupt:
         print("Adaptive Quelle beendet.")

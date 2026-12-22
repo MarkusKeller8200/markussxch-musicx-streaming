@@ -1,11 +1,19 @@
 # MusiCX Streaming
 
+### Windows-Start und Dauertest
+
+`Start-MusiCX-Adaptive.cmd` startet bei Bedarf den Smart-Sender, das Dashboard und den Player. Tab 06 übernimmt den adaptiven Betrieb. Die Messungen starten nach der Umschaltung. Bei bereits aktiver Quelle bleibt die vorhandene Weiterleitung bestehen. Ihr Fenster muss offen bleiben. Der bisherige Starter `Start-MusiCX.cmd` bleibt verfügbar.
+
+Bei einem Ausfall des Testsenders versucht die neue Weiterleitung höchstens dreimal in fünf Minuten einen Wiederanlauf, mit mindestens 30 Sekunden Abstand. Ein bewusster Stopp im Studio bleibt auch nach einem Dashboard-Neustart wirksam. Mit «Testsender starten» wird die Pause aufgehoben. Bei geschlossenem Tab 06 endet die Überwachung der Quelle. Der bisherige Dashboard-Watchdog überwacht Dashboard und Player separat.
+
+`python live_check.py --status` liest die zuletzt begonnene Messreihe. Das Monitoring zeigt unabhängig vom gewählten Diagrammzeitraum den Fortschritt der 48-Stunden-Prüfung, fehlende Werte, Messlücken und Ersatzbetrieb. Ein Quellenwechsel, eine Lücke von mehr als 90 Sekunden oder eine Messung auf der Ersatzquelle verhindert ein bestandenes Ergebnis. Der Test prüft Sendeplan und Quellenstatus. Die Audioqualität wird separat gemessen.
+
 ### Adaptive Engine am Hauptstream testen (#136)
 
-Voraussetzungen sind Docker Desktop mit Linux-Containern, lokales FFmpeg, ein laufender Smart-Sender und ein im Live-Studio gestarteter Testsender. Die Übertragung bleibt lokal. Für die Probe muss ein Hörplatz am Testsender frei sein.
+Voraussetzungen sind Docker Desktop mit Linux-Containern, lokales FFmpeg, ein laufender Smart-Sender und das Dashboard. Die Übertragung bleibt lokal. Für die Probe muss ein Hörplatz am Testsender frei sein.
 
-- `python pilot.py rehearse` startet ein separates Compose-Projekt auf 127.0.0.1:18003. Ein einzelner Hörer muss erst die MP3-Daten der Engine, dann einen 440-Hz-Ersatzton und anschliessend wieder die Engine empfangen. Das Projekt wird danach abgebaut.
-- `python pilot.py adaptive` führt diese Probe bei jedem Aufruf durch. Bei Erfolg wird bei Bedarf das verwaltete Dashboard samt Testsender neu gestartet. Der anschliessende Umbau von Icecast unterbricht bestehende Verbindungen kurz. Player gegebenenfalls neu verbinden. Bei fehlgeschlagener Probe bleibt der Hauptsender unverändert.
+- Bei laufendem Testsender startet `python pilot.py rehearse` ein separates Compose-Projekt auf 127.0.0.1:18003. Ein einzelner Hörer muss erst die MP3-Daten der Engine, dann einen 440-Hz-Ersatzton und anschliessend wieder die Engine empfangen. Das Projekt wird danach abgebaut.
+- `python pilot.py adaptive` überspringt eine laufende adaptive Quelle. Bei einer neuen Aktivierung startet der Befehl bei Bedarf den Testsender und führt die Probe durch. Bei Erfolg wird bei Bedarf das verwaltete Dashboard samt Testsender neu gestartet. Der anschliessende Umbau von Icecast unterbricht bestehende Verbindungen kurz. Player gegebenenfalls neu verbinden. Bei fehlgeschlagener Probe bleibt der Hauptsender unverändert.
 - Das Terminal offen lassen. Die Weiterleitung übernimmt die MP3-Daten des lokalen Testsenders ohne weiteren Encoder. Die Hör-URL bleibt [musicx.mp3](http://127.0.0.1:18000/musicx.mp3). Liquidsoap sendet parallel auf `/smart.mp3`. Bei Abbruch der Engine übernimmt diese Quelle, die Weiterleitung versucht es nach zehn Sekunden erneut. Bei getrennten Zeitachsen kann der Titel springen. Der Rückfall schützt nicht vor dem Ausfall von Icecast selbst.
 - Mit Strg+C die Weiterleitung beenden und Liquidsoap als Ersatz aktiv lassen. Mit `python pilot.py smart` anschliessend die ursprüngliche Konfiguration wiederherstellen. Das startet die Container erneut. Der normale Windows-Start aktiviert die Weiterleitung nicht automatisch.
 

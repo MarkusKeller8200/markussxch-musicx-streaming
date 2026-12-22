@@ -311,7 +311,7 @@ class Monitor(BaseHTTPRequestHandler):
             self.headers_for("application/json",len(body))
             self.wfile.write(body)
             return
-        action = re.fullmatch(r"/api/test-channel/(start|stop|like|dislike|a|b)", self.path)
+        action = re.fullmatch(r"/api/test-channel/(start|recover|stop|like|dislike|a|b)", self.path)
         if action:
             import subprocess
             if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
@@ -322,7 +322,7 @@ class Monitor(BaseHTTPRequestHandler):
             stamp = self.headers.get("X-Mix-ID","")
             mime = "application/json"
             try:
-                if key in ("start","stop"):
+                if key in ("start","recover","stop"):
                     body = json.dumps(channel_control.control(key)).encode()
                 elif key in ("like","dislike"):
                     plan = channel_control.status().get("comparison")
@@ -503,6 +503,11 @@ class Monitor(BaseHTTPRequestHandler):
             try:
                 import channel_report
                 data = telemetry.history(hours)
+                import live_check
+                try:
+                    data["liveCheck"] = live_check.latest()
+                except (OSError, ValueError, TypeError):
+                    data["liveCheck"] = {"state":"unavailable"}
                 try:
                     data["testChannel"] = channel_report.report(channel_control.history,hours)
                     data["testChannel"]["status"] = channel_control.status()["status"]

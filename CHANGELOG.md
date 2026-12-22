@@ -6,6 +6,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Dauertest mit Quellenkennung, Fortschritt und Fehlwerten im Monitoring sowie Statusabfrage per CLI (#137).
+- Optionaler Windows-Start für den adaptiven Hauptstream, Schutz gegen Doppelstart und begrenzte Wiederanlaufversuche (#138).
+
 - Optionale Übernahme des Testsenders am Hauptmount mit separater Icecast-Probe und Liquidsoap als Ersatzquelle (#136).
 
 - Die Spielzeit des Testsenders lässt sich mit zwei Audiostellen des empfangenen MP3-Streams prüfen (#135).

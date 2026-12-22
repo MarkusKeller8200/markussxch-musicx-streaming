@@ -397,13 +397,18 @@
   <p class="caption" id="mtGuard" role="status">Watchdog wird geprüft …</p>
   <div class="mtService">Dashboard <span id="mtDashboardState"></span><button type="button" id="mtDashboard" disabled>Dashboard neu starten</button></div>
   <div class="mtService">Player <span id="mtPlayerState"></span><button type="button" id="mtPlayer" disabled>Player neu starten</button></div>
-  <p class="caption">Sender und Messungen laufen weiter. Für einen dauerhaften Stopp Stop-MusiCX.cmd verwenden.</p>
+  <p class="caption">Ein Dashboard-Neustart unterbricht den Testsender. Bei adaptivem Betrieb übernimmt vorübergehend Liquidsoap. Für einen dauerhaften Stopp Stop-MusiCX.cmd verwenden.</p>
 <a href="#system">Zum Monitoring →</a>
 </section>
 <div id="system" hidden>
  <div class="mtHead"><span id="mtStatus" role="status">Warte auf Messwerte …</span>
  <select id="mtPeriod" aria-label="Zeitraum"><option value="1">Letzte Stunde</option><option value="24">24 Stunden</option><option value="48" selected>48 Stunden</option><option value="168">7 Tage</option></select></div>
  <section><h2>Aktuelle Streams</h2><div id="mtLive"></div></section>
+ <section>
+  <div class="mtHead"><h2>Hauptstream · Dauertest 48 h</h2><span id="mtRunState" role="status"></span></div>
+  <progress id="mtRunProgress" aria-label="Messdauer von 48 Stunden" max="172800" value="0"></progress>
+  <div id="mtRunDetails"></div>
+ </section>
  <section>
   <div class="mtHead"><h2>Testsender · Langzeitauswertung</h2><a href="#studio">Sendervergleich →</a></div>
   <p id="mtTestStatus" class="caption">Warte auf Testdaten …</p>

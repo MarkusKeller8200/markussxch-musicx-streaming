@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 HOME = Path(os.getenv("LOCALAPPDATA", Path.home())) / "MusiCX" / "pilot"
 PORTS = {"dashboard": 18081, "player": 18082}
 SERVICES = (*PORTS, "live_check", "stream_probe")
-TITLES = {"pilot": "01 Sender", "dashboard": "02 Dashboard", "player": "03 Player",
+TITLES = {"pilot": "01 Sender", "dashboard": "02 Dashboard", "player": "03 Player", "adaptive": "06 Adaptive Engine",
           "live_check": "04 Dauertest 48h", "stream_probe": "05 Beatmatching x10"}
 DASHBOARD = "http://127.0.0.1:18081/#dashboard"
 
@@ -317,26 +317,60 @@ def start_services(check, tabs):
         except OSError as error:
             print("Standardbrowser konnte nicht gestartet werden:", error)
     if check:
-        checks = ("live_check", "stream_probe") if tabs else ("live_check",)
-        missing = [name for name in checks if not running(name) and not running("manual-" + name)]
-        for name in checks:
-            if name not in missing:
-                print(TITLES[name], "laeuft bereits.")
-        if missing:
-            import live_check
-            wait_for(live_check.sample, 60, "Noch kein messbarer Smart-Stream.")
-        errors = []
-        for name in missing:
-            try:
-                spawn(name)
-            except (OSError, RuntimeError) as error:
-                errors.append(str(error))
-        if errors:
-            raise RuntimeError(" / ".join(errors))
+        start_checks(tabs, spawn)
     print("Dashboard  http://127.0.0.1:18081/#dashboard")
     print("Player     http://127.0.0.1:18082/")
     print("Kompakt    http://127.0.0.1:18082/embed")
     print("Stream     http://127.0.0.1:18000/musicx.mp3")
+
+
+def start_checks(tabs, spawn):
+    checks = ("live_check", "stream_probe") if tabs else ("live_check",)
+    missing = [name for name in checks if not running(name) and not running("manual-" + name)]
+    for name in checks:
+        if name not in missing:
+            print(TITLES[name], "laeuft bereits.")
+    if missing:
+        import live_check
+        wait_for(live_check.sample, 60, "Noch kein messbarer Smart-Stream.")
+    errors = []
+    for name in missing:
+        try:
+            spawn(name)
+        except (OSError, RuntimeError) as error:
+            errors.append(str(error))
+    if errors:
+        raise RuntimeError(" / ".join(errors))
+
+
+def adaptive_live():
+    import dashboard
+    try:
+        return bool(dashboard.live_info().get("adaptive"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def adaptive_tabs():
+    with lock("launcher") as acquired:
+        if not acquired:
+            raise RuntimeError("Ein Start oder Stopp laeuft bereits.")
+        start(False, tabs=True, reuse=smart())
+        if not adaptive_live() and not running("adaptive") and not running("manual-adaptive"):
+            launch_tab("adaptive")
+    # The dashboard watchdog needs the same lock while the bridge prepares Icecast.
+    if not adaptive_live():
+        def online():
+            if adaptive_live():
+                return True
+            if not running("adaptive") and not running("manual-adaptive"):
+                raise RuntimeError("Adaptive Quelle beendet. Tab 06 pruefen.")
+            return False
+        wait_for(online, 480, "Hauptquelle noch nicht adaptiv. Tab 06 pruefen.")
+    with lock("launcher") as acquired:
+        if not acquired or not adaptive_live():
+            raise RuntimeError("Start der Messungen pausiert. Hauptquelle und Dienste pruefen.")
+        start_checks(True, launch_tab)
 
 
 def ensure_watchdog(name):
@@ -468,7 +502,7 @@ def stop():
     (HOME / "watchdog.stop").touch()
     wait_for(lambda: not running("watchdog"), 10, "Watchdog reagiert nicht.")
     pending = []
-    for name in (*reversed(SERVICES), "tab-dashboard", "tab-player"):
+    for name in ("adaptive", *reversed(SERVICES), "tab-dashboard", "tab-player"):
         if running(name):
             (HOME / (name + ".stop")).touch()
             pending.append(name)
@@ -490,12 +524,14 @@ def stop():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", "status", "restart-dashboard", "watchdog", *PORTS, "live_check"))
+    parser.add_argument("action", choices=("start", "stop", "tabs", "adaptive-tabs", "pilot", "status", "restart-dashboard", "watchdog", *PORTS, "live_check"))
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--live-check", action="store_true")
     args = parser.parse_args()
     if args.action == "watchdog":
         return watchdog()
+    if args.action == "adaptive-tabs":
+        return adaptive_tabs()
     if args.action in SERVICES:
         if args.watch and args.action in PORTS:
             return watch(args.action)

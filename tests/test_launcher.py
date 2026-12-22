@@ -6,6 +6,25 @@ import musicx_launcher as app
 
 
 class LauncherTest(unittest.TestCase):
+    def test_adaptive_reuses_live_sender(self):
+        with patch.object(app,"adaptive_live",return_value=True), patch.object(app,"start") as start, \
+                patch.object(app,"start_checks") as checks, patch.object(app,"launch_tab") as spawn:
+            app.adaptive_tabs()
+            start.assert_called_once_with(False,tabs=True,reuse=True)
+            checks.assert_called_once_with(True,spawn)
+            spawn.assert_not_called()
+
+    def test_adaptive_releases_watchdog_lock_while_waiting(self):
+        def wait(*args):
+            self.assertFalse(app.running("launcher"))
+        with patch.object(app,"adaptive_live",side_effect=[False,False,True]), patch.object(app,"start"), \
+                patch.object(app,"start_checks") as checks, patch.object(app,"launch_tab") as spawn, \
+                patch.object(app,"wait_for",side_effect=wait) as waiting:
+            app.adaptive_tabs()
+            spawn.assert_called_once_with("adaptive")
+            waiting.assert_called_once()
+            checks.assert_called_once()
+
     def test_resume_only_incomplete_same_source_once(self):
         with patch("stream_probe.latest_series",return_value=("old",6,None,"start")) as latest, \
              patch("dashboard.live_info",return_value={"stream_start_iso8601":"other"}) as info, \

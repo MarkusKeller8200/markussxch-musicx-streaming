@@ -7,6 +7,7 @@ echo MusiCX - %MUSICX_TAB%
 echo Arbeitsverzeichnis: "%CD%"
 if /i "%~2"=="status" goto status
 if /i "%MUSICX_TAB%"=="pilot" goto pilot
+if /i "%MUSICX_TAB%"=="adaptive" goto adaptive
 if /i "%MUSICX_TAB%"=="dashboard" goto dashboard
 if /i "%MUSICX_TAB%"=="player" goto player
 if /i "%MUSICX_TAB%"=="live_check" goto live_check
@@ -24,6 +25,12 @@ python.exe -u musicx_launcher.py pilot
 if errorlevel 1 goto failure
 echo Smart-Stream laeuft in Docker. Dieser Tab kann geschlossen werden.
 goto finished
+
+:adaptive
+echo python pilot.py adaptive
+python.exe -u pilot.py adaptive
+if errorlevel 1 goto failure
+exit /b 0
 
 :dashboard
 echo python dashboard.py

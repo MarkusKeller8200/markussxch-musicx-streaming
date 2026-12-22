@@ -1,4 +1,6 @@
 import io
+from pathlib import Path
+import tempfile
 import threading
 import unittest
 from contextlib import contextmanager
@@ -8,6 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import adaptive_main as bridge
 import dashboard
+import channel_control
 
 
 class Receiver(BaseHTTPRequestHandler):
@@ -30,6 +33,35 @@ class Receiver(BaseHTTPRequestHandler):
 
 
 class BridgeTests(unittest.TestCase):
+    def test_existing_main_never_recreates_containers(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(bridge.launcher,"HOME",Path(root)), \
+                patch.object(bridge,"read_json",return_value={"adaptive":True}), patch.object(bridge,"prepare") as prepare:
+            bridge.run(True)
+            with bridge.launcher.lock("adaptive"):
+                bridge.run(True)
+            prepare.assert_not_called()
+
+    def test_recovery_is_limited_and_respects_manual_stop(self):
+        recovery = bridge.Recovery()
+        with patch.object(bridge,"post") as send:
+            for status in [{"status":"off"},{"status":"off","manualStop":True},
+                           {"status":"stopping","manualStop":False}]:
+                self.assertFalse(recovery.ready(status,0))
+            self.assertTrue(recovery.ready({"status":"live"},0))
+            send.assert_not_called()
+            for now in [0,10,30,60,90,299]:
+                recovery.ready({"status":"error","manualStop":False},now)
+            self.assertEqual(send.call_count,3)
+            recovery.ready({"status":"off","manualStop":False},300)
+            self.assertEqual(send.call_count,4)
+
+    def test_stop_between_check_and_recovery_wins(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(channel_control,"pause_marker",Path(root)/"paused"), \
+                patch.object(channel_control,"worker",None), patch.object(channel_control.subprocess,"Popen") as spawn:
+            channel_control.control("stop")
+            self.assertTrue(channel_control.control("recover")["manualStop"])
+            spawn.assert_not_called()
+
     def test_source_and_metadata(self):
         with ThreadingHTTPServer(("127.0.0.1", 0), Receiver) as server:
             server.stop = threading.Event()
@@ -58,7 +90,8 @@ class BridgeTests(unittest.TestCase):
         return "audio/mpeg"
 
     def test_failed_rehearsal_cannot_start_production(self):
-        with patch.object(bridge.subprocess, "run"), patch.object(bridge, "read_json", return_value={"status":"live"}), \
+        with tempfile.TemporaryDirectory() as root, patch.object(bridge.launcher,"HOME",Path(root)), \
+                patch.object(bridge.subprocess, "run"), patch.object(bridge, "read_json", return_value={"status":"live"}), \
                 patch.object(bridge, "rehearse", side_effect=RuntimeError("probe")), patch.object(bridge, "up") as up:
             with self.assertRaisesRegex(RuntimeError, "probe"):
                 bridge.run(True)

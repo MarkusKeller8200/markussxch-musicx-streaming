@@ -18,6 +18,7 @@ timeline = deque(maxlen=4)
 cursor = 0
 state = {"status":"off"}
 history = rolling.STATE.with_name("test-channel.jsonl")
+pause_marker = rolling.STATE.with_name("test-channel.paused")
 log_lock = threading.Lock()
 comparison = None
 
@@ -29,7 +30,8 @@ def log(row):
 
 def status():
     with lock:
-        return dict(state, listeners=len(clients), comparison=comparison[0] if comparison else None)
+        return dict(state, listeners=len(clients), comparison=comparison[0] if comparison else None,
+                    manualStop=pause_marker.exists())
 
 
 def listener_clock(key):
@@ -122,7 +124,11 @@ def broadcast(proc):
 def control(action):
     global worker,comparison,cursor
     with lock:
-        if action=="start" and worker is None:
+        if action=="recover" and (pause_marker.exists() or worker is not None):
+            return status()
+        if action in ("start","recover") and worker is None:
+            if action=="start":
+                pause_marker.unlink(missing_ok=True)
             worker = subprocess.Popen([sys.executable,"-B",str(Path(__file__).with_name("test_channel.py"))],
                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                 creationflags=getattr(subprocess,"BELOW_NORMAL_PRIORITY_CLASS",0)|getattr(subprocess,"CREATE_NO_WINDOW",0))
@@ -133,9 +139,11 @@ def control(action):
             comparison = None
             for target in (events,broadcast):
                 threading.Thread(target=target,args=(worker,),daemon=True).start()
-        elif action=="stop" and worker is not None:
-            state["status"]="stopping"
-            worker.stdin.close()
+        elif action=="stop":
+            pause_marker.touch()
+            if worker is not None:
+                state["status"]="stopping"
+                worker.stdin.close()
         return status()
 
 
