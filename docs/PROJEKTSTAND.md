@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #135 python teststream_clock.py prüft die Testsender-Zeitachse am empfangenen MP3-Signal. Fünf Live-Stichproben über zwei Titel ergaben −26,8 bis −13,0 ms (Audio minus berechnete Position). Während des Basswechsels keine Wertung. Browserlatenz und Beatversatz sind separate Messgrössen. Hauptsender unverändert, Docker-Zugriff für #133 weiterhin offen.
+
 22.12.2026 · #134 Now Playing, Miniplayer, Pegel und Mix Inspector folgen der aktiven Hörquelle. Der Testsender liefert eigene Titelpaare, Mixpunkte und Tempokurven. Die Playerzeit berücksichtigt Pufferpausen. Hauptprogramm und dessen Messprotokoll bleiben getrennt. Nach Dashboard-Update geöffnete Tabs neu laden.
 
 22.12.2026 · #132 Monitoring mit 48-Stunden-Auswertung des Testsenders. Bestätigte Übergänge, Beatqualität, technische Rückfälle und CPU-Messdauer getrennt. Laufende CPU-Last erst ab dieser Version erfasst. #133 Im Live-Studio kann jeder Browser den Testsender bevorzugen. Die Umstellung des Icecast-Hauptmounts steht noch aus. Docker-Zugriff in dieser Sitzung verweigert.

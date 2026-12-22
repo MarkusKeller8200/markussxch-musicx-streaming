@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Die Spielzeit des Testsenders lässt sich mit zwei Audiostellen des empfangenen MP3-Streams prüfen (#135).
+
 - Now Playing und Mix Inspector folgen dem ausgewählten Stream mit eigener Testsender-Zeitachse und Pufferabgleich (#134).
 
 - Monitoring mit Übergangsqualität, Fehlerraten und CPU-Verlauf des Testsenders (#132). Bevorzugtes Vorhören des Testsenders pro Browser (#133).
