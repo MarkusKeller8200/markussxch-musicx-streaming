@@ -1,4 +1,11 @@
 *{box-sizing:border-box}
+#system.legacyMonitor:not(:target),#system.legacyMonitor .mtGrid,#system.legacyMonitor section~section,#system.legacyMonitor select{display:none}
+#system.legacyMonitor:target{scroll-margin-top:100px}
+#system.legacyMonitor .mtHead{color:var(--soft);margin-bottom:12px}
+main:has(>#system.legacyMonitor:target)>:not(header,#system){display:none!important}
+.meterOptions{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.meterOptions label{cursor:pointer;font-size:12px;display:flex;align-items:center}
+.meterOptions input{accent-color:var(--b);margin:0 5px 0 0}
 :root{color-scheme:dark;--v:#b59aff;--o:#ff8a00;--b:#32b8f2;--soft:#acbbcf;--line:#354459;--green:#52e5c5}
 body{margin:0;background:radial-gradient(ellipse at 48% 0,#1b2536,transparent 60%),#0d121b;color:#f2f5f8;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
 a{color:var(--b);text-decoration:none}a:hover{text-decoration:underline}

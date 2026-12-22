@@ -1,5 +1,9 @@
 # MusiCX Streaming
 
+**[Monitoring](http://127.0.0.1:18081/#system)** · Das Dashboard erfasst alle 30 Sekunden Streams und Hostwerte und hält sieben Tage in der lokalen SQLite-Datenbank neben dem Katalog vor. Die Verlaufsliste zeigt bis zu 100 beobachtete Abschnitte und Titelwechsel. Prüfverbindungen zählen mit. Die CPU- und RAM-Werte stammen vom Rechner des Dashboard-Prozesses. Docker-Zugriff ermöglicht Messungen an den Icecast-Netzwerkschnittstellen inklusive Protokollverkehr sowie die Grösse der beschreibbaren Container-Schichten. Die Speicherübersicht wird alle fünf Minuten aktualisiert. Auf dem Dashboard blendet «Werte» die Stereo-Pegelzahlen ein.
+
+Die schematische Karte gruppiert aktive Player-Verbindungen lokal. Direkte Icecast-Zugriffe sind nicht kartiert. Optional verweist `MUSICX_GEO_CSV` beim Player auf eine lokale UTF-8-Datei mit den Spalten `CIDR,Ort,Breitengrad,Längengrad` ohne Kopfzeile. Der erste Treffer zählt. Private Adressen erhalten keinen Standort. `MUSICX_TRUSTED_PROXY` nur setzen, wenn ausschliesslich der bezeichnete Proxy den Player erreichen kann und er `X-Real-IP` immer überschreibt. Im lokalen Pilotbetrieb bleibt die Variable leer.
+
 **Windows-Pilot** · Doppelklick auf `Start-MusiCX.cmd` startet Docker Desktop bei Bedarf, Smart-Stream, Dashboard und Player im Hintergrund. `Stop-MusiCX.cmd` beendet die vom Starter verwalteten Dienste. Voraussetzungen sind Python im PATH, Docker Desktop mit Linux-Engine und ein importierter Katalog. In PowerShell funktionieren `./Start-MusiCX.ps1` und `./Stop-MusiCX.ps1`. Optional startet `./Start-MusiCX.ps1 -LiveCheck` eine neue 48-Stunden-Messung. Laufende manuelle Messungen separat beenden. Protokolle liegen unter `%LOCALAPPDATA%/MusiCX/pilot`.
 
 Dieser Teil von MusiCX soll auch dann Radio ausstrahlen, wenn die Programmplanung vorübergehend ausfällt. Dafür hält der Server Musik, freigegebene Beiträge und einen rollierenden Sendeplan lokal bereit.

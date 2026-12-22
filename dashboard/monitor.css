@@ -1,0 +1,15 @@
+#system:not(:target),main:has(>#system:target)>:not(header,#system){display:none!important}
+#system{scroll-margin-top:100px;min-width:0}
+#system section{margin-bottom:16px}
+.mtGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+.mtHead,.mtRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
+.mtHead{color:var(--soft);margin-bottom:16px}
+.mtRow{padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mtRow span{color:var(--soft)}
+.mtIn{color:var(--green)}.mtOut{color:var(--v)}
+#system progress{width:100%;height:10px;accent-color:var(--b);margin:5px 0 16px}
+#mtTraffic{width:100%;height:150px;display:block;margin:10px 0}
+#system svg[role="img"]{display:block;width:100%;background:#101b29;border-radius:12px;margin:12px 0}
+#system .caption{margin-top:12px}
+#mtHistory,#mtTracks{max-height:360px;overflow:auto}
+@media(max-width:960px){.mtGrid{grid-template-columns:1fr}}

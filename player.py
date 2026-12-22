@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import dashboard
+import telemetry
 import stream_probe as probe
 
 ROOT = Path(__file__).resolve().parent / "site"
@@ -123,11 +124,13 @@ class Listener(BaseHTTPRequestHandler):
             except OSError:
                 self.send_error(503)
                 return
-            with stream:
+            address = telemetry.peer(self.client_address[0], self.headers)
+            with stream, telemetry.connection(address) as heartbeat:
                 self.headers_for("audio/mpeg")
                 try:
                     while block := stream.read(4096):
                         self.wfile.write(block)
+                        heartbeat()
                 except OSError:
                     pass
             return

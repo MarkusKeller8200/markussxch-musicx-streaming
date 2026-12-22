@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- 22.12.2026 · #86–89 — Monitoring mit Stream- und Titelverlauf, Datenraten, Ressourcen und lokaler Herkunftskarte. Pegelzahlen optional. Live-Status und Pegelschalter im Browser geprüft. Dashboard und Player für die neuen Messdaten separat neu starten, Sender weiterlaufen lassen.
+
 - 22.12.2026 · #85 — Windows-Start und -Stopp per Doppelklick. Isolierter Prozesslauf mit simuliertem Sender geprüft, echter Docker-Start noch offen.
 
 - DJ-Sets auf der Zeitachse bearbeiten, Übergangspresets anwenden und das ganze Set lokal vorhören (#82–84).

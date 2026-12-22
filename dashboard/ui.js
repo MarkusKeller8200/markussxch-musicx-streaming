@@ -1,5 +1,15 @@
 "use strict";
 const $ = id => document.getElementById(id);
+function meterOptions(toggle,output){
+ try{toggle.checked=localStorage.getItem("musicx.levels")==="1"}catch{}
+ output.hidden=!toggle.checked;
+ toggle.onchange=()=>{
+  output.hidden=!toggle.checked;
+  try{localStorage.setItem("musicx.levels",toggle.checked?"1":"0")}catch{}
+ };
+}
+meterOptions($("showLevels"),$("levelReadout"));
+let nextReadout=0;
 const icons = {
  grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
  phones:"M3 17v-5a9 9 0 0 1 18 0v5M3 14h4v7H5q-2 0-2-2zM21 14h-4v7h2q2 0 2-2z",
@@ -123,7 +133,10 @@ setInterval(()=>{
  row.forEach((db,j)=>bars[j].forEach((bar,k)=>{
   bar.className=db>=-(k+1)*48/28?(k<4?"hot":"on"):"";
  }));
- $("levelReadout").textContent=row.map(v=>v<-60?"−∞":Math.round(v)).join(" / ");
+ if(!$("levelReadout").hidden&&now>=nextReadout){
+  $("levelReadout").textContent=row.map(v=>v<-60?"−∞":Math.round(v)).join(" / ");
+  nextReadout=now+500;
+ }
  historyBars.shift();historyBars.push(Math.max(0,Math.min(1,10**(peak/40))));draw();
 },50);
 document.addEventListener("visibilitychange",syncMonitor);
@@ -172,10 +185,25 @@ window.addEventListener("pagehide",()=>{if(active)stop()});
 function set(id,txt,ok=false){
  const el=$(id);el.textContent=txt??"—";el.classList.toggle("ok",ok);
 }
+// Older dashboard processes can still serve the live status until restarted.
+let lastStatus={};
+function showLegacyMonitor(){
+ if(location.hash!=="#system"||$("system").dataset.telemetry)return;
+ $("system").hidden=false;
+ $("system").classList.add("legacyMonitor");
+ set("heading","Monitoring");
+ set("mtStatus","Für Verlauf und Ressourcen den Dashboard-Dienst neu starten.");
+ const s=lastStatus;
+ set("mtLive",s.live?[s.server_name,"/musicx.mp3",s.title,(s.listeners??"–")+" Verbindungen",s.bitrate+" kbit/s"].filter(Boolean).join(" · "):"Keine aktive Quelle");
+}
+window.addEventListener("load",showLegacyMonitor);
+window.addEventListener("hashchange",showLegacyMonitor);
 async function refresh(){
  let data={};
  try{data=await (await fetch("/api/status",{signal:AbortSignal.timeout(5500)})).json()}catch{}
  live=!!data.live;
+ lastStatus=data;
+ if(document.readyState==="complete")showLegacyMonitor();
  if(!live&&active)stop("Quelle nicht verfügbar");
  $("play").disabled=!live;
  set("air",live?"ON AIR":"OFFLINE");$("air").classList.toggle("live",live);

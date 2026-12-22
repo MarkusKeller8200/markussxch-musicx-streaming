@@ -5,6 +5,7 @@ from contextlib import closing
 import threading
 import time
 import rolling
+import telemetry
 import re
 import music_library as library
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +19,8 @@ ICECAST = "http://127.0.0.1:18000"
 MOUNT = "/musicx.mp3"
 ROOT = Path(__file__).resolve().parent
 FILES = {"/library.js": ("dashboard/library.js", "text/javascript"),
+         "/monitor.js": ("dashboard/monitor.js", "text/javascript"),
+         "/monitor.css": ("dashboard/monitor.css", "text/css"),
          "/library.css": ("dashboard/library.css", "text/css"),
          "/": ("dashboard/index.html", "text/html; charset=utf-8"),
          "/ui.css": ("dashboard/ui.css", "text/css"),
@@ -256,6 +259,13 @@ class Monitor(BaseHTTPRequestHandler):
             except (ValueError, KeyError, OSError):
                 self.send_error(503)
                 return
+        elif path == "/api/monitor":
+            hours = {"hours=24": 24, "hours=168": 168}.get(self.path.partition("?")[2], 1)
+            try:
+                body, mime = json.dumps(telemetry.history(hours)).encode(), "application/json"
+            except (OSError, sqlite3.Error, ValueError):
+                self.send_error(503)
+                return
         elif path == "/api/status":
             try:
                 with upstream("/status-json.xsl") as response:
@@ -279,6 +289,7 @@ def live_info():
 
 
 def monitor():
+    threading.Thread(target=telemetry.monitor, args=(upstream,), daemon=True).start()
     while True:
         try:
             info = live_info()

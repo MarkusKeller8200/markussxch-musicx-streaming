@@ -6,6 +6,19 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("meter numbers start hidden and remember the local preference",()=>{
+ const data=new Map(),toggle={},output={};
+ const ctx={localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
+ const start=source.indexOf("function meterOptions(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ ctx.meterOptions(toggle,output);
+ assert.equal(output.hidden,true);
+ toggle.checked=true;toggle.onchange();
+ assert.equal(output.hidden,false);
+ const restored={};ctx.meterOptions(restored,output);
+ assert.equal(restored.checked,true);
+ restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
+});
 for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {

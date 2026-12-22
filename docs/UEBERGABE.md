@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #86–89 — Monitoring mit Stream- und Titelverlauf, Datenraten, Ressourcen und lokaler Herkunftskarte. Pegelzahlen optional. Live-Status und Pegelschalter im Browser geprüft. Dashboard und Player für die neuen Messdaten separat neu starten, Sender weiterlaufen lassen.
+
 22.12.2026 · #85 — Windows-Start und -Stopp per Doppelklick. Isolierter Prozesslauf mit simuliertem Sender geprüft, echter Docker-Start noch offen.
 
 **22.12.2026 · #82–84** — Grafischer Set-Editor unter `#sets` mit Zeitachse, verschiebbaren Mixmarken, BPM- und Camelot-Vergleich, lokalen Übergangspresets und durchgehender Web-Audio-Vorschau. Stummer Test mit drei Ausschnitten und zwei Basswechseln erfolgreich. Hörprobe und längere Sets noch offen. Sender unverändert.
