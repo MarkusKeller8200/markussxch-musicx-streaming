@@ -23,6 +23,7 @@ class SmartTest(unittest.TestCase):
             channel.write_text(json.dumps(plan)+"\n{")
             self.assertEqual(m.probe_history()[0]["timing"],timing)
             self.assertEqual(m.probe_history()[0]["beatPhase"],phase)
+            self.assertEqual(m.probe_history()[0]["plan_stamp"],"123")
             self.assertNotIn("timing",m.last_probe())
             for change in ({"ids":["bb","aa"]},{"stamp":"124"},{"mode":"blend"},{"start":1.1},{"fade":3}):
                 channel.write_text(json.dumps(dict(plan,**change)))

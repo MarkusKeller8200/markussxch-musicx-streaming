@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #148 · Messverlauf → Im Inspector öffnen → Mix vorhören. Ab dem hörbaren Wechsel ist die Bewertung der unveränderten Messung mit Plan-ID zugeordnet. «Im Studio speichern» sichert Startversatz und Beatphase mit der Bewertung. Die letzten 20 verknüpften Einträge stehen unter Hörbewertungen im Studio. Dashboard-Neustart für neue API erforderlich.
+
 22.12.2026 · #147 · Im Messverlauf «Beatphase vor EQ» aufklappen. Die ersten drei Basswechsel der laufenden Reihe zeigen an fünf Positionen maximal 5, 6 und 2 ms geschätzten Versatz im Renderer. Der Startversatz im MP3-Stream ist separat. Automatische Ergänzung früherer Pläne ab Dashboard-Neustart, neue Protokolle ab nächstem Messstart.
 
 22.12.2026 · #146 · Neue adaptive Beatmessungen speichern beide Taktraster, Basspunkt und Tempo-Rückführung. Nach Dashboard-Neustart ergänzt der Verlauf ältere Einträge bei exakt passendem Senderplan aus dem letzten MiB des lokalen Kanallogs. Messungen 1, 3 und 4 ergaben rechnerisch identische Wiedereinstiegspunkte. Akustische Abnahme offen. Laufende Prozesse unverändert.

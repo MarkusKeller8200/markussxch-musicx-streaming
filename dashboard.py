@@ -189,13 +189,41 @@ def mix_policy(entry=None):
         return {"mode": row[0] if row and row[0] in ("adaptive","prefer") else "classic"}
 
 
+def review_probe(key, probe):
+    """Keep only bounded measurement fields for the matching preview variant."""
+    import smartmix
+    if not isinstance(probe, dict):
+        raise ValueError()
+    parts = key.split(":")
+    mode, number, ms = (probe.get(k) for k in ("mode", "number", "ms"))
+    pair = probe.get("transition")
+    if (mode not in ("none", "swap", "blend") or parts[7] != mode
+            or parts[6] != ("fade" if mode == "none" else "bass")
+            or type(number) is not int or not 1 <= number <= 100
+            or not isinstance(pair, list) or len(pair) != 5 or pair[:2] != [parts[1], parts[3]]
+            or any(type(x) not in (int, float) or not 0 <= x <= 86400 for x in pair[2:])
+            or not 1 <= pair[4] <= min(16.001, pair[2])
+            or pair[2:] != list(map(float, parts[16:19]))
+            or (ms is not None and (type(ms) not in (float, int) or not -3600000 <= ms <= 3600000))):
+        raise ValueError()
+    phase = smartmix.probe_phase(probe.get("phase")) if mode != "none" else None
+    return dict(number=number, mode=mode, ms=ms, phase=phase,
+                approximate=mode != "none" and not key.endswith(":sync"))
+
+
 def review_summary(entry=None):
     """One studio opinion per ordered pair, cue settings and preview effect."""
     path = rolling.STATE.with_name("studio-reviews.sqlite3")
+    snapshot = None
     if entry is not None:
         if not isinstance(entry, dict):
             raise ValueError()
         key, vote, reasons = (entry.get(k) for k in ("key", "vote", "reasons"))
+        stamp = None
+        if isinstance(key, str) and ":probe:" in key:
+            key, stamp = key.rsplit(":probe:", 1)
+            if not re.fullmatch("[0-9]{1,24}", stamp):
+                raise ValueError()
         if (not isinstance(key, str) or len(key)>420 or not re.fullmatch(
                 r"musicx\.mix\.v1:[a-f0-9]{1,24}:\d+:[a-f0-9]{1,24}:\d+:vote:"
                 r"(fade|bass|up|down|echo):(none|cross|in|out|swap|blend|manual)"
@@ -204,12 +232,20 @@ def review_summary(entry=None):
                 or not all(r in REASONS for r in reasons) or len(set(reasons))!=len(reasons)
                 or (vote=="likeMix" and reasons)):
             raise ValueError()
+        if stamp:
+            snapshot = review_probe(key, entry.get("probe"))
+            key = "probe:" + stamp
+        elif entry.get("probe") is not None:
+            raise ValueError()
     elif not path.exists():
         return dict(good=0, bad=0, reasons={})
     with closing(sqlite3.connect(path, timeout=2)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS reviews (variant TEXT PRIMARY KEY, vote TEXT, reasons TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS review_probes (variant TEXT PRIMARY KEY, snapshot TEXT)")
         if entry is not None:
             db.execute("INSERT OR REPLACE INTO reviews VALUES (?, ?, ?)", (key,vote,",".join(reasons)))
+            if snapshot:
+                db.execute("INSERT OR REPLACE INTO review_probes VALUES (?, ?)", (key,json.dumps(snapshot)))
         good = bad = 0
         counts = {}
         for vote, reasons in db.execute("SELECT vote, reasons FROM reviews"):
@@ -220,7 +256,14 @@ def review_summary(entry=None):
                 for name in reasons.split(","):
                     if name in REASONS:
                         counts[name] = counts.get(name,0)+1
-        return dict(good=good, bad=bad, reasons=counts)
+        result = dict(good=good, bad=bad, reasons=counts)
+        probes = [dict(json.loads(data), vote=opinion, reasons=issues.split(",") if issues else [])
+                  for data, opinion, issues in db.execute(
+                      "SELECT p.snapshot,r.vote,r.reasons FROM review_probes p JOIN reviews r "
+                      "ON p.variant=r.variant ORDER BY p.rowid DESC LIMIT 20")]
+        if probes:
+            result["probes"] = probes
+        return result
 
 
 class Monitor(BaseHTTPRequestHandler):

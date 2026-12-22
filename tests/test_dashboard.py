@@ -121,6 +121,30 @@ class ReviewTest(unittest.TestCase):
             restart.assert_called_with("player")
             handler.headers_for.assert_called_once_with("application/json", 2)
 
+    def test_measured_review_is_separate_and_replaces_only_its_own_stamp(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling,"STATE",Path(tmp)/"state"):
+            d.review_summary(REVIEW)
+            probe=dict(mode="none",number=4,ms=None,transition=["aa","bb",175,.1,8])
+            linked=dict(REVIEW,key=REVIEW["key"]+":probe:123",probe=probe)
+            result=d.review_summary(linked)
+            self.assertEqual(result["bad"],2)
+            self.assertIsNone(result["probes"][0]["ms"])
+            d.review_summary(dict(linked,vote="likeMix",reasons=[]))
+            result=d.review_summary()
+            self.assertEqual((result["good"],result["bad"],len(result["probes"])),(1,1,1))
+            self.assertEqual(result["probes"][0]["reasons"],[])
+            key=REVIEW["key"].replace("fade:none","bass:swap")+":sync:probe:124"
+            phase=dict(measured=[0,-1,2,None,3],private="ignore")
+            result=d.review_summary(dict(linked,key=key,probe=dict(probe,mode="swap",phase=phase,ms=0)))
+            self.assertEqual(result["probes"][0]["phase"],dict(measured=phase["measured"]))
+            self.assertFalse(result["probes"][0]["approximate"])
+            for change in (dict(mode="swap"),dict(number=True),dict(ms=float("nan")),
+                           dict(transition=["bb","aa",175,.1,8]),dict(transition=["aa","bb",176,.1,8])):
+                with self.assertRaises(ValueError):
+                    d.review_summary(dict(linked,probe=dict(probe,**change)))
+            with self.assertRaises(ValueError):
+                d.review_summary(dict(REVIEW,probe=probe))
+
     def test_review_variants(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling,"STATE",Path(tmp)/"state"):
             self.assertEqual(d.review_summary()["bad"],0)

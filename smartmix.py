@@ -296,10 +296,12 @@ def probe_history(*, recover=True):
                             and all(isinstance(v,str) and re.fullmatch("[a-f0-9]{1,24}",v) for v in key[:2])
                             and all(type(v) in (int,float) and 0<=v<=86400 for v in key[2:])):
                         result["transition"] = key
+                        stamp = row.get("plan_stamp")
+                        if type(stamp) is str and re.fullmatch("[0-9]{1,24}", stamp):
+                            result["plan_stamp"] = stamp
                         if result.get("mode") in ("swap", "blend"):
                             timing = probe_timing(row.get("timing"), key[4])
                             phase = probe_phase(row.get("beatPhase"))
-                            stamp = row.get("plan_stamp")
                             if (recover and ("timing" not in row or "beatPhase" not in row) and row.get("engine") == "adaptive"
                                     and type(stamp) is str and re.fullmatch("[0-9]{1,24}", stamp)):
                                 if plans is None:

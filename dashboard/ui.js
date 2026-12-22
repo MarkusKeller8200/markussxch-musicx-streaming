@@ -1057,6 +1057,7 @@ async function openProbe(row){
   if(revision!==probeRevision||location.hash!=="#studio")return;
   if(a.id!==p.a||b.id!==p.b||!(p.end<=a.ms/1000+.001&&p.start+p.fade<=b.ms/1000+.001))throw Error();
   p.mode=probeMode(row);
+  p.probe=row;
   p.recording=probeReplay(p,row.timing,b.ms/1000);
   const timing=p.recording?"Bass bei +"+p.recording.point.toFixed(3)+" s · Rückführung "+p.recording.warp.ramp.toFixed(1)+" s":
    p.mode==="none"?"lokal rekonstruiert":"Näherung ohne aufgezeichneten Tempoverlauf";
@@ -1311,6 +1312,26 @@ function voteKey(s){
  return [s.storage,"vote",s.style,s.bassMode,...bassEnvelope(s,0).flat(),...bassEnvelope(s,1).flat(),s.end,s.start,s.fade].join(":")+(s.warp?":sync":"");
 }
 function reviewKey(){return scene.heardKey||voteKey(scene)}
+function heardMeasurement(s){
+ const r=s.probe;
+ if(!r||!s.historyNumber||s.custom||s.pilot||s.shift||s.warp&&!s.replay||
+    typeof r.plan_stamp!=="string"||!/^\d{1,24}$/.test(r.plan_stamp)||
+    probeMode(r)==="unknown"||s.bassMode!==r.mode||s.style!==(r.mode==="none"?"fade":"bass"))return null;
+ const p=probePoints(r);
+ if(!p||p.a!==s.tracks[0].id||p.b!==s.tracks[1].id||p.end!==s.end||p.start!==s.start||p.fade!==s.fade)return null;
+ const phase=probePhase(r);
+ return {number:r.number,mode:r.mode,transition:r.transition,ms:r.reliable?r.deck_b_ms:null,
+  phase:phase?{measured:phase.points}:null};
+}
+function linkHeardProbe(run,t){
+ if(!run?.pendingProbe||t==null||t<run.linkAt||scene!==run.owner)return;
+ scene.heardProbe=run.pendingProbe;
+ run.pendingProbe=null;
+ scene.heardKey+=":probe:"+scene.probe.plan_stamp;
+ scene.heardLabel="Messung #"+scene.historyNumber+" · verknüpft";
+ $("likeMix").disabled=$("dislikeMix").disabled=false;
+ vote();
+}
 const issueInputs=Array.from($("issues").querySelectorAll("input"));
 function vote(value){
  const key=reviewKey();
@@ -1342,6 +1363,26 @@ $("issues").onchange=()=>{
 function renderTotals(data){
  const counts=issueInputs.filter(el=>data.reasons[el.value]).map(el=>el.parentElement.textContent+" "+data.reasons[el.value]);
  $("totals").textContent=[data.good+" gelungen",data.bad+" unsauber",...counts].join(" · ");
+ const list=$("linkedReviews");
+ list.replaceChildren();
+ for(const d of data.probes||[]){
+  const phase=probePhase({mode:d.mode,beatPhase:d.phase});
+  const negative=d.vote==="dislikeMix";
+  const flag=negative&&Number.isFinite(d.ms)&&gradeFor(d.ms)==="good"&&phase&&!phase.check&&!d.approximate;
+  const line=document.createElement("div"),title=document.createElement("b"),detail=document.createElement("span");
+  title.textContent=(negative?"👎":"👍")+" #"+d.number+" · "+probeModeLabel(d.mode)+(d.approximate?" · Näherung":"");
+  const reasons=issueInputs.filter(el=>d.reasons.includes(el.value)).map(el=>el.parentElement.textContent.trim());
+  detail.textContent=["Start "+(d.ms==null?"unsicher":d.ms+" ms"),
+   phase?"Vor EQ "+(phase.peak==null?"unklar":"max. "+phase.peak+" ms")+" ("+phase.count+"/5)":"",
+   ...reasons].filter(Boolean).join(" · ");
+  line.append(title,detail);
+  if(flag){
+   const hint=document.createElement("strong");
+   hint.textContent="Nachhören · trotz kleiner Abweichungen negativ bewertet";
+   line.append(hint);
+  }
+  list.append(line);
+ }
 }
 $("reviewStats").ontoggle=async()=>{
  if(!$("reviewStats").open)return;
@@ -1353,16 +1394,17 @@ $("reviewStats").ontoggle=async()=>{
 };
 $("saveReview").onclick=async()=>{
  const key=reviewKey(),target=scene;
+ const probe=target.heardProbe;
  $("saveReview").disabled=true;
  try{
   const vote=localStorage.getItem(key);
   const reasons=vote==="dislikeMix"?selectedIssues():[];
   const response=await fetch("/api/reviews",{method:"POST",signal:AbortSignal.timeout(5000),
-   headers:{"Content-Type":"application/json","X-MusiCX":"review"},body:JSON.stringify({key,vote,reasons})});
+   headers:{"Content-Type":"application/json","X-MusiCX":"review"},body:JSON.stringify({key,vote,reasons,probe})});
   if(!response.ok)throw Error();
   renderTotals(await response.json());
   if(target===scene&&reviewKey()===key&&vote===localStorage.getItem(key)&&reasons.join()===selectedIssues().join())
-   $("reviewStatus").textContent="Im Studio gespeichert";
+   $("reviewStatus").textContent=probe?"Mit Messung #"+probe.number+" im Studio gespeichert":"Im Studio gespeichert";
  }catch{
   if(target===scene&&reviewKey()===key)$("reviewStatus").textContent="Studio nicht erreichbar · Bewertung bleibt im Browser";
  }finally{$("saveReview").disabled=false}
@@ -1370,7 +1412,7 @@ $("saveReview").onclick=async()=>{
 $("likeMix").onclick=()=>vote("likeMix");
 $("dislikeMix").onclick=()=>vote("dislikeMix");
 function updateStyle(s){
- s.heardKey=s.heardLabel=null;
+ s.heardKey=s.heardLabel=s.heardProbe=null;
  s.style=$("transition").value;
  const view=recordedView(s);
  s.swap=bassTiming(view);s.shift=s.swap.shift;
@@ -1601,6 +1643,7 @@ function drawNeedle(){
  if(!s?.waves)return;
  const frame=s.frame||timeline(s.fade,closeUp);
  const t=audition?.view?previewTime(audition,performance.now()):liveTime(s,audio,Date.now());
+ if(audition?.pendingProbe)linkHeardProbe(audition,t);
  const pos=t==null?-1:frame.fraction(t);
  const needle=$("needle");
  needle.hidden=pos<0||pos>1;
@@ -1928,6 +1971,11 @@ $("qUndo").onclick=()=>{if(q.undo.length)qApply(q.undo.pop(),"Änderung rückgä
 $("qReset").onclick=()=>qApply(q.base,"Live-Plan wiederhergestellt");
 function stopMix(){
  const run=audition;audition=null;
+ if(run?.pendingProbe&&scene===run.owner){
+  $("likeMix").disabled=$("dislikeMix").disabled=false;
+  vote();
+  $("voteStatus").textContent="Vor dem Wechsel gestoppt · keine Messung verknüpft";
+ }
  previewReady(run);
  if(run?.compare){
   $("channelA").textContent="A · Klassisch";
@@ -2053,9 +2101,20 @@ async function playTransition(s,queue=null){
   });
   previewReady(run);
   if(!queue&&scene){
+   scene.heardProbe=null;
    scene.heardKey=voteKey(s);
-   scene.heardLabel=s.pilot?"Auto-DJ · "+s.pilot:s.replay?"Messung #"+s.historyNumber:s.warp?"Sync · "+s.variant:"Mix";
+   scene.heardLabel=s.pilot?"Auto-DJ · "+s.pilot:s.warp&&!s.replay?"Sync · "+s.variant:"Mix";
+   run.pendingProbe=heardMeasurement(s);
+   if(run.pendingProbe){
+    run.owner=scene;
+    run.linkAt=s.bassMode==="none"?s.fade/2:s.swap.point;
+    $("likeMix").disabled=$("dislikeMix").disabled=true;
+   }
    vote();
+   if(run.pendingProbe){
+    $("feedback").hidden=true;
+    $("voteStatus").textContent="Bewertung ab dem Wechsel möglich";
+   }
   }
   set(outputId,s.replay?"Messung #"+s.historyNumber+" · aufgezeichneter Tempoverlauf · Rückführung "+s.warp.ramp.toFixed(1)+" s":
    s.warp?"Sync-Hörprobe · "+(s.variant||"Sync-Plan")+" · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
@@ -2104,6 +2163,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber};
  s.recordedMode=historyNumber?p?.mode:null;
  s.recording=historyNumber?p?.recording:null;
+ s.probe=historyNumber?p?.probe:null;
  $("restoreProbe").hidden=!historyNumber;
  $("restoreProbe").disabled=true;
  set("usePlan",historyNumber?"Messung":"Auto-DJ");

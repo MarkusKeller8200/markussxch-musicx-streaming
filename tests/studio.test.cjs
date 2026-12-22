@@ -465,6 +465,48 @@ test("probe playback reproduces renderer clocks, point and ramp without changing
   assert.equal(ctx.probeReplay(pair,{...timing,...change},200),null);
  }
 });
+test("only the original measured preview links a vote after the audible switch",()=>{
+ const a="a".repeat(24),b="b".repeat(24);
+ const probe={number:4,mode:"swap",plan_stamp:"123",transition:[a,b,175,.1,8],
+  reliable:false,deck_b_ms:null,beatPhase:{measured:[1,2,3,4,5]}};
+ const s={probe,historyNumber:4,tracks:[{id:a},{id:b}],end:175,start:.1,fade:8,style:"bass",
+  bassMode:"swap",warp:{},replay:true,heardKey:"variant"};
+ let votes=0;
+ const ctx={...studio,scene:s,vote:()=>votes++,$:()=>({})};
+ for(const name of ["probePhase","heardMeasurement","linkHeardProbe"]){
+  const start=source.indexOf("function "+name+"(");
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ }
+ for(const edit of [{custom:true},{shift:1},{pilot:"auto"},{replay:false},{bassMode:"blend"},
+  {end:174},{tracks:[{id:b},{id:a}]},{probe:{...probe,plan_stamp:undefined}}]){
+  assert.equal(ctx.heardMeasurement({...s,...edit}),null);
+ }
+ const run={owner:s,linkAt:4,pendingProbe:ctx.heardMeasurement(s)};
+ assert.equal(run.pendingProbe.ms,null);
+ ctx.linkHeardProbe(run,3.99);
+ ctx.linkHeardProbe({...run,owner:{}},5);
+ assert.equal(votes,0);
+ ctx.linkHeardProbe(run,4);
+ ctx.linkHeardProbe(run,5);
+ assert.equal(votes,1);
+ assert.equal(s.heardKey,"variant:probe:123");
+ assert.equal(s.heardProbe.number,4);
+});
+test("review flags require a negative vote and complete small offsets",()=>{
+ const element=()=>({children:[],replaceChildren(){this.children=[]},append(...nodes){this.children.push(...nodes)}});
+ const list=element(),ctx={...studio,issueInputs:[],document:{createElement:element},$:()=>list};
+ for(const name of ["probePhase","renderTotals"]){
+  const start=source.indexOf("function "+name+"(");
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ }
+ const d={number:1,vote:"dislikeMix",mode:"swap",ms:0,phase:{measured:[2,-3,0,1,4]},reasons:[]};
+ const probes=[d,{...d,vote:"likeMix"},{...d,ms:null},{...d,approximate:true},
+  {...d,phase:{measured:[2,-3,null,1,4]}},{...d,ms:25}];
+ ctx.renderTotals({good:1,bad:5,probes});
+ assert.match(list.children[0].children[2].textContent,/Nachhören/);
+ assert.ok(list.children.slice(1).every(line=>line.children.length===2));
+ assert.match(list.children[2].children[1].textContent,/Start unsicher/);
+});
 test("mode comparison uses absolute offsets without cancelling early and late starts",()=>{
  const stats=studio.probeModeStats([
   {mode:"swap",reliable:true,deck_b_ms:-30},{mode:"swap",reliable:true,deck_b_ms:10},
