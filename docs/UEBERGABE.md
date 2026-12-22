@@ -6,6 +6,8 @@
 
 Der lokale Sender lief bei der Übergabe im Modus **MusiCX Smart**. Dashboard und separater Hörerplayer waren erreichbar. Der letzte Arbeitsschritt war der [Player mit iFrame](PLAYER.md) (#24–25). Die Wiedergabe, das aktuelle Cover und die eingebettete Vorschau wurden im Browser geprüft. Es gibt keine öffentliche Stream-Adresse. GitHub Pages dient der Projektinformation.
 
+**Phase 1 · 22.12.2026** — #26–28, #67 sind auf dem Pilotbranch umgesetzt bzw. in Prüfung. Die Auswertung der Quellkopien mit `python mix_audit.py --samples 12` ist im Projektstand zusammengefasst. Der bestehende Dashboard-Prozess muss für die neuen Begründungen neu geladen werden. Den Sender weiterlaufen lassen. `python live_check.py` benötigt Zugriff auf lokales Icecast. In der isolierten Sitzung war der Socket gesperrt, der 48-Stunden-Lauf hat nicht begonnen. #29 bleibt offen. Neue Planung #30–66 im GitHub-Backlog, darunter Titelzeiten, Lyrics, Live-Signal und DJ-Sets.
+
 **Empfohlener Wiedereinstieg** — Zuerst den laufenden Sender prüfen. Den Hörvergleich für mehrere intelligente Übergänge und den Puffer im Dauerbetrieb fortsetzen. Die 50-Stunden-Simulation ersetzt keinen 48-Stunden-Livetest. Bei einer Blende wurden nach der Korrektur 14,98 von 15 Sekunden gemessen. Damit ist die Länge für diesen Wechsel bestätigt. Die tatsächliche Beatphase bleibt gesondert zu prüfen.
 
 ## Betrieb
@@ -22,5 +24,5 @@ Die Python-Server in separaten PowerShell-Fenstern laufen lassen. Der Dashboard-
 
 - TagStudioSX bleibt für die Musikpflege zuständig. MusiCX liest dessen Wellenformcache und prüft das Beatgrid lokal mit FFmpeg. Dafür war keine Änderung an TagStudioSX nötig.
 - [Auto-DJ](AUTO-DJ.md) plant mit Reserve für 48 Stunden. Tagesprofile, Camelot, maximal vier BPM Unterschied und sechs Titel Interpretenabstand. Bei unsicherer Analyse vier Sekunden Standardblende. Kein Time-Stretching.
-- Letzter geprüfter Code `4ba84b0` mit 29 erfolgreichen GitHub-Tests. Lokal `python -m unittest discover -s tests`. Vor dem nächsten Schritt Status von PR und CI neu prüfen.
+- Lokal `python -m unittest discover -s tests`. Vor dem nächsten Schritt Status von PR und CI neu prüfen.
 - #9 und #10 stehen auf `triage`. Für diese Aufgaben ist eine ausdrückliche Freigabe nötig. Keine Freigabe für Merge, Release oder öffentlichen Sendebetrieb. [Projektstand](PROJEKTSTAND.md)

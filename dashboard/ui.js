@@ -188,7 +188,7 @@ function renderDJ(data){
  if(mix){
   set("mixTitle",p?.beats?"Geplant · "+p.beats+" Beats · "+p.fade.toFixed(1)+" s":"Standardblende · 4 s");
   set("mixCount",(mix.adaptive||0)+" adaptive Übergänge im Plan");
-  set("mixTiming",p?.beats?"Blende ab "+stamp((p.end-p.fade)*1000)+" · Ende "+stamp(p.end*1000)+" · Einstieg Folgetitel "+p.start.toFixed(2)+" s":"Kein sicherer Beat-Abgleich für dieses Titelpaar");
+  set("mixTiming",p?.beats?"Blende ab "+stamp((p.end-p.fade)*1000)+" · Ende "+stamp(p.end*1000)+" · Einstieg Folgetitel "+p.start.toFixed(2)+" s":mix.reason||"Kein sicherer Beat-Abgleich für dieses Titelpaar");
   set("mixDetails",a?"Analyse · "+a.source+" · "+a.bpm+" BPM · Intro bis "+stamp(a.intro*1000)+" · "+a.breaks.length+" Breaks · Outro ab "+stamp(a.outro*1000)+(p?.beats?" · Berechnete Tempoabweichung bis "+p.drift+" ms":""):"Audioanalyse ausstehend");
   $("mixLine").replaceChildren(...Array.from({length:a?96:0},(_,i)=>{
     const bar=document.createElement("i"),sec=(i+.5)*a.seconds/96;

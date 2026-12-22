@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+**22.12.2026 · Phase 1** — #26–28 und #67 ergänzen Diagnose und Messwerkzeuge. Stichprobe von 558 Paaren mit 441 adaptiven und 117 Standardblenden. Bei zwölf adaptiven Paaren lagen drei geschätzte Phasenversätze über 60 ms und fünf Quellpegelunterschiede über 4 dB. Zwei Paare hatten mindestens einen unsicheren Messpunkt. Prüfungen können sich überschneiden. #29 Gesangsüberschneidungen bleibt offen. #30–66 sind für die folgenden Phasen erfasst.
+
 **22.12.2026** — Interner Pilot auf `feature/musicx-pilot`, [PR #8](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/8) offen. Einstieg und Startbefehle in der [Übergabe](UEBERGABE.md).
 
 | Bereich | Stand im Pilot | Details |

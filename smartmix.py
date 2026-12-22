@@ -113,15 +113,21 @@ def verify_grid(path,t,info):
 
 
 def transition(a,b,x,y):
-    if not x or not y or min(x["out"]["quality"],y["in"]["quality"]) < .26:
-        return None
+    return decision(a,b,x,y)[0]
+
+
+def decision(a,b,x,y):
+    if not x or not y:
+        return None, "Audioanalyse fehlt"
+    if min(x["out"]["quality"],y["in"]["quality"]) < .26:
+        return None, "Beat am Mixpunkt unsicher"
     pa,pb = 60/x["bpm"],60/y["bpm"]
     # Bound the phase error at both ends, with exact alignment at the centre.
     beats = next((n for n in (32,16,8) if n*abs(pa-pb) <= .105
                   and 3 <= n*pa <= 16 and n*pa < min(x["seconds"],y["seconds"])/3
                   and (n<=8 or x["seconds"]-x["outro"]+y["intro"]>=n*pa*.6)),0)
     if not beats:
-        return None
+        return None, "Keine passende Blendenlänge für Tempo und Struktur"
     duration = beats*pa
     end_phase = x["out"]["phase"]
     start_phase = y["in"]["phase"]
@@ -136,13 +142,15 @@ def transition(a,b,x,y):
     start = snap(min(starts,default=max(0,y["sound"]-.25)),start_phase,pb)+beats*(pb-pa)/2
     if start<0:
         start+=pb
-    if (limit-end>8 or start>8 or end-duration<12 or start+duration>y["seconds"]-12
-        or any(r>end-duration and l<end for l,r in x["breaks"])
-        or any(r>start and l<start+duration for l,r in y["breaks"])):
-        return None
+    if limit-end>8 or start>8 or end-duration<12 or start+duration>y["seconds"]-12:
+        return None, "Mixpunkt ausserhalb des sicheren Zeitfensters"
+    if any(r>end-duration and l<end for l,r in x["breaks"]):
+        return None, "Break im auslaufenden Titel"
+    if any(r>start and l<start+duration for l,r in y["breaks"]):
+        return None, "Break im Folgetitel"
     return dict(start=round(start,5),end=round(end,5),fade=round(duration,5),
                 startFade=round(duration,5),beats=beats,drift=round(500*beats*abs(pa-pb)),
-                cue=bool(ends or starts))
+                cue=bool(ends or starts)), None
 
 
 def media(t):
@@ -184,7 +192,14 @@ def metrics(plan, index):
     pair = pairs.get(media(current),{})
     if index+1==len(tracks) or pair.get("next")!=media(tracks[index+1]):
         pair = {}
-    return dict(pair=pair,analysis=cache.get(current["id"]),adaptive=len(pairs),
+    reason = None
+    if not pair:
+        reason = "Kein Folgetitel"
+        if index+1 < len(tracks):
+            nxt = tracks[index+1]
+            _, reason = decision(current,nxt,cache.get(current["id"]),cache.get(nxt["id"]))
+            reason = reason or "Kein bestätigter Mix für dieses Titelpaar"
+    return dict(pair=pair,reason=reason,analysis=cache.get(current["id"]),adaptive=len(pairs),
                 message=progress["message"]), total
 
 

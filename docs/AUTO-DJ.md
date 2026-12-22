@@ -1,5 +1,17 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Phase 1 · Mix und Puffer prüfen
+
+Im Auto-DJ zeigt der nächste Dashboard-Prozess bei vier Sekunden Standardblende den Grund für das aktuelle Paar. Nach einer Planänderung wird der gespeicherte Folgetitel geprüft. Eine noch fehlende Zuordnung bedeutet keine bestätigte adaptive Blende.
+
+`python mix_audit.py --samples 12` zählt alle Entscheidungen und prüft die ersten zwölf adaptiven Paare aus den lokalen Radiokopien mit FFmpeg. Position 1 ist das erste Paar der Momentaufnahme. Mit `--samples 0` entfällt das Dekodieren. Die Rotation bleibt unverändert.
+
+- `phase_ms` schätzt den Versatz der Bassimpulse des Folgetitels gegenüber dem auslaufenden Titel zu Beginn, Mitte und Ende der Blende. Ein positiver Wert bedeutet später. Die Auflösung der Hüllkurve beträgt 10 ms. Lokale Fenster reichen bis zu vier Beats in beide Richtungen. Schwache Impulse ergeben null (JSON). Auch Offbeats können dominante Impulse sein.
+- `level_delta_db` vergleicht mittlere Absolutwerte der Mono-Hüllkurven fünf Sekunden nach und vor der Blende. Negative Werte bedeuten einen leiseren Einstieg. Das Verfahren misst weder LUFS noch den normalisierten Ausgang.
+- Über 60 ms oder 4 dB Betrag markieren Kandidaten für den Hörvergleich. Diese vorläufigen Schwellen verändern keine Cues. Für die Abnahme sind Messungen am gesendeten Mix nötig.
+
+`python live_check.py` aus einer lokalen Konsole mit Zugriff auf Icecast starten. Dashboard und Sender weiterlaufen lassen. Das Programm prüft im Minutenabstand den Mount und die verbleibende Planung. Es schreibt Zeit, Quellenstart, Restpuffer und Planindex in eine neue lokale JSONL-Datei neben rolling.json. Nach 48 Stunden müssen alle Stichproben vorliegen, die Quelle gleich bleiben, die Reserve mindestens 48 Stunden betragen und mindestens eine Zunahme sichtbar sein. Eine Lücke über 90 Sekunden macht den Lauf ungültig. Die Stichproben erkennen keine kurzen Audioaussetzer oder Stille. Ohne gültige erste Messung startet kein Lauf.
+
 ## Intelligente Übergänge
 
 Den Katalog einmal einlesen. Für die Audioanalyse muss FFmpeg im Suchpfad oder über die Umgebungsvariable `MUSICX_FFMPEG` erreichbar sein. Einen laufenden Dashboard-Prozess vorher stoppen. `python pilot.py smart` nutzt den vorhandenen Radiopuffer oder legt ihn neu an. Danach `python dashboard.py` starten. Die Umstellung startet die Quelle neu. Für die feste Vier-Sekunden-Blende `python pilot.py radio` verwenden.

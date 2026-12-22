@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Auto-DJ erklärt Standardblenden. Lokale Prüfwerkzeuge für Beatphase, Quellpegel und 48 Stunden Programmreserve ergänzt (#26–28, #67).
+
 - Separater Live-Player mit aktuellem Cover, Visualisierung, Kopierfunktion und einbettbarer Kompaktansicht (#24, #25).
 
 - Smart-Modus mit Audioanalyse, optionalem TagStudioSX-Cache, dynamischen Übergängen und Vorschau (#19–23).
