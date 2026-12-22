@@ -42,11 +42,18 @@ function render({files,analysis,bounds,pair}){
  bass.set(waves[0].bass,skip*100);
  waves[0].bass=bass;
  const scene={...pair,bounds,grid,waves,detected};
- const plan=sync.syncPlan(scene);
+ let plan=sync.syncPlan(scene);
  if(plan.error)return {error:plan.error};
  if(process.argv[3]==="--phases")return sync.syncChoices(scene,plan).map(option=>({
   variant:option.variant,a:sync.deckPhases(scene,option,0),b:sync.deckPhases(scene,option,1)
  }));
+ let comparison;
+ if(process.argv[3]==="--suggest"){
+  const ratings=sync.syncChoices(scene,plan).map(p=>sync.rateSyncChoice(scene,p));
+  const {pick,reason}=sync.suggestSync(ratings);
+  comparison={count:ratings.length,base:ratings[0].peak,reason,selected:pick?.plan.variant,peak:pick?.peak};
+  if(pick)plan=pick.plan;
+ }
  const seconds=plan.fade+plan.tail;
  const raw=decode(1,hz,2,plan.start+plan.warp.at(seconds)+.2);
  const input=buffer(2,raw.length/2,hz);
@@ -57,7 +64,7 @@ function render({files,analysis,bounds,pair}){
  const output=sync.stretchDeck({createBuffer:buffer},input,plan.start,plan.warp,seconds);
  const mono=output.getChannelData(0),right=output.getChannelData(1);
  for(let i=0;i<mono.length;i++)mono[i]=(mono[i]+right[i])*.5;
- return {forecast:sync.syncProfile(waves,plan),a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,detected,
+ return {comparison,forecast:sync.syncProfile(waves,plan),a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,detected,
   out:plan.end-plan.fade,fade:plan.fade,local:plan.local,estimated:!!plan.estimated};
 }
 process.stdout.write(JSON.stringify(render(JSON.parse(fs.readFileSync(0,"utf8")))));

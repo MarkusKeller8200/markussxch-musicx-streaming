@@ -2701,6 +2701,29 @@ function syncChoices(s,base){
  }
  return options;
 }
+function rateSyncChoice(s,plan){
+ const deckPoints=[0,1].flatMap(i=>deckPhases(s,plan,i).points);
+ const profile=syncProfile(s.waves,plan);
+ const peak=profile.every(Number.isFinite)?Math.max(...profile.map(Math.abs)):null;
+ const gridPeak=deckPoints.every(p=>Number.isFinite(p.ms))?Math.max(...deckPoints.map(p=>Math.abs(p.ms))):null;
+ return {plan,peak,gridPeak};
+}
+function suggestSync(choices){
+ const base=choices[0];
+ const clear=r=>r.peak!=null&&r.gridPeak!=null&&r.peak<=20&&r.gridPeak<=40;
+ if(clear(base))return {reason:"Sync-Plan bereits innerhalb der Richtwerte."};
+ const candidates=choices.slice(1).filter(clear).filter(r=>{
+  if(base.peak==null)return true;
+  if(base.gridPeak==null||base.gridPeak>60)return r.peak<=base.peak+5;
+  return r.peak<=base.peak-10;
+ });
+ if(!candidates.length)return {reason:"Keine ausreichend sichere Alternative. Mixpunkte manuell vergleichen."};
+ const best=Math.min(...candidates.map(r=>r.peak));
+ const shift=r=>r.plan.earlierA+r.plan.laterB;
+ const pick=candidates.filter(r=>r.peak<=best+5)
+  .sort((a,b)=>shift(a)-shift(b)||a.peak-b.peak||a.gridPeak-b.gridPeak)[0];
+ return {pick,reason:pick.plan.variant+" · geschätzt maximal "+pick.peak+" ms zwischen den Decks"};
+}
 function showPhases(s,plan){
  const table=$("phaseGrid"),decks=[0,1].map(i=>deckPhases(s,plan,i));
  const warnings=[];
@@ -2735,9 +2758,23 @@ function prepareSync(s){
  if(plan.error){set("syncInfo",plan.error);return}
  const choices=$("phaseChoices"),options=syncChoices(s,plan);
  choices.replaceChildren();
+ const result=suggestSync(options.map(option=>rateSyncChoice(s,option)));
+ const suggestion=document.createElement("div");
+ suggestion.className="syncSuggestion";
+ const message=document.createElement("span");
+ message.textContent=(result.pick?"Hörvorschlag · ":"")+result.reason;
+ suggestion.append(message);
+ const compare=document.createElement("button");
+ compare.type="button";
+ if(result.pick)suggestion.append(compare);
  function choose(option){
   if(scene!==s||audition?.view)return;
   selectSyncPlan(s,option);
+  if(result.pick){
+   const selected=option===result.pick.plan;
+   compare.textContent=selected?"Zurück zum Sync-Plan":"Vorschlag auswählen";
+   compare.onclick=()=>choose(selected?options[0]:result.pick.plan);
+  }
   for(const button of choices.querySelectorAll("button[data-deck]")){
    const {deck,value}=button.dataset;
    button.setAttribute("aria-pressed",String(option[deck]===Number(value)));
@@ -2758,6 +2795,7 @@ function prepareSync(s){
   }
   choices.append(group);
  }
+ choices.append(suggestion);
  choose(options[0]);
 }
 function selectSyncPlan(s,plan){

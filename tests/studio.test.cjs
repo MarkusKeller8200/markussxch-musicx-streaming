@@ -84,6 +84,52 @@ test("variants cannot cross the lead-in, outro or tempo return bounds",()=>{
  s.bounds.limit=5;
  assert.ok(sync.syncPlan(s).error);
 });
+test("a good plan stays selected and missing candidate measurements never imply zero",()=>{
+ const base={plan:{},peak:20,gridPeak:40};
+ const other={plan:{earlierA:1,laterB:0},peak:2,gridPeak:12};
+ assert.equal(sync.suggestSync([base,other]).pick,undefined);
+ const bad={...base,peak:105};
+ for(const override of [{peak:null},{gridPeak:null},{peak:21},{gridPeak:41}]){
+  assert.equal(sync.suggestSync([bad,{...other,...override}]).pick,undefined);
+ }
+ const s=syncScene(120),p=sync.syncPlan(s);
+ const rating=sync.rateSyncChoice(s,p);
+ assert.equal(rating.peak,null);assert.equal(rating.gridPeak,null);
+});
+test("suggestions favour small cue moves within 5 ms and require a meaningful improvement",()=>{
+ const base={plan:{},peak:25,gridPeak:25};
+ const near={plan:{earlierA:1,laterB:0,variant:"near"},peak:14,gridPeak:15};
+ const far={plan:{earlierA:4,laterB:4,variant:"far"},peak:9,gridPeak:5};
+ assert.equal(sync.suggestSync([base,far,near]).pick,near);
+ assert.equal(sync.suggestSync([base,far,{...near,peak:15}]).pick,far);
+ assert.equal(sync.suggestSync([base,{...near,peak:16}]).pick,undefined);
+ assert.equal(sync.suggestSync([{...base,peak:null},near]).pick,near);
+ assert.equal(sync.suggestSync([{...base,peak:10,gridPeak:236},near]).pick,near);
+ assert.equal(sync.suggestSync([{...base,peak:1,gridPeak:236},near]).pick,undefined);
+ assert.equal(sync.suggestSync([{...base,peak:1,gridPeak:null},near]).pick,undefined);
+});
+test("inspector offers an opt-in comparison and restores both original mix points",()=>{
+ const s=syncScene(120);
+ s.detected=[null,null];
+ const node=()=>({dataset:{},style:{},children:[],append(...xs){this.children.push(...xs)},
+  replaceChildren(){this.children=[]},setAttribute(k,v){this[k]=v},
+  querySelectorAll(){return this.children.flatMap(g=>g.children).filter(b=>b.dataset?.deck)}});
+ const nodes={},ctx={scene:s,audition:null,document:{createElement:node},
+  $:id=>nodes[id]??=node(),set:(id,v)=>{ctx.$(id).textContent=v}};
+ vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),ctx);
+ ctx.rateSyncChoice=(_,plan)=>({plan,peak:plan.earlierA===4&&plan.laterB===1?10:80,gridPeak:15});
+ ctx.prepareSync(s);
+ const initial=s.syncPlan;
+ const button=nodes.phaseChoices.children.at(-1).children.at(-1);
+ assert.equal(initial.earlierA,0);assert.equal(initial.laterB,0);
+ assert.equal(button.textContent,"Vorschlag auswählen");
+ button.onclick();
+ assert.equal(s.syncPlan.earlierA,4);assert.equal(s.syncPlan.laterB,1);
+ assert.equal(button.textContent,"Zurück zum Sync-Plan");
+ assert.equal(ctx.audition,null);
+ button.onclick();
+ assert.equal(s.syncPlan,initial);
+});
 test("sync preserves a two-beat bar offset and respects outro",()=>{
  const s=syncScene(120),p=sync.syncPlan(s);
  assert.equal(p.bars,4);

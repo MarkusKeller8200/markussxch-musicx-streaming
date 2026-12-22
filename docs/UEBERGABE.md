@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #124 — Live-Serie abgeschlossen, 7 von 10 Startmessungen gültig, Median +16,5 ms. Inspector vergleicht bis zu 16 Mixvarianten. Bei Paar 1, 2 und 8 sank die maximale absolute Bassabweichung an fünf Punkten der offline gerenderten Sync-Hörprobe von 238 auf 14, 45 auf 4 und 239 auf 7 ms. Nr. 8 hatte keine verlässliche Live-Startmessung. Bei 9 und 10 keine geeignete Alternative. Musikalischer Hörvergleich offen. Keine Änderung am Sender.
+
 22.12.2026 · #123 — Beim Öffnen von Dashboard oder Live Studio startet das Live-Vorhören einmal mit 50 %. Manueller Stopp bleibt bis zum nächsten Einstieg erhalten. Web Locks verhindern paralleles Live-Vorhören in mehreren Dashboard-Tabs, sofern unterstützt. Bei gesperrtem Autoplay zeigt der Miniplayer einen Hinweis. Mix-Hörproben bleiben manuell.
 
 22.12.2026 · #121/#122 — Bassphase je Deck an fünf Stellen im Mix Inspector. A früher und B später getrennt um 1, 4 oder 8 ganze Takte für die Sync-Hörprobe wählbar. Messung 1 im Browser geprüft. Bei A −8 und B +8 Takten geschätzt maximal 11 ms zwischen den Decks. Musikalischer Hörvergleich offen. Keine Änderung der Sendung oder gespeicherter Mixpunkte.
