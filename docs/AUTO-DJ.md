@@ -2,6 +2,14 @@
 
 ## Live Studio
 
+Wähle unter «Vorhören» zuerst die Vorgabe und danach den Bassmodus. «Basswechsel» kombiniert gerundete Lautstärkekurven mit «Tauschen». Die anderen Vorgaben starten ohne Bassfilter. «Hoch zu Tief» filtert die Höhen von A heraus, «Tief zu Hoch» die Tiefen. «Echo-Out» fügt zwei verzögerte Wiederholungen hinzu. Die Effekte gelten nur für die aktuelle Vorschau. Ein Titelwechsel setzt sie zurück.
+
+Die weisse Linie zeigt die Lautstärke, die orange Kurve die Bassabsenkung bei 150 Hz. «Keine» lässt den Bass unverändert. «Crossfade» senkt A über die ganze Blende um 24 dB ab und hebt B aus der Absenkung an. «Einblenden» bearbeitet nur B, «Ausblenden» nur A. «Tauschen» wechselt innerhalb von 12 ms, «Tauschblende» über ungefähr einen Beat. Plus und Minus verschieben diesen Wechsel in Beat-Schritten. Ohne Tempo liegt er in der Mitte. «Manuell» erlaubt getrennte End- und Anfangspegel von −36 bis 0 dB. Die Hörbewertung bleibt im Browser je Titelpaar, Zeiten und Effektkombination. Erneuter Klick entfernt sie.
+
+Der Inspector hebt jeden vierten Rasterschlag hervor. Die tatsächliche Takt-Eins ist unbekannt. «Planraster» kennzeichnet eine Schätzung aus Mixpunkt und Tempo. Intro und Outro erscheinen nur bei vorhandenen Daten im sichtbaren Ausschnitt.
+
+Der letzte Stream-Messwert gehört zur Messreihe und ist vom kommenden Titelpaar unabhängig. «Messreihe laden» liest die letzte Zeile einer lokalen JSONL-Datei bis 1 MiB als Momentaufnahme. Neuladen der Seite schaltet zurück auf die automatische Anzeige. Vorläufige Orientierung für den Betrag des Versatzes von Deck B gegenüber dem Plan gilt bis 20 ms als gering, bis 40 ms als prüfenswert und darüber als auffällig. Unsichere Werte bleiben neutral. Die Messung erfasst keine Drift innerhalb der Blende.
+
 Mit «Mix anpassen» stellst du den Blendenbeginn auf Deck A, die Blendenlänge von 1 bis 16 Sekunden und den Einstieg auf Deck B ein. Die Tasten für Deck B verschieben den Einstieg in 5-ms-Schritten. Die Blende beginnt spätestens am gültigen Outro-Cue. Für die Vorschau bleiben vier Sekunden vor und nach der Blende frei.
 
 Gültige Änderungen speichert der Browser für das Titelpaar in dieser Reihenfolge. Öffne «Mix anpassen» nach dem Neuladen erneut. Wechsle zwischen «Auto-DJ» und «Eigener Mix» und wähle jeweils «Mix vorhören». «Zurücksetzen» löscht die eigene Variante für dieses Paar. Der Sendeplan bleibt unverändert.

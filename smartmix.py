@@ -203,6 +203,29 @@ def update(state,cache):
     return pairs
 
 
+def last_probe():
+    """Only expose timing, never local paths or track metadata."""
+    try:
+        path = max(rolling.STATE.parent.glob("mix-probe-*.jsonl"))
+        if path.is_symlink():
+            return None
+        with path.open("rb") as f:
+            f.seek(max(0, f.seek(0, 2) - 4096))
+            lines = f.read().splitlines()
+        for line in reversed(lines):
+            try:
+                row = json.loads(line)
+                n, ms = row["number"], row["deck_b_ms"]
+                if type(n) is int and 0 < n < 10**9:
+                    ok = row["reliable"] is True and type(ms) in (float, int) and math.isfinite(ms)
+                    return dict(number=n, reliable=ok, deck_b_ms=ms if ok else None)
+            except (ValueError, KeyError, TypeError, OverflowError):
+                continue
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def metrics(plan, index):
     tracks = plan["tracks"]
     folder = Path(plan["folder"])
@@ -233,7 +256,8 @@ def metrics(plan, index):
             reason = reason or "Kein bestätigter Mix für dieses Titelpaar"
     adaptive = sum(bool(p.get("beats")) for p in pairs.values())
     return dict(pair=pair,reason=pair.get("reason",reason),analysis=cache.get(current["id"]),adaptive=adaptive,
-                message=progress["message"]), total
+                nextAnalysis=cache.get(tracks[index+1]["id"]) if index+1<len(tracks) else None,
+                probe=last_probe(), message=progress["message"]), total
 
 
 def bootstrap():

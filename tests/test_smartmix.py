@@ -10,6 +10,15 @@ from test_rolling import choose
 
 
 class SmartTest(unittest.TestCase):
+    def test_probe_reads_only_timing_and_ignores_partial_last_row(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
+            self.assertIsNone(m.last_probe())
+            log = Path(folder)/"mix-probe-123.jsonl"
+            log.write_text('{"number":2,"deck_b_ms":-3,"reliable":true,"extra":"private"}\n{"number":')
+            self.assertEqual(m.last_probe(), dict(number=2, deck_b_ms=-3, reliable=True))
+            log.write_text('{"number":3,"deck_b_ms":null,"reliable":false}\n')
+            self.assertEqual(m.last_probe(), dict(number=3, deck_b_ms=None, reliable=False))
+
     def setUp(self):
         self.track = dict(cues=[1000,179000],bpm=120)
         self.info = dict(bpm=120,seconds=180,intro=12,outro=168,tail=180,

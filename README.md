@@ -17,7 +17,7 @@ Für das laufend ergänzte Programm zuerst den lokalen Musikkatalog erstellen, d
 
 [Lokale Musikbibliothek](docs/MUSIKBIBLIOTHEK.md) mit MP3-Import, Filtern und Vorhören. Der Katalog bleibt ausserhalb des Repositorys.
 
-Für das [MusiCX-Dashboard](http://127.0.0.1:18081/) nach dem Start des Streams in einem zweiten Terminal `python dashboard.py` ausführen. [Anleitung](docs/TESTSTREAM.md#lokales-dashboard). Im [Live Studio](http://127.0.0.1:18081/#studio) zeigt der Mix Inspector beide Wellenformen und spielt den geplanten Übergang auf Wunsch lokal ab. Unter «Mix anpassen» kannst du eine eigene Variante pro Titelpaar speichern und mit dem Auto-DJ vergleichen.
+Für das [MusiCX-Dashboard](http://127.0.0.1:18081/) nach dem Start des Streams in einem zweiten Terminal `python dashboard.py` ausführen. [Anleitung](docs/TESTSTREAM.md#lokales-dashboard). Im [Live Studio](http://127.0.0.1:18081/#studio) zeigt der Mix Inspector beide Wellenformen und spielt den geplanten Übergang auf Wunsch lokal ab. Unter «Mix anpassen» kannst du eine eigene Variante pro Titelpaar speichern und mit dem Auto-DJ vergleichen. Der [Mix Inspector](docs/AUTO-DJ.md#live-studio) bietet fünf Übergänge und eine separate Basssteuerung zum lokalen Vorhören.
 
 Mit Docker Compose und Python 3 startet `python pilot.py up` den [lokalen Teststream](http://127.0.0.1:18000/musicx.mp3). Vor dem Abhören die Lautstärke reduzieren. `python pilot.py down` beendet ihn.
 

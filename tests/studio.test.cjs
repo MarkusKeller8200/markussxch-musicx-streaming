@@ -6,11 +6,66 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
-for (const name of ["peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft"]) {
+for (const name of ["peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
+                    "probeReading","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
   assert.notEqual(start,-1);
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
+
+test("bass swap snaps to deck A and stays inside the fade",()=>{
+  const s={end:100,fade:8,grid:[{first:.05,bpm:120}],shift:1};
+  assert.ok(Math.abs(studio.bassTiming(s).point-4.55)<1e-8);
+  assert.ok(studio.bassTiming({...s,shift:-100}).point>0);
+  assert.ok(studio.bassTiming({...s,shift:100}).point<8);
+  assert.equal(studio.bassTiming({...s,grid:[],tracks:[{}]}).point,4);
+});
+
+test("bass envelopes keep the incoming and outgoing controls independent",()=>{
+  const s={fade:8,swap:{beat:.5,point:4},dbA:-12,dbB:-30};
+  for(const [mode,a,b,width] of [["none",0,0,8],["in",0,-24,8],["out",-24,0,8],
+   ["cross",-24,-24,8],["swap",-24,-24,.012],["blend",-24,-24,.5],["manual",-12,-30,8]]){
+    s.bassMode=mode;
+    const left=studio.bassEnvelope(s,0),right=studio.bassEnvelope(s,1);
+    assert.equal(left[1][1],a);assert.equal(right[0][1],b);
+    assert.equal(left[0][1],0);assert.equal(right[1][1],0);
+    assert.ok(Math.abs(left[1][0]-left[0][0]-width)<1e-7);
+  }
+  assert.notEqual(studio.voteKey(s),studio.voteKey({...s,dbA:-8}));
+  assert.ok(Math.abs(studio.levelAt(1,.5,true)**2-.5)<1e-8);
+});
+
+test("preview sends both bass ramps to the same beat and chains filters and echoes",()=>{
+  const events=[];
+  const parameter=()=>({
+    setValueAtTime(v,t){events.push([v,t])},
+    linearRampToValueAtTime(v,t){events.push([v,t])},
+    exponentialRampToValueAtTime(v,t){assert.ok(v>0)}
+  });
+  const node=()=>({gain:parameter(),frequency:parameter(),Q:{},delayTime:{},links:[],
+    connect(n){this.links.push(n)}});
+  const ctx={sampleRate:48000,createGain:node,createBiquadFilter:node,createDelay:node};
+  const s={fade:8,swap:{point:4,beat:.5},bassMode:"swap"};
+  for(const style of ["bass","fade","up","down","echo"])for(const i of [0,1]){
+    const src=node(),output=node();
+    events.length=0;
+    studio.wirePreview(ctx,src,output,{...s,style},i,10);
+    const eq=src.links[0];
+    assert.equal(eq.type,"lowshelf");
+    assert.deepEqual(events.slice(0,2),[[i?-24:0,13.994],[i?0:-24,14.006]]);
+    if(!i&&style==="echo")assert.equal(eq.links.length,3);
+    if(!i&&style==="up")assert.equal(eq.links[0].type,"highpass");
+    if(!i&&style==="down")assert.equal(eq.links[0].type,"lowpass");
+  }
+});
+
+test("timing bands use absolute offsets and ignore unreliable readings",()=>{
+  for(const [ms,grade] of [[-20,"good"],[26.5,"check"],[40,"check"],[-59.5,"poor"]]){
+    assert.equal(studio.probeReading({number:1,reliable:true,deck_b_ms:ms}).grade,grade);
+  }
+  assert.equal(studio.probeReading({number:2,reliable:false,deck_b_ms:0}).grade,"");
+  assert.throws(()=>studio.probeReading({}));
+});
 
 test("manual fade starts by the named outro or a matching analysis",()=>{
   const a={ms:354429}, b={ms:302106}, analysis={seconds:354.4,outro:332};

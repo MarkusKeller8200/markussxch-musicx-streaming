@@ -83,9 +83,45 @@
 <div class="inspectActions"><button id="editMix" aria-controls="mixEditor" aria-expanded="false" disabled>Mix anpassen</button><button id="zoomMix" aria-pressed="false">Zoom</button><button id="listenMix" disabled>Mix vorhören</button></div></div>
 <div id="mixMessage" role="status">Lade Übergang …</div>
 <div id="mixPanel" hidden>
+<div class="mixReadings">
+<div><small>Auto-DJ · nächster Übergang</small><b id="planReason"></b></div>
+<div><small>Letzte Stream-Messung · separat</small><b id="probeResult">Keine Messung</b></div>
+<label class="probeFile">Messreihe laden<input id="probeFile" type="file" accept=".jsonl" aria-label="Lokale Messreihe laden"></label>
+</div>
 <div class="deckName"><strong>A</strong><b id="deckA"></b><span id="metaA"></span></div>
 <div class="mixPlot"><canvas id="mixWaves" aria-label="Gemeinsame Zeitachse der beiden Titel mit Mixbereich und Blendenkurven"></canvas><div id="needle" hidden></div></div>
 <div class="deckName incoming"><strong>B</strong><b id="deckB"></b><span id="metaB"></span></div>
+<div class="presetBar">
+<label for="transition">Vorhören</label>
+<select id="transition" disabled>
+<option value="fade">Überblenden</option>
+<option value="bass">Basswechsel</option>
+<option value="down">Hoch zu Tief</option>
+<option value="up">Tief zu Hoch</option>
+<option value="echo">Echo-Out</option>
+</select>
+<label for="bassMode">Bass</label>
+<select id="bassMode" disabled>
+<option value="none">Keine</option>
+<option value="cross">Crossfade</option>
+<option value="in">Einblenden</option>
+<option value="out">Ausblenden</option>
+<option value="swap">Tauschen</option>
+<option value="blend">Tauschblende</option>
+<option value="manual">Manuell</option>
+</select>
+<span id="bassPoint" hidden><button id="bassPrev" aria-label="Bass einen Beat früher">−</button> <b id="bassTime"></b> <button id="bassNext" aria-label="Bass einen Beat später">+</button></span>
+<div id="bassManual" hidden>
+<label>A am Ende <input type="range" id="bassA" min="-36" max="0" value="-24"><output id="dbA"></output></label>
+<label>B zu Beginn <input type="range" id="bassB" min="-36" max="0" value="-24"><output id="dbB"></output></label>
+</div>
+<span id="styleHint"></span>
+<div id="voteBox" role="group" aria-label="Hörbewertung dieser Vorschau">
+<button id="likeMix" aria-label="Gelungen" aria-pressed="false">👍</button>
+<button id="dislikeMix" aria-label="Unsauber" aria-pressed="false">👎</button>
+<span id="voteStatus" role="status"></span>
+</div>
+</div>
 <div id="mixEditor" hidden>
 <div class="editHead">
 <div class="mixChoice" role="group" aria-label="Variante vorhören">
@@ -120,7 +156,7 @@
 <div class="editFoot"><span id="editStatus" role="status"></span><button id="clearMix">Zurücksetzen</button></div>
 </div>
 <div class="mixFacts"><span id="exitA"></span><span id="enterB"></span><span id="difference"></span></div>
-<div id="mixLegend">Senkrechte Linien · Beats &nbsp; / &nbsp; Gelbe Marken · Cues &nbsp; / &nbsp; Kurven · Geplante Lautstärke</div>
+<div id="mixLegend">Beatlinien · jeder 4. Beat betont &nbsp; / &nbsp; Gelb · Cue &nbsp; / &nbsp; Orange · Outro &nbsp; / &nbsp; Blau · Intro-Ende &nbsp; / &nbsp; Grün · Mixbereich</div>
 </div>
 </section>
 <div class="stats" id="stream">
