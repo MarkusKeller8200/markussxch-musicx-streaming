@@ -385,7 +385,7 @@ for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility",
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
 
-for(const name of ["probeSummary","probePoints","probeDetails","probePosition","probeMode","probeModeStats"]){
+for(const name of ["probeSummary","probePoints","probeModeLabel","probeDetails","probePosition","probeMode","probeModeStats"]){
  const start=source.indexOf("function "+name+"(");
  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
@@ -400,6 +400,38 @@ test("probe meter preserves direction, clips at 60 ms and leaves uncertain readi
  assert.equal(studio.probeDetails({mode:"none",beats:0}),"Klassisch");
  assert.equal(studio.probeDetails({mode:"blend"}),"Weicher Basswechsel");
  assert.equal(studio.probeDetails({mode:"constructor",beats:-4,bpm:"128"}),"");
+});
+test("inspector opens recorded bass modes, restores after edits and clears them on return to live",async()=>{
+ const els={},$=id=>els[id]??={dataset:{},setAttribute(){},getContext:()=>({clearRect(){}})};
+ const ctx={...studio,$,set:(id,text)=>$(id).textContent=text,scene:null,clockTrack:null,
+  location:{hash:"#studio"},needleFrame:0,requestAnimationFrame:()=>0,cancelAnimationFrame(){},
+  animateInspector(){},studioGrid:()=>null,explainMix(){},mixBounds:()=>({limit:null}),
+  stopMix(){},clockText:String,reference:async()=>[1],prepareEditor(){},drawMix(){},
+  syncQueue(){},audition:null,selectMix(custom){assert.equal(custom,false)}};
+ for(const name of ["applyProbePreset","restorePlan","inspect"]){
+  const start=source.indexOf("function "+name+"(");
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ }
+ const data={current:{id:"a",ms:200000,bpm:120},queue:[{id:"b",ms:210000,bpm:120}],
+  live:true,mix:{pair:{end:180,start:0,fade:8},reason:"test"}};
+ for(const mode of ["swap","blend","none","unknown","manual","swap"]){
+  data.mix.pair.mode=mode;
+  ctx.inspect(data,true,1);
+  await new Promise(resolve=>setImmediate(resolve));
+  const bass=mode==="swap"||mode==="blend";
+  assert.equal($("transition").value,bass?"bass":"fade");
+  assert.equal($("bassMode").value,bass?mode:"none");
+  assert.equal($("restoreProbe").disabled,false);
+  ctx.scene.shift=2;$("bassMode").value="cross";
+  ctx.restorePlan();
+  assert.equal(ctx.scene.shift,0);
+  assert.equal($("bassMode").value,bass?mode:"none");
+ }
+ ctx.scene.pinned=false;
+ ctx.inspect(data,true);
+ assert.equal($("restoreProbe").hidden,true);
+ assert.equal($("bassMode").value,"none");
+ assert.equal($("transition").value,"fade");
 });
 test("mode comparison uses absolute offsets without cancelling early and late starts",()=>{
  const stats=studio.probeModeStats([

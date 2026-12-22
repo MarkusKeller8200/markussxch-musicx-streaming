@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Mix Inspector übernimmt die Blendenart aus dem Messverlauf und stellt sie auf Wunsch wieder her (#145).
+
 - Im Studio Blendenarten nach absoluter Startabweichung vergleichen und gezielt filtern (#144).
 
 - Messverlauf im Studio mit grafischem Startversatz, grösster Abweichung und Übergangsart (#143).

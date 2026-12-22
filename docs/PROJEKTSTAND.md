@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #145 · Messverlauf → Im Inspector öffnen → Mix vorhören übernimmt die gespeicherte Blendenart. «Messung wiederherstellen» setzt Mixpunkte, Effekt und Beatverschiebung zurück. Kein Audiomitschnitt, keine exakte Reproduktion der Tempoautomatik. Bei fehlendem Modus klassische Vorschau mit Hinweis.
+
 22.12.2026 · #144 · Im Studio nach Blendenart filtern und den Median der absoluten Startabweichung vergleichen. Ohne Modus bleibt der Vergleich ausgeblendet. Vor dem Dashboard-Neustart über «Messreihe laden» mit der aktuellen JSONL-Datei testen.
 
 22.12.2026 · #143 · Live-Studio zeigt Startversatz mit Mittelmarke und maximaler absoluter Abweichung. Lokale Messdateien zeigen vorhandene Mixdaten direkt, der automatische Verlauf liefert Modus, BPM und Beats nach dem nächsten Dashboard-Start. Kein Neustart während der Messung.

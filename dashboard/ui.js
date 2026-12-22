@@ -828,6 +828,7 @@ function selectMix(custom,save=false){
    mixStatus("Für dieses Titelpaar im Browser gespeichert");
   }catch{mixStatus("Nur für diese Ansicht · Speicher nicht verfügbar",true)}
  }else if(custom)mixStatus(s.saved?"Gespeicherte Variante":"Entwurf · Änderungen werden lokal gespeichert");
+ else if(s.historyNumber)mixStatus("Mixpunkte aus Messung #"+s.historyNumber);
  else mixStatus(s.saved?"Auto-DJ aktiv · Eigener Mix bleibt gespeichert":"Auto-DJ aktiv · Werte zum Anpassen ändern");
  s.end=custom?d.out+d.fade:s.plan.end;
  s.start=custom?d.start:s.plan.start;
@@ -867,10 +868,18 @@ $("editMix").onclick=()=>{
  const open=$("mixEditor").hidden;
  $("mixEditor").hidden=!open;
  $("editMix").setAttribute("aria-expanded",String(open));
- if(open&&scene.saved)selectMix(true);
+ if(open&&scene.saved&&!scene.historyNumber)selectMix(true);
  else if(!open)selectMix(false);
 };
-$("usePlan").onclick=()=>selectMix(false);
+function restorePlan(){
+ if(!scene?.waves?.every(Boolean))return;
+ if(scene.historyNumber){
+  scene.shift=0;
+  applyProbePreset(scene.recordedMode);
+ }
+ selectMix(false);
+}
+$("restoreProbe").onclick=$("usePlan").onclick=restorePlan;
 $("useDraft").onclick=()=>selectMix(true);
 for(const id of ["editOut","editFade","editIn"])$(id).oninput=()=>selectMix(true,true);
 for(const el of $("mixEditor").querySelectorAll("[data-field]"))el.onclick=()=>{
@@ -896,7 +905,7 @@ $("clearMix").onclick=()=>{
  try{localStorage.removeItem(scene.storage)}catch{mixStatus("Speicher nicht verfügbar",true);return}
  scene.saved=false;scene.shift=0;$("transition").value="fade";$("bassMode").value="none";$("bassA").value=$("bassB").value="-24";
  fillDraft(defaultDraft(scene.plan,scene.bounds));
- selectMix(false);
+ restorePlan();
 };
 function gradeFor(ms){
  return !Number.isFinite(ms)?"":Math.abs(ms)<=20?"good":Math.abs(ms)<=40?"check":"poor";
@@ -985,11 +994,21 @@ function probeSummary(rows){
  const worst=values.length?Math.max(Math.abs(values[0]),Math.abs(values.at(-1))):null;
  return {target:target>=rows.length?target:null,valid:values.length,median,worst};
 }
+function probeModeLabel(mode){
+ if(mode==="swap")return "Basswechsel";
+ if(mode==="blend")return "Weicher Basswechsel";
+ if(mode==="none")return "Klassisch";
+ return "";
+}
+function applyProbePreset(mode){
+ const bass=mode==="swap"||mode==="blend";
+ $("transition").value=bass?"bass":"fade";
+ $("bassMode").value=bass?mode:"none";
+}
 function probeDetails(row){
  const parts=[];
- if(row.mode==="swap")parts.push("Basswechsel");
- if(row.mode==="blend")parts.push("Weicher Basswechsel");
- if(row.mode==="none")parts.push("Klassisch");
+ const label=probeModeLabel(row.mode);
+ if(label)parts.push(label);
  if(Number.isFinite(row.bpm)&&row.bpm>0&&row.bpm<=400)parts.push(row.bpm.toLocaleString("de-CH",{maximumFractionDigits:2})+" BPM");
  if(Number.isInteger(row.beats)&&row.beats>0&&row.beats<=1024)parts.push(row.beats+" Beats");
  return parts.join(" · ");
@@ -1016,10 +1035,11 @@ async function openProbe(row){
   const [a,b]=await response.json();
   if(revision!==probeRevision||location.hash!=="#studio")return;
   if(a.id!==p.a||b.id!==p.b||!(p.end<=a.ms/1000+.001&&p.start+p.fade<=b.ms/1000+.001))throw Error();
-  const description="Messung #"+row.number+" · lokal rekonstruierte Blende";
+  p.mode=probeMode(row);
+  const description="Messung #"+row.number+" · "+(probeModeLabel(p.mode)||"Blendenart fehlt, klassische Vorschau")+" · lokal rekonstruiert";
   inspect({current:a,queue:[b],live:true,mix:{pair:p,analysis:a.analysis,nextAnalysis:b.analysis,
    reason:description}},true,row.number);
-  set("probeNote","Mix vorhören spielt die lokalen Dateien mit den gespeicherten Mixpunkten.");
+  set("probeNote","«Mix vorhören» nutzt die lokalen Titel und Mixpunkte. Der Auto-DJ berechnet eine eigene Variante.");
   $("mixPanel").scrollIntoView({block:"nearest"});
  }catch{if(revision===probeRevision)set("probeNote","Titelpaar oder passende Mixpunkte nicht verfügbar.")}
 }
@@ -2008,7 +2028,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  }
  const end=p?.end??a.ms/1000,fade=p?.fade??4,start=p?.start??0;
  const key=JSON.stringify([data.testWindow?.plan.stamp,data.stream_start_iso8601,a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
- if(scene?.key===key){scene.clock=clockTrack;return}
+ if(!historyNumber&&!scene?.historyNumber&&scene?.key===key){scene.clock=clockTrack;return}
  stopMix();
  const phase=data.mix?.analysis;
  const next=data.mix?.nextAnalysis;
@@ -2017,6 +2037,10 @@ function inspect(data,previewFinished=false,historyNumber=null){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber};
+ s.recordedMode=historyNumber?p?.mode:null;
+ $("restoreProbe").hidden=!historyNumber;
+ $("restoreProbe").disabled=true;
+ set("usePlan",historyNumber?"Messung":"Auto-DJ");
  s.testWindow=data.testWindow||data.engineWindow;s.testSource=data.testSource;
  set("planHeading",historyNumber?"Messverlauf · Hörprobe":data.testSource?"Teststream · nächster Übergang":"Auto-DJ · nächster Übergang");
  if(historyNumber){
@@ -2031,7 +2055,8 @@ function inspect(data,previewFinished=false,historyNumber=null){
  $("pilotListen").disabled=true;set("pilotReason","");
  $("phasePanel").hidden=true;
  explainMix(s,data.mix);$("feedback").hidden=true;$("voteStatus").textContent="";
- $("transition").value="fade";$("bassMode").value="none";$("bassMode").disabled=true;$("bassManual").hidden=true;
+ applyProbePreset(s.recordedMode);
+ $("bassMode").disabled=true;$("bassManual").hidden=true;
  for(const id of ["transition","likeMix","dislikeMix"])$(id).disabled=true;
  $("bassPoint").hidden=true;$("styleHint").textContent="";
  const limit=mixBounds(a,b,phase).limit;
@@ -2060,6 +2085,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
   if(s!==scene)return;
   s.waves=waves;
   const ready=waves.every(Boolean);
+  $("restoreProbe").disabled=!ready;
   $("listenMix").disabled=!ready;
   prepareEditor(s);$("mixEditor").inert=false;
   set("mixMessage",ready?s.summary:"Wellenform unvollständig · Audioquelle prüfen");
