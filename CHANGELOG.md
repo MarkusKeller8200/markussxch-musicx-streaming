@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Automatisches Live-Vorhören auf Dashboard und Live Studio mit 50 % Startlautstärke und Hinweis bei blockierter Wiedergabe (#123).
+
 - Bassphase je Deck visualisiert und alternative Mixpunkte in ganzen Takten für die lokale Sync-Hörprobe ergänzt (#121, #122).
 
 - Unterbrochene Beatmessungen im lokalen Studio fortsetzen (#119). Offline-Prüfung auf wiederholten Versatz um einen halben Beat pro Deck (#120).

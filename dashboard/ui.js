@@ -161,9 +161,18 @@ function miniControl(){
 }
 miniControl();
 $("miniPlay").onclick=()=>$("play").click();
+let liveEntry=true,liveRequest=0,releaseLive=null,liveHint="";
+function liveNotice(message){
+ liveHint=message;
+ $("miniArtist").textContent=message||$("artist").textContent;
+ $("miniPlay").title=message;
+}
 function stop(message=""){
+ liveRequest++;liveEntry=false;
  active=false;miniControl();
  if(audio){audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();audio=null}
+ if(releaseLive){releaseLive();releaseLive=null}
+ liveNotice("");
  document.body.classList.remove("playing");
  $("play").innerHTML=icon("play")+"Vorhören";
  $("elapsed").hidden=!message;
@@ -188,10 +197,9 @@ function volume(){
 }
 $("volume").oninput=volume;
 $("mute").onclick=()=>{$("volume").value=Number($("volume").value)?0:previous;volume()};
-$("play").onclick=async()=>{
- if(active)return stop();
- if(!live)return;
+async function playLive(automatic){
  if(audition){stopMix();if(scene)set("mixMessage",scene.summary)}
+ liveNotice("");
  const player=new Audio();
  $("trackaudio").pause();
  audio=player;active=true;startVolume();miniControl();
@@ -204,8 +212,50 @@ $("play").onclick=async()=>{
   if(audio!==player)return;
   document.body.classList.add("playing");
   $("elapsed").hidden=false;
- }catch{if(audio===player)stop("Vorhören fehlgeschlagen")}
+ }catch(error){
+  if(audio!==player)return;
+  const blocked=automatic&&error.name==="NotAllowedError";
+  stop(blocked?"Zum Vorhören auf Play klicken":"Vorhören fehlgeschlagen");
+  if(blocked)liveNotice("Live starten · Play drücken");
+ }
+}
+function otherPreview(){
+ return !!audition||!$("trackaudio").paused;
+}
+function requestLive(automatic){
+ const request=++liveRequest;
+ liveEntry=false;
+ function start(lock){
+  if(request!==liveRequest||active||!live)return;
+  if(automatic&&(document.hidden||otherPreview()))return;
+  if(!lock){liveNotice("Live läuft in anderem Tab");return}
+  // Keep the cross-tab lock only for the lifetime of this player.
+  return new Promise(resolve=>{
+   releaseLive=resolve;
+   playLive(automatic).catch(()=>{if(request===liveRequest)stop("Vorhören fehlgeschlagen")});
+  });
+ }
+ if(navigator.locks){
+  navigator.locks.request("musicx-live-monitor",{ifAvailable:true},start)
+   .catch(()=>{if(request===liveRequest&&!active)start(true)});
+ }else start(true);
+}
+function autoLive(){
+ if(!liveEntry)return;
+ if(!["","#dashboard","#studio"].includes(location.hash)||active||otherPreview()){
+  liveEntry=false;return;
+ }
+ if(live&&!document.hidden)requestLive(true);
+}
+$("play").onclick=()=>{
+ if(active)return stop();
+ if(live)requestLive(false);
 };
+window.addEventListener("hashchange",()=>{
+ if(!active)liveRequest++;
+ liveEntry=true;autoLive();
+});
+document.addEventListener("visibilitychange",autoLive);
 window.addEventListener("pagehide",()=>{if(active)stop()});
 function set(id,txt,ok=false){
  const el=$(id);el.textContent=txt??"—";el.classList.toggle("ok",ok);
@@ -258,7 +308,8 @@ async function refresh(){
    set("mixinfo",song.bpm+" BPM · "+song.key);
  }
  set("miniTitle",$("title").textContent);
- set("miniArtist",$("artist").textContent);
+ set("miniArtist",live?liveHint||$("artist").textContent:$("artist").textContent);
+ autoLive();
  const cover=$("miniCover");
  if(cover.getAttribute("src")!==image){
   cover.onerror=()=>{cover.onerror=null;cover.src="/symbol.jpg"};

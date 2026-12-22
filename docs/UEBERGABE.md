@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #123 — Beim Öffnen von Dashboard oder Live Studio startet das Live-Vorhören einmal mit 50 %. Manueller Stopp bleibt bis zum nächsten Einstieg erhalten. Web Locks verhindern paralleles Live-Vorhören in mehreren Dashboard-Tabs, sofern unterstützt. Bei gesperrtem Autoplay zeigt der Miniplayer einen Hinweis. Mix-Hörproben bleiben manuell.
+
 22.12.2026 · #121/#122 — Bassphase je Deck an fünf Stellen im Mix Inspector. A früher und B später getrennt um 1, 4 oder 8 ganze Takte für die Sync-Hörprobe wählbar. Messung 1 im Browser geprüft. Bei A −8 und B +8 Takten geschätzt maximal 11 ms zwischen den Decks. Musikalischer Hörvergleich offen. Keine Änderung der Sendung oder gespeicherter Mixpunkte.
 
 22.12.2026 · #119/#120 — Messverlauf zeigt den Prozessstatus und kann die letzte unterbrochene lokale Serie im MusiCX-Terminal fortsetzen. Fortsetzung ab 7 von 10 über den Starter bestätigt. Bei Messung 1 zeigte die Offline-Analyse auf A an vier von fünf Stellen 236 ms neben dem Raster bei 124 BPM. Ein Gegenschlag ist möglich. Hörkontrolle vor jeder Korrektur. Die Streamwerte messen den Startversatz, keine musikalische Eins.

@@ -562,6 +562,76 @@ test("local drafts belong to an ordered pair and track lengths",()=>{
   assert.notEqual(studio.mixKey(a,b),studio.mixKey(a,{...b,ms:25001}));
 });
 
+function liveHarness(hash,locks){
+ const nodes={},events={},plays=[];
+ const $=id=>nodes[id]??={paused:true,pause(){this.paused=true},setAttribute(){},classList:{toggle(){}}};
+ const addEventListener=(event,fn)=>{events[event]=fn};
+ const ctx={$,events,plays,live:true,active:false,audio:null,audition:null,location:{hash},
+  document:{hidden:false,body:{classList:{add(){},remove(){}}},addEventListener},
+  window:{addEventListener},navigator:{locks},icon:()=>"",setInterval(){},
+  Audio:class{
+   pause(){} removeAttribute(){} load(){}
+   async play(){
+    plays.push(this);
+    if(ctx.blocked)throw Object.assign(Error(),{name:"NotAllowedError"});
+   }
+  }};
+ vm.runInNewContext(source.slice(source.indexOf("function miniControl("),source.indexOf("function set(id,")),ctx);
+ return ctx;
+}
+test("dashboard and studio auto-start once at half volume and preserve a running stream",()=>{
+ for(const hash of ["","#dashboard","#studio"]){
+  const ctx=liveHarness(hash);
+  ctx.live=false;ctx.autoLive();assert.equal(ctx.plays.length,0);
+  ctx.live=true;ctx.autoLive();ctx.autoLive();
+  assert.equal(ctx.plays.length,1);
+  assert.equal(ctx.audio.volume,.5);
+  assert.equal(ctx.audio.src,"/musicx.mp3");
+  ctx.audio.volume=.22;
+  ctx.location.hash=hash==="#studio"?"#dashboard":"#studio";
+  ctx.events.hashchange();assert.equal(ctx.audio.volume,.22);
+  ctx.$("play").onclick();ctx.autoLive();ctx.events.visibilitychange();
+  assert.equal(ctx.active,false);assert.equal(ctx.plays.length,1);
+  ctx.location.hash="#queue";ctx.events.hashchange();assert.equal(ctx.plays.length,1);
+  ctx.location.hash="#studio";ctx.events.hashchange();assert.equal(ctx.plays.length,2);
+ }
+});
+test("automatic monitor waits for visibility and leaves local auditions alone",()=>{
+ const ctx=liveHarness("#studio");
+ ctx.document.hidden=true;ctx.autoLive();assert.equal(ctx.plays.length,0);
+ ctx.document.hidden=false;ctx.events.visibilitychange();assert.equal(ctx.plays.length,1);
+ for(const mode of ["mix","track","other"]){
+  const c=liveHarness(mode==="other"?"#system":"#dashboard");
+  if(mode==="mix")c.audition={};
+  if(mode==="track")c.$("trackaudio").paused=false;
+  c.autoLive();assert.equal(c.plays.length,0);
+ }
+});
+test("blocked autoplay shows a hint and waits for explicit play",async()=>{
+ const ctx=liveHarness("#studio");
+ ctx.blocked=true;ctx.autoLive();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(ctx.active,false);
+ assert.match(ctx.$("miniArtist").textContent,/Play/);
+ ctx.autoLive();assert.equal(ctx.plays.length,1);
+ ctx.blocked=false;ctx.$("play").onclick();
+ assert.equal(ctx.active,true);assert.equal(ctx.plays.length,2);
+});
+test("only one dashboard tab plays and stopping releases the lock",async()=>{
+ let held=false;
+ const locks={async request(key,options,fn){
+  assert.equal(options.ifAvailable,true);
+  if(held)return fn(null);
+  held=true;await fn({});held=false;
+ }};
+ const a=liveHarness("#studio",locks),b=liveHarness("#dashboard",locks);
+ a.autoLive();b.autoLive();
+ assert.equal(a.plays.length,1);assert.equal(b.plays.length,0);
+ assert.match(b.$("miniArtist").textContent,/anderem Tab/);
+ a.stop();await new Promise(resolve=>setImmediate(resolve));
+ b.$("play").onclick();assert.equal(b.plays.length,1);
+ b.stop();
+});
 test("new auditions reset both monitor sliders and output while manual changes still work",()=>{
  const controls={volume:{value:96},dsVolume:{},mute:{}};
  const ctx={$:id=>controls[id],icon:()=>"",audio:{},audition:{output:{gain:{}}}};

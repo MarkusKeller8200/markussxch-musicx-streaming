@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Live vorhören** startet auf dem Dashboard und im Live Studio automatisch mit 50 % Lautstärke, sobald die Seite sichtbar und der Stream verfügbar ist. Bei blockiertem Autoplay im Miniplayer auf Play klicken. Ein laufender Stream behält beim Wechsel die Lautstärke. Nach Stopp startet er erst beim nächsten Einstieg oder auf Klick. Browser mit Web Locks lassen nur einen Dashboard-Tab gleichzeitig spielen. Die lokale Mixvorschau bleibt manuell.
+
 **Bassphase im Mix Inspector** · Die beiden Zeilen zeigen den geschätzten Abstand der Bassimpulse zum eigenen Beatgrid an fünf Stellen der Sync-Blende. «½ ?» bedeutet, dass ein möglicher Gegenschlag mit einem anderen Impuls konkurriert. Ein Strich steht für fehlende Sicherheit. Die separate Sync-Schätzung vergleicht die beiden Decks nach der geplanten Tempoanpassung. Unter «A früher» und «B später» lassen sich ganze Takte kombinieren. «Sync vorhören» spielt die gewählte Variante lokal. «Plan» setzt die jeweilige Auswahl zurück. «Mix vorhören» bleibt beim ursprünglichen Mix oder manuellen Entwurf.
 
 **Live Studio → Messverlauf → Fortsetzen** startet die neueste unterbrochene lokale Messreihe im MusiCX-Terminal. Der Starter prüft die Prozesssperren und die Icecast-Startzeit. Ohne gespeichertes Ziel bietet er bei weniger als zehn Messungen das Ziel zehn an. Ohne gespeicherte Quellstartzeit ist die Schaltfläche gesperrt. Manuell geladene Dateien dienen ausschliesslich der Ansicht.
