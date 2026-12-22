@@ -6,6 +6,14 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("studio dropdowns retain labels and native keyboard controls",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../dashboard/index.html"),"utf8");
+ for(const [id,value] of [["transition","bass"],["bassMode","swap"]]){
+  const field=html.split('<label for="'+id+'">')[1].split("</div>")[0];
+  assert.ok(field.includes('<select id="'+id+'" disabled>'));
+  assert.ok(field.includes('<option value="'+value+'">'));
+ }
+});
 test("traffic accounting distinguishes directions and reports excess",()=>{
  const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
  const ctx={};

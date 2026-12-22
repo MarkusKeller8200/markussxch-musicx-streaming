@@ -235,7 +235,7 @@
 <div class="mixPlot"><canvas id="mixWaves" aria-label="Gemeinsame Zeitachse der beiden Titel mit Mixbereich und Blendenkurven"></canvas><div id="needle" hidden></div></div>
 <div class="deckName incoming"><strong>B</strong><b id="deckB"></b><span id="metaB"></span></div>
 <div class="presetBar">
-<label for="transition">Vorhören</label>
+<div class="presetField"><label for="transition">Vorhören</label>
 <select id="transition" disabled>
 <option value="fade">Überblenden</option>
 <option value="bass">Basswechsel</option>
@@ -243,7 +243,8 @@
 <option value="up">Tief zu Hoch</option>
 <option value="echo">Echo-Out</option>
 </select>
-<label for="bassMode">Bass</label>
+</div>
+<div class="presetField"><label for="bassMode">Bass</label>
 <select id="bassMode" disabled>
 <option value="none">Keine</option>
 <option value="cross">Crossfade</option>
@@ -253,6 +254,7 @@
 <option value="blend">Tauschblende</option>
 <option value="manual">Manuell</option>
 </select>
+</div>
 <span id="bassPoint" hidden><button id="bassPrev" aria-label="Bass einen Beat früher">−</button> <b id="bassTime"></b> <button id="bassNext" aria-label="Bass einen Beat später">+</button></span>
 <div id="bassManual" hidden>
 <label>A am Ende <input type="range" id="bassA" min="-36" max="0" value="-24"><output id="dbA"></output></label>

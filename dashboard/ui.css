@@ -246,12 +246,17 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 .mixReadings [data-grade=good]{color:#61e8c2}
 .mixReadings [data-grade=check]{color:#ffc36a}
 .mixReadings [data-grade=poor]{color:#ff8d97}
-.probeFile,#transition,#voteBox button{color:white;border:1px solid #374a63;background:#1b2b40;padding:7px 10px;border-radius:8px;cursor:pointer;font:inherit}
+.probeFile,#voteBox button{color:white;border:1px solid #374a63;background:#1b2b40;padding:7px 10px;border-radius:8px;cursor:pointer;font:inherit}
 .probeFile{position:relative;overflow:hidden}
 .probeFile input{opacity:0;position:absolute;inset:0;width:100%;cursor:pointer}
 .probeFile:focus-within{outline:2px solid var(--deckB)}
-#transition,#bassMode{font-weight:650;color:var(--deckB)}
-#bassMode{border:1px solid #645238;border-radius:8px;padding:7px 10px;background:#261f1c;color:#ffb664;cursor:pointer}
+.presetField{display:flex;align-items:center;gap:9px;min-width:0}
+.presetField label{color:var(--soft);font-weight:500}
+.presetField select{width:162px}
+@media(max-width:620px){
+ .presetField{width:100%;display:grid;grid-template-columns:65px minmax(0,1fr)}
+ .presetField select{width:100%}
+}
 #bassManual label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
 #bassManual input{width:92px;accent-color:#ffb664}
 #bassManual output{min-width:46px;text-align:right}
@@ -345,4 +350,45 @@ body #preview{top:var(--headerSpace,80px)}
  .miniRadio{grid-column:1/-1;padding:3px 10px 3px 4px}
  #miniCover{width:30px;height:30px}
  #miniPlay{width:32px;height:32px}
+}
+
+/* Native controls keep their labels, keyboard handling and dynamic options. */
+main#dashboard select:not([multiple]){
+ --accent:#64dbf3;
+ appearance:none;min-width:0;max-width:100%;min-height:38px;
+ font:500 14px/1.35 "Segoe UI",system-ui,sans-serif;color:#edf4ff;
+ border:1px solid #40526a;border-radius:10px;padding:8px 36px 8px 12px;
+ background:linear-gradient(45deg,transparent 50%,var(--accent) 50%) right 17px center/5px 5px no-repeat,
+            linear-gradient(135deg,var(--accent) 50%,transparent 50%) right 12px center/5px 5px no-repeat,#182638;
+ text-overflow:ellipsis;cursor:pointer;transition:border-color .15s,box-shadow .15s;
+}
+main#dashboard select:enabled:hover{border-color:#6888a8}
+main#dashboard select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+main#dashboard select:disabled{opacity:.55;cursor:not-allowed}
+main#dashboard select option{background:#172334;color:#edf4ff}
+main#dashboard select option:disabled{color:#8899ad}
+@supports (appearance:base-select) and selector(::picker(select)){
+ main#dashboard select:not([multiple]),main#dashboard select::picker(select){appearance:base-select}
+ main#dashboard select:not([multiple]){
+  display:inline-flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 13px 8px 12px;background:linear-gradient(120deg,#1d2d41,#162334);
+ }
+ main#dashboard select::picker-icon{
+  content:"";flex:none;width:7px;height:7px;margin:-3px 2px 0 auto;
+  border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg);
+ }
+ main#dashboard select:open{border-color:var(--accent);box-shadow:0 0 0 3px #52dfec18}
+ main#dashboard select:open::picker-icon{transform:rotate(225deg);margin-top:4px}
+ main#dashboard select::picker(select){
+  color:#edf4ff;background:#131f30;border:1px solid #415570;border-radius:12px;
+  box-shadow:0 14px 38px #03081188;padding:5px;margin-block:5px;
+  max-height:min(340px,50dvh);max-width:calc(100vw - 28px);scrollbar-width:thin;scrollbar-color:#516581 transparent;
+ }
+ main#dashboard select option{
+  font:500 14px/1.35 "Segoe UI",system-ui,sans-serif;min-height:36px;padding:8px 10px;
+  border-radius:7px;background:transparent;gap:12px;overflow-wrap:anywhere;
+ }
+ main#dashboard select option:checked{color:#77e6f8;background:#203e50}
+ main#dashboard select option:enabled:is(:hover,:focus-visible){background:#353453;color:#f3efff}
+ main#dashboard select option::checkmark{order:1;margin-left:auto;color:#77e6f8}
 }
