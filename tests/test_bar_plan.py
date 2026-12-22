@@ -19,6 +19,16 @@ class BarPlanTest(unittest.TestCase):
         self.b = dict(self.a,id="b")
         self.old = dict(start=.02,end=179.02,fade=16,beats=32,next="/music/b.mp3")
 
+    def test_audio_origins_without_studio(self):
+        x = analysis()
+        del x["studio"]
+        x["downbeat"] = dict(first=.52,last=1.02,confirmed=False)
+        r = bp.propose(self.a,self.b,x,x,self.old)
+        self.assertEqual(r["status"],"review")
+        self.assertFalse(r["downbeat_confirmed"])
+        self.assertAlmostEqual(r["start_b"],.52)
+        self.assertAlmostEqual(r["out_a"],161.02)
+
     def test_half_bar_and_outro(self):
         r = bp.propose(self.a,self.b,analysis(),analysis(),self.old)
         self.assertEqual(r["old_offset_beats"],2)

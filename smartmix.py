@@ -79,12 +79,18 @@ def structure(level):
 
 
 def analyse(path, track):
+    from audio_analysis import analyse_signal
     bass,level = envelope(path)
     info = structure(level)
     grid = track.get("grid")
     bpm = grid["bpm"] if grid else track["bpm"]
     if not 65 <= bpm <= 200 or abs(len(level)*10-track["ms"])>3000:
         raise ValueError("Unzuverlässige Zeitbasis")
+    if not grid:
+        estimate = analyse_signal(bass,level,bpm,info)
+        measured = library_info(track,estimate)
+        if measured:
+            return verify_grid(path,track,measured)
     info.update(seconds=len(level)/100,bpm=bpm,source=grid["source"] if grid else "Audio")
     for edge in ("in","out"):
         pos = info["sound"]*100 if edge=="in" else max(0,info["tail"]*100-2400)
@@ -93,6 +99,40 @@ def analyse(path, track):
             phase = grid["first"]%(60/bpm)
         info[edge] = dict(phase=phase,quality=quality)
     return verify_grid(path,track,info)
+
+
+def library_info(track, estimate):
+    """Only reuse matching, stable measurements. Keep explicit grids authoritative."""
+    if not estimate or track.get("grid") or not (estimate.get("grid") or {}).get("stable"):
+        return None
+    if (abs(estimate["seconds"]*1000-track["ms"])>1000 or
+            (track["bpm"] and abs(estimate["bpm"]-track["bpm"])>=.01)):
+        return None
+    info = dict(estimate["structure"],seconds=estimate["seconds"],bpm=estimate["bpm"],
+                source="MusiCX Audio",downbeat=estimate["downbeat"])
+    for i,(edge,key) in enumerate((("in","first"),("out","last"))):
+        info[edge] = dict(phase=estimate["grid"][key],quality=estimate["strength"][i])
+    return info
+
+
+def apply_library(tracks, stamp, cache, database):
+    import audio_analysis
+    import sqlite3
+    rows = [{} for _ in tracks]
+    try:
+        audio_analysis.attach(database,[dict(t,stamp=stamp.get(t["id"])) for t in tracks],rows)
+        updates = {}
+        for t,row in zip(tracks,rows):
+            uid = t["id"]
+            if cache.get(uid,{}).get("studio"):
+                continue
+            info = library_info(t,row.get("analysis"))
+            if info:
+                updates[uid] = dict(info,size=t["size"],stamp=stamp[uid])
+        cache.update(updates)
+    except (sqlite3.Error,OSError,ValueError,TypeError,KeyError,IndexError,AttributeError):
+        # An unavailable optional library must not stop the radio.
+        return
 
 
 def verify_grid(path,t,info):
@@ -109,6 +149,7 @@ def verify_grid(path,t,info):
         beat = local + round((anchor-local)*info["bpm"]/60)*60/info["bpm"]
         good.append(abs((beat-tag["first"]+period/2)%period-period/2)<=.045)
     if all(good):
+        result.pop("downbeat",None)
         for edge in ("in","out"):
             result[edge] = dict(info[edge],phase=tag["first"]%period)
         result.update(source=tag["source"],bpm=tag["bpm"])
@@ -172,6 +213,20 @@ def decision(a,b,x,y):
     capped = latest is not None and end-duration > latest
     if capped:
         end -= math.ceil((end-duration-latest)/pa)*pa
+    # Keep the original beat-only plan if either bar origin is uncertain.
+    aligned = False
+    if x.get("downbeat") and y.get("downbeat"):
+        origin_a, origin_b = x["downbeat"]["last"], y["downbeat"]["first"]
+        out = origin_a + 4*pa*math.floor((end-duration-origin_a+1e-6)/(4*pa))
+        offset = beats*(pb-pa)/2
+        entry = snap(start-offset,origin_b,4*pb)+offset
+        if entry < 0:
+            entry += 4*pb
+        if (12 <= out and entry <= 8
+                and entry+duration <= y["seconds"]-12 and (limit-out-duration<=8 or capped)
+                and not any(r>out and l<out+duration for l,r in x["breaks"])
+                and not any(r>entry and l<entry+duration for l,r in y["breaks"])):
+            end,start,aligned = out+duration,entry,True
     if ((limit-end>8 and not capped)
         or start>8 or end-duration<12 or start+duration>y["seconds"]-12):
         return None, "Mixpunkt ausserhalb des sicheren Zeitfensters"
@@ -184,7 +239,7 @@ def decision(a,b,x,y):
         exit_time = min(exit_time,round(latest+round(duration,5),5))
     return dict(start=round(start,5),end=exit_time,fade=round(duration,5),
                 startFade=round(duration,5),beats=beats,drift=round(500*beats*abs(pa-pb)),
-                cue=bool(ends or starts)), None
+                cue=bool(ends or starts),barEstimated=aligned), None
 
 
 def media(t):
@@ -391,6 +446,8 @@ def run():
         cache=json.loads(CACHE.read_text()) if CACHE.exists() else {}
         stamp={t["id"]:t["stamp"] for t in json.loads(rolling.TIMINGS.read_text())}
         cache={k:v for k,v in cache.items() if k in stamp and v.get("stamp")==stamp[k]}
+        import mp3_import
+        apply_library(state["tracks"],stamp,cache,mp3_import.QUALITY)
         pending=[t for t in state["tracks"] if cache.get(t["id"],{}).get("size") != t["size"]]
         for t in pending:
             cache.pop(t["id"],None)

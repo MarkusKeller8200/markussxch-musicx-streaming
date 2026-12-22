@@ -18,6 +18,8 @@ def grid(info, edge):
     # TagStudio first is a beat reference, not a verified musical downbeat.
     tag = info.get("studio")
     local = info[edge]
+    if not tag and info.get("downbeat") and local["quality"] >= .26:
+        return info["downbeat"]["first" if edge=="in" else "last"], 60/info["bpm"]
     if (not tag or tag.get("conf", 1) < .60 or local["quality"] < .26
             or abs(tag["bpm"]-info["bpm"]) >= .01):
         return None

@@ -29,15 +29,75 @@ def estimate_bpm(bass):
     return bpm if 65 <= bpm <= 200 else None
 
 
-def analyse_signal(bass, level, bpm):
-    info = smartmix.structure(level)
+def accented_beat(bass, info, period, first, last):
+    """Estimate the accented beat modulo four in two disjoint 16-bar windows."""
+    start = math.ceil((info["sound"]-first)/period)
+    end = math.floor((info["tail"]-last-.15)/period)+1
+    if end-start < 128:
+        return None
+
+    def winner(begin, phase):
+        votes = [0]*4
+        for bar in range(begin,begin+64,4):
+            hits = []
+            for n in range(bar,bar+4):
+                center = round(100*(phase+n*period))
+                hits.append(max((bass[i]-bass[i-3] for i in
+                                 range(max(3,center-4),min(len(bass),center+10))),default=0))
+            top, second = sorted(range(4),key=hits.__getitem__,reverse=True)[:2]
+            if hits[top] > 0 and hits[top] > 1.15*hits[second] and min(hits)>0:
+                votes[(bar+top)%4] += 1
+        best = votes.index(max(votes))
+        return best if votes[best]>=10 else None
+
+    a = winner(start,first)
+    if a is None or a != winner(end-64,last):
+        return None
+    return dict(first=round((first+a*period)%(4*period),5),
+                last=round((last+a*period)%(4*period),5),confirmed=False)
+
+
+def section_beat(level, info, period, first, last):
+    """Vote on repeated changes between bars, comparing like beats one bar apart."""
+    start = math.ceil((info["sound"]-first)/period)
+    end = math.floor((info["tail"]-last)/period)
+    count = end-start
+    if count < 256:
+        return None
+    energy = []
+    for n in range(count):
+        t = first+(start+n)*period+(last-first)*n/count
+        i = max(0,round(100*t))
+        energy.append(math.log1p(sum(level[i:i+round(100*period)])))
+    # A section boundary changes several successive beats. Isolated hits,
+    # repeated kick/snare patterns and uniform level ramps have no clear peak.
+    changes = [abs(a-b) for a,b in zip(energy,energy[4:])]
+    scores = [sum(changes[i:i+4]) for i in range(len(changes)-3)]
+    votes = [[0]*4 for _ in range(2)]
+    for i in range(8,len(scores)-8):
+        value = scores[i]
+        if value < .65 or value < max(scores[i-8:i+9]):
+            continue
+        if value-max(scores[i-1],scores[i+1]) < .06*value:
+            continue
+        votes[int(i>=len(scores)//2)][(start+i)%4] += 1
+    a,b = (v.index(max(v)) for v in votes)
+    if a!=b or any(v[a]<3 or v[a]*3<sum(v)*2 for v in votes):
+        return None
+    return dict(first=round((first+a*period)%(4*period),5),
+                last=round((last+a*period)%(4*period),5),confirmed=False)
+
+
+def analyse_signal(bass, level, bpm, info=None):
+    info = info or smartmix.structure(level)
     if not bpm or not 65 <= bpm <= 200:
         bpm = estimate_bpm(bass)
         source = "audio"
     else:
         source = "id3"
     result = dict(intro=info["intro"], outro=info["outro"] if info["outro"] < len(level)//100 else None,
-                  bpm=bpm, tempoSource=source if bpm else None, grid=None, downbeat=None)
+                  bpm=bpm, tempoSource=source if bpm else None, grid=None, downbeat=None,
+                  structure=info,seconds=len(level)/100)
     if not bpm:
         return result
     period = 60/bpm
@@ -57,6 +117,14 @@ def analyse_signal(bass, level, bpm):
     delta = (last-first+period/2)%period-period/2
     result["grid"] = dict(first=round(first,5), last=round(last,5),
                           driftMs=round(delta*1000,1), stable=abs(delta)<=.045)
+    if result["grid"]["stable"]:
+        # Unwrap a phase crossing zero so the beat indices still match.
+        accent = accented_beat(bass,info,period,first,first+delta)
+        section = section_beat(level,info,period,first,first+delta)
+        if not accent or not section or accent == section:
+            result["downbeat"] = accent or section
+            if result["downbeat"]:
+                result["downbeat"]["method"] = "bass" if accent else "sections"
     # Round the energy boundaries down to a local beat. Never push an outro later.
     for name, phase in (("intro",first),("outro",last)):
         if result[name] is not None:
@@ -81,11 +149,11 @@ def attach(cache, tracks, rows):
     if not cache.is_file():
         return
     with closing(sqlite3.connect(cache,timeout=2)) as db:
-        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='audio_v1'").fetchone():
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='audio_bars_v1'").fetchone():
             return
         if not tracks:
             return
-        query = "SELECT uid,size,stamp,data FROM audio_v1"
+        query = "SELECT uid,size,stamp,data FROM audio_bars_v1"
         records = (db.execute(query+" WHERE uid=?", (tracks[0]["id"],))
                    if len(tracks)==1 else db.execute(query))
         entries = {uid:(size,stamp,data) for uid,size,stamp,data in records}
@@ -109,7 +177,7 @@ def cached(cache, track, path):
     unchanged()
     cache.parent.mkdir(parents=True,exist_ok=True)
     with closing(sqlite3.connect(cache,timeout=2)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS audio_v1 (uid TEXT PRIMARY KEY,size INTEGER,stamp INTEGER,data TEXT)")
-        db.execute("INSERT OR REPLACE INTO audio_v1 VALUES (?,?,?,?)",
+        db.execute("CREATE TABLE IF NOT EXISTS audio_bars_v1 (uid TEXT PRIMARY KEY,size INTEGER,stamp INTEGER,data TEXT)")
+        db.execute("INSERT OR REPLACE INTO audio_bars_v1 VALUES (?,?,?,?)",
                    (track["id"],track["size"],track["stamp"],json.dumps(result)))
     return result

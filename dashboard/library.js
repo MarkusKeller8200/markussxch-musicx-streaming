@@ -140,7 +140,10 @@
   box.append(cell("summary","","Audio · "+(grid?(grid.stable?"Beatgrid geschätzt":"Beatphase weicht ab"):"Beat unsicher")));
   box.append(cell("p","","Intro "+stamp(a.intro)+" · Outro "+stamp(a.outro)+" · "+(a.bpm?fmt(a.bpm)+" BPM ("+(a.tempoSource==="id3"?"ID3":"geschätzt")+")":"Tempo unklar")));
   if(grid)box.append(cell("p","","Beatphase Anfang / Ende "+fmt(Math.round(grid.first*1000))+" / "+fmt(Math.round(grid.last*1000))+" ms · Differenz "+fmt(grid.driftMs)+" ms"));
-  box.append(cell("p","","Aus dem Audiosignal geschätzt · Takt-Eins unbestätigt"));
+  box.append(cell("p","",a.downbeat?
+   "Takt-Eins geschätzt · "+(a.downbeat.method==="bass"?"Bassakzente":"Abschnittswechsel")+
+   " · Rasterbeginn "+stamp(a.downbeat.first)+" · unbestätigt":
+   "Aus dem Audiosignal geschätzt · Takt-Eins unklar"));
   return box;
  }
  function quality(t){

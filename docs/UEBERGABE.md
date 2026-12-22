@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · #152 · Der Auto-DJ verwendet bei der nächsten Planung passende lokale Analysen. Schätzungen der Takt-Eins aus Bassakzenten oder Abschnittswechseln bleiben unbestätigt. Stichprobe mit 16 Titeln, 14 nutzbare Raster, zwei geschätzte Taktanfänge. Bei nächster regulärer Aktualisierung von Dashboard und Sender Hörvergleich durchführen. Keine laufende Rotation ersetzt.
+
 23.12.2026 · #151 · Die Bibliothek analysiert neue MP3s beim Import und bestehende Titel einzeln oder als stoppbare Auswahl. Lokale Schätzungen für Intro, Outro und Beatphase bleiben von ID3 und Sendeplan getrennt. Nach dem nächsten regulären Dashboard-Neustart im Browser prüfen. Den laufenden Dauertest weiterführen.
 
 22.12.2026 · #150 · Qualitätsübersicht mit Filtern, stoppbarer Sammelprüfung und TagStudio-CSV. Erster lokaler Lauf ohne Lesefehler über 1’610 Titel. Bei allen fehlen für den aktuellen ID3-Leser ein verwertbares Beatgrid und ein expliziter Outro-Cue. 1’445 Titel mit allgemeinen Cues. Ergebnisse in quality-v1.sqlite3. Dashboard-API erst beim nächsten geplanten Start aktiv. Originale und Dauertest unverändert.

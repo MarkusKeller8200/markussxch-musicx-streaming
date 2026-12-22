@@ -2980,6 +2980,9 @@ function studioGrid(analysis,track,edge){
  const local=analysis?.[edge];
  if(!local)return tag;
  const period=60/analysis.bpm;
+ const accent=analysis.downbeat?.[edge==="in"?"first":"last"];
+ if(!tag&&local.quality>=.26&&Number.isFinite(accent))
+  return {bpm:analysis.bpm,first:accent,estimated:true,accent:true};
  const offset=tag?.first-local.phase;
  if(tag&&Math.abs(tag.bpm-analysis.bpm)<.01&&Math.abs(offset-Math.round(offset/period)*period)<.045)
   return {...tag,first:local.phase+Math.round(offset/period)*period};
@@ -3374,7 +3377,8 @@ function selectSyncPlan(s,plan){
  const [a,b]=plan.grid;
  const origin=s.custom?"Eins per Mixpunkt":s.detected.map((n,i)=>{
   const manual=i?s.barShift:s.barShiftA;
-  return (i?"B ":"A ")+(manual!=null?"manuell +"+manual:n==null?"Eins unklar, Raster":"Eins geschätzt +"+n);
+  return (i?"B ":"A ")+(manual!=null?"manuell +"+manual:n==null?
+   (s.grid[i].accent?"Eins aus Audio geschätzt":"Eins unklar, Raster"):"Eins geschätzt +"+n);
  }).join(" · ");
  set("syncInfo","Hörprobe · B "+b.bpm+" → "+a.bpm+" BPM für "+plan.bars+(plan.bars===1?" Takt":" Takte")+" · zurück über 8 Takte · "+origin+
   (plan.local?" · lokale Drift berücksichtigt":" · konstantes Raster, Drift unklar"));

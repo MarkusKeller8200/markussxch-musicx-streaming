@@ -77,6 +77,14 @@ test("accent estimates respect all four phases and the excerpt origin",()=>{
   assert.equal(sync.downbeat(wave,g,64.5,.5),(n+1)%4);
  }
 });
+test("audio bar origins are local to each edge and respect explicit grids",()=>{
+ const a={bpm:120,downbeat:{first:1.02,last:1.04},in:{phase:.02,quality:.7},out:{phase:.04,quality:.7}};
+ assert.equal(sync.studioGrid(a,{},"in").first,1.02);
+ assert.equal(sync.studioGrid(a,{},"out").first,1.04);
+ assert.equal(sync.studioGrid(a,{grid:{first:.52,bpm:120}},"in").first,.52);
+ a.in.quality=.1;
+ assert.equal(sync.studioGrid(a,{},"in").weak,true);
+});
 test("uniform, alternating and contradictory accents cannot confirm a downbeat",()=>{
  for(const hits of [()=>true,i=>i%2===0,i=>i%4===(i<64?0:2)])
   assert.equal(sync.downbeat(accents(hits),{first:0,bpm:120},"in"),null);

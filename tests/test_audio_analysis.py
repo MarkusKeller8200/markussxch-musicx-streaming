@@ -4,10 +4,71 @@ from pathlib import Path
 from unittest.mock import patch
 
 import audio_analysis as audio
+import smartmix
+
+
+def accents(strong):
+    bass = [0]*12000
+    for n in range(240):
+        bass[10+50*n] = 200 if strong(n) else 100
+    return audio.analyse_signal(bass,[400]*len(bass),120)
 
 
 class AnalysisTest(unittest.TestCase):
     level = [0]*500+[400]*5000+[0]*500
+
+    def test_ambiguous_or_contradictory_accents(self):
+        for strong in (lambda n: True,lambda n:n%2==0,lambda n:n%4==(0 if n<120 else 2)):
+            self.assertIsNone(accents(strong)["downbeat"])
+
+    def test_section_changes_and_conflicting_bass(self):
+        for k in range(4):
+            level = [100 if (i-k)//32%2 else 400 for i in range(512) for _ in range(50)]
+            bass = [0]*len(level)
+            for i in range(512):
+                bass[50*i+4] = 100
+            a = audio.analyse_signal(bass,level,120)
+            self.assertEqual(a["downbeat"]["method"],"sections")
+            self.assertAlmostEqual(a["downbeat"]["first"],k*.5)
+            for i in range((k+2)%4,512,4):
+                bass[50*i+4] = 200
+            self.assertIsNone(audio.analyse_signal(bass,level,120)["downbeat"])
+
+    def test_all_four_positions_and_phase_wrap(self):
+        for k in range(4):
+            a = accents(lambda n:n%4==k)
+            self.assertFalse(a["downbeat"]["confirmed"])
+            self.assertAlmostEqual(a["downbeat"]["first"],a["grid"]["first"]+k*.5)
+        b = [0]*12000
+        for n in range(239):
+            b[50*n+(3 if n<120 else 5)] = 200 if n%4==0 else 100
+        a = audio.analyse_signal(b,[400]*len(b),120)
+        self.assertAlmostEqual((a["downbeat"]["last"]-a["downbeat"]["first"])%2,.02)
+
+    def test_planner_uses_matching_cache_and_respects_outro(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"track.mp3"
+            path.write_bytes(b"test")
+            db = Path(tmp)/"cache.db"
+            t = dict(id="a",size=4,stamp=path.stat().st_mtime_ns,bpm=120,ms=120000,
+                     cues=[],outro_ms=100000)
+            with patch.object(audio,"analyse",return_value=accents(lambda n:n%4==2)):
+                audio.cached(db,t,path)
+            cache = {}
+            smartmix.apply_library([t],{"a":t["stamp"]+1},cache,db)
+            self.assertFalse(cache)
+            with patch.object(smartmix,"envelope",side_effect=AssertionError):
+                smartmix.apply_library([t],{"a":t["stamp"]},cache,db)
+            x = cache["a"]
+            y = smartmix.library_info(t,accents(lambda n:n%4==1))
+            p = smartmix.planned(t,t,x,y)
+            self.assertTrue(p["barEstimated"])
+            self.assertAlmostEqual(p["start"],.56)
+            self.assertAlmostEqual(p["end"]-p["fade"],99.06)
+            self.assertIsNone(smartmix.library_info(dict(t,grid={"first":.1}),accents(lambda n:True)))
+            self.assertIsNone(smartmix.library_info(dict(t,bpm=125),accents(lambda n:True)))
+            self.assertFalse(smartmix.planned(t,t,x,dict(y,downbeat=None))["barEstimated"])
+            self.assertFalse(smartmix.planned(t,t,dict(x,breaks=[[99,99.5]]),y)["barEstimated"])
 
     def clicks(self, shift=0):
         bass = [0]*6000

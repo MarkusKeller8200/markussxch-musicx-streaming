@@ -18,11 +18,17 @@ Bei bestehenden Titeln «ID3 prüfen» wählen. Die Prüfung verwendet weder Dat
 
 Nach einem Upload in der Bibliothek startet die Analyse automatisch. Bei vorhandenen Titeln «Audio analysieren» am Titel oder für die gefilterte Auswahl wählen. «Stoppen» lässt den aktuellen Titel fertiglaufen. Beim nächsten Durchlauf überspringt MusiCX bereits analysierte Dateien. Das Browserfenster für die Sammelprüfung offen lassen.
 
-FFmpeg dekodiert jeweils eine MP3 von 30 Sekunden bis 30 Minuten. Zwischen zwei Titeln einer Sammelprüfung liegt eine halbe Sekunde Pause. Die Ergebnisse liegen lokal in der Tabelle `audio_v1` der Qualitätsdatenbank. Bei geänderter Grösse oder Änderungszeit den Katalog aktualisieren und erneut analysieren.
+FFmpeg dekodiert jeweils eine MP3 von 30 Sekunden bis 30 Minuten. Zwischen zwei Titeln einer Sammelprüfung liegt eine halbe Sekunde Pause. Die Ergebnisse liegen lokal in der Tabelle `audio_bars_v1` der Qualitätsdatenbank. Bei geänderter Grösse oder Änderungszeit den Katalog aktualisieren und erneut analysieren. Für ältere Ergebnisse ohne Taktanalyse die Auswahl einmal neu analysieren.
 
 MusiCX schätzt Intro und Outro aus dem Lautstärkeverlauf. Fehlt ein brauchbarer BPM-Wert, sucht die Analyse im Basssignal nach einem regelmässigen Puls. Die Beatphase am Anfang und Ende wird innerhalb einer Beatlänge verglichen. Mehr als 45 ms Unterschied markieren eine Abweichung. Das kann auch an einer ungenauen BPM-Angabe liegen. Schwache Impulse oder ein fehlender Pegelabfall bleiben als unsicher bzw. unklar sichtbar.
 
-Die Schätzung bestätigt keine Takt-Eins. Sie verändert weder MP3, ID3-Ampel noch laufende Übergänge und benötigt kein TagStudio-Projekt.
+### Takt-Eins und automatische Planung
+
+Bei stabiler Beatphase vergleicht MusiCX die Bassakzente in zwei getrennten Fenstern zu je 16 Takten. In beiden müssen mindestens zehn Takte dieselbe Position betonen. Zusätzlich prüft MusiCX, ob deutliche Pegelwechsel in beiden Titelhälften wiederholt an derselben Position im 4/4-Takt liegen. Widersprechen sich die beiden Schätzungen, bleibt die Eins unklar. Der angezeigte Rasterbeginn ist eine Zeitreferenz und kann vor dem hörbaren Einstieg liegen.
+
+Bei der nächsten Planung prüft der Auto-DJ Datei-ID, Grösse, Änderungszeit, Dauer und Tempo. Passende stabile Analysen liefern Beatphase, Lautstärkeverlauf und Breaks ohne erneutes Dekodieren. Explizite Grids haben Vorrang. Nur mit zwei geschätzten Taktanfängen und genügend Platz für die Blende verschiebt die Planung beide Mixpunkte auf das Taktraster. Der Outro-Cue bleibt die späteste Startgrenze. Bei Unsicherheit greift die bisherige Planung. Der Mix Inspector kann die Position im konkreten Übergangsfenster weiter verfeinern.
+
+Die Schätzung bestätigt keine musikalische Eins. Sie verändert weder MP3, ID3-Ampel noch laufende Übergänge und benötigt kein TagStudio-Projekt.
 
 ## Sammelprüfung und Korrekturliste
 
