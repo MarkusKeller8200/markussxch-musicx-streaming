@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Windows-Pilot** · Doppelklick auf `Start-MusiCX.cmd` startet Docker Desktop bei Bedarf, Smart-Stream, Dashboard und Player im Hintergrund. `Stop-MusiCX.cmd` beendet die vom Starter verwalteten Dienste. Voraussetzungen sind Python im PATH, Docker Desktop mit Linux-Engine und ein importierter Katalog. In PowerShell funktionieren `./Start-MusiCX.ps1` und `./Stop-MusiCX.ps1`. Optional startet `./Start-MusiCX.ps1 -LiveCheck` eine neue 48-Stunden-Messung. Laufende manuelle Messungen separat beenden. Protokolle liegen unter `%LOCALAPPDATA%/MusiCX/pilot`.
+
 Dieser Teil von MusiCX soll auch dann Radio ausstrahlen, wenn die Programmplanung vorübergehend ausfällt. Dafür hält der Server Musik, freigegebene Beiträge und einen rollierenden Sendeplan lokal bereit.
 
 **Konzeptstand v0.1 · 21.12.2026**  

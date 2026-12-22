@@ -33,7 +33,7 @@ def summary(rows):
                             not gaps and low >= TARGET and starts == 1 and refills))
 
 
-def main():
+def main(interrupted=None):
     first = sample()
     if not first:
         raise SystemExit("Kein messbarer Smart-Stream. Zugriff und Dashboard prüfen.")
@@ -49,7 +49,11 @@ def main():
             print(json.dumps(row), file=log, flush=True)
             if time.monotonic() - start >= DURATION:
                 break
-            time.sleep(60)
+            if interrupted is None:
+                time.sleep(60)
+            elif interrupted():
+                print("Messung gestoppt.", flush=True)
+                break
     report = summary(rows)
     print(json.dumps(report))
     return 0 if report["passed"] else 1
