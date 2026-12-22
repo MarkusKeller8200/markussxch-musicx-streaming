@@ -10,6 +10,23 @@ from test_rolling import choose
 
 
 class SmartTest(unittest.TestCase):
+    def test_legacy_timing_requires_exact_renderer_plan(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
+            timing=dict(barTimes=[0,2,4],sourceBars=[0,2.03,4.05],point=2,returnSeconds=16,tail=18)
+            plan=dict(timing,event="plan",stamp="123",ids=["aa","bb"],end=120,start=1,fade=4,mode="swap")
+            row=dict(number=1,deck_b_ms=0,reliable=True,mode="swap",engine="adaptive",
+                     transition=["aa","bb",120,1,4],plan_stamp="123")
+            log=Path(folder)/"mix-probe-123.jsonl"
+            log.write_text(json.dumps(row))
+            channel=Path(folder)/"test-channel.jsonl"
+            channel.write_text(json.dumps(plan)+"\n{")
+            self.assertEqual(m.probe_history()[0]["timing"],timing)
+            self.assertNotIn("timing",m.last_probe())
+            for change in ({"ids":["bb","aa"]},{"stamp":"124"},{"mode":"blend"},{"start":1.1},{"fade":3}):
+                channel.write_text(json.dumps(dict(plan,**change)))
+                self.assertNotIn("timing",m.probe_history()[0])
+            self.assertEqual(json.loads(log.read_text()),row)
+
     def test_history_exposes_only_valid_mix_fields_and_clears_for_new_series(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
             row = dict(number=1, reliable=True, deck_b_ms=0, mode="swap", bpm=128.5, beats=32)

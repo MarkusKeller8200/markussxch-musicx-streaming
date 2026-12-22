@@ -323,6 +323,10 @@ def series(count, resume=None, legacy_source=None):
             details = {}
             if info.get("adaptive"):
                 details.update(engine="adaptive", mode=pair["mode"], plan_stamp=pair["stamp"])
+                if pair["mode"] in ("swap", "blend"):
+                    timing = smartmix.probe_timing(pair, pair["fade"])
+                    if timing:
+                        details["timing"] = timing
             try:
                 offset = capture(info, details)
             except PlanChanged as exc:

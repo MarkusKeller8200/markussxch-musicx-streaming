@@ -1024,6 +1024,27 @@ function probePoints(row){
  if(![end,start,fade].every(Number.isFinite)||end<fade||start<0||fade<1||fade>16.001)return null;
  return {a,b,end,start,fade};
 }
+function probeReplay(pair,timing,seconds){
+ if(!timing||!["swap","blend"].includes(pair.mode))return null;
+ const {barTimes:a,sourceBars:b,point,returnSeconds:ramp,tail}=timing;
+ if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length||a.length<2||a.length>17)return null;
+ if(![...a,...b,point,ramp,tail].every(v=>Number.isFinite(v)&&v>=0&&v<=60))return null;
+ if(a[0]!==0||b[0]!==0||point<=0||point>=pair.fade||Math.abs(a.at(-1)-pair.fade)>=.0001||
+    ramp<=0||tail<ramp||tail>40)return null;
+ for(let i=1;i<a.length;i++){
+  const dt=a[i]-a[i-1],rate=(b[i]-b[i-1])/dt;
+  if(dt<1||dt>5||rate<.75||rate>1.25)return null;
+ }
+ const warp=tempoWarp(a,b,ramp);
+ if(!Number.isFinite(seconds)||pair.start+warp.at(pair.fade+tail)+.05>seconds)return null;
+ return {barTimes:a,warp,tail,point};
+}
+function recordedView(s){
+ if(!s?.recording||s.custom)return s;
+ const {barTimes,warp,tail}=s.recording;
+ return {...s,barTimes,warp,tail,replay:true,
+  grid:s.grid.map((grid,i)=>grid?{...grid,first:i?s.start:s.end-s.fade}:grid)};
+}
 async function openProbe(row){
  const p=probePoints(row);
  if(!p)return;
@@ -1036,7 +1057,10 @@ async function openProbe(row){
   if(revision!==probeRevision||location.hash!=="#studio")return;
   if(a.id!==p.a||b.id!==p.b||!(p.end<=a.ms/1000+.001&&p.start+p.fade<=b.ms/1000+.001))throw Error();
   p.mode=probeMode(row);
-  const description="Messung #"+row.number+" · "+(probeModeLabel(p.mode)||"Blendenart fehlt, klassische Vorschau")+" · lokal rekonstruiert";
+  p.recording=probeReplay(p,row.timing,b.ms/1000);
+  const timing=p.recording?"Bass bei +"+p.recording.point.toFixed(3)+" s · Rückführung "+p.recording.warp.ramp.toFixed(1)+" s":
+   p.mode==="none"?"lokal rekonstruiert":"Näherung ohne aufgezeichneten Tempoverlauf";
+  const description="Messung #"+row.number+" · "+(probeModeLabel(p.mode)||"Blendenart fehlt, klassische Vorschau")+" · "+timing;
   inspect({current:a,queue:[b],live:true,mix:{pair:p,analysis:a.analysis,nextAnalysis:b.analysis,
    reason:description}},true,row.number);
   set("probeNote","«Mix vorhören» nutzt die lokalen Titel und Mixpunkte. Der Auto-DJ berechnet eine eigene Variante.");
@@ -1311,7 +1335,9 @@ $("dislikeMix").onclick=()=>vote("dislikeMix");
 function updateStyle(s){
  s.heardKey=s.heardLabel=null;
  s.style=$("transition").value;
- s.swap=bassTiming(s);s.shift=s.swap.shift;
+ const view=recordedView(s);
+ s.swap=bassTiming(view);s.shift=s.swap.shift;
+ if(view.replay&&s.shift===0)s.swap.point=s.recording.point;
  s.bassMode=$("bassMode").value;
  for(const id of ["A","B"]){
   s["db"+id]=Number($("bass"+id).value);
@@ -1398,6 +1424,7 @@ function previewSchedule(end,start,fade,begin,lead,tail=4){
 }
 function drawMix(s=scene,canvas=$("mixWaves")){
  if(s===scene&&audition?.view)s=audition.view;
+ else if(s===scene&&s?.recording)s=recordedView(s);
  else if(s?.testWindow&&!s.custom&&s===scene){
   const p=s.testWindow.plan;
   s={...s,style:p.mode==="none"?"fade":"bass",bassMode:p.mode,shift:0,barTimes:p.barTimes};
@@ -1914,7 +1941,7 @@ $("pinMix").onclick=()=>{
 };
 function beginComparison(sync){
  if(!audition)return true;
- const switchMode=!!audition.view&&(audition.view.pilot?"pilot":!!audition.view.warp)!==sync;
+ const switchMode=!!audition.view&&(audition.view.pilot?"pilot":!audition.view.replay&&!!audition.view.warp)!==sync;
  stopMix();
  set("mixMessage",scene.summary);
  return switchMode;
@@ -1934,7 +1961,7 @@ $("syncListen").onclick=()=>{
 $("listenMix").onclick=()=>{
  if(!beginComparison(false))return;
  if(!scene?.waves)return;
- playTransition(scene);
+ playTransition(recordedView(scene));
 };
 async function playTransition(s,queue=null){
  const outputId=queue===$("dsListen")?"dsAudio":queue?"qStatus":"mixMessage";
@@ -1951,7 +1978,7 @@ async function playTransition(s,queue=null){
   $("needle").hidden=true;
   drawMix();
  }
- previewLoading(run,queue||$(s.pilot?"pilotListen":s.warp?"syncListen":"listenMix"));
+ previewLoading(run,queue||$(s.pilot?"pilotListen":s.warp&&!s.replay?"syncListen":"listenMix"));
  set(outputId,"Lade Stereovorschau …");
  try{
   const ctx=run.ctx;
@@ -1990,10 +2017,11 @@ async function playTransition(s,queue=null){
   previewReady(run);
   if(!queue&&scene){
    scene.heardKey=voteKey(s);
-   scene.heardLabel=s.pilot?"Auto-DJ · "+s.pilot:s.warp?"Sync · "+s.variant:"Mix";
+   scene.heardLabel=s.pilot?"Auto-DJ · "+s.pilot:s.replay?"Messung #"+s.historyNumber:s.warp?"Sync · "+s.variant:"Mix";
    vote();
   }
-  set(outputId,s.warp?"Sync-Hörprobe · "+(s.variant||"Sync-Plan")+" · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
+  set(outputId,s.replay?"Messung #"+s.historyNumber+" · aufgezeichneter Tempoverlauf · Rückführung "+s.warp.ramp.toFixed(1)+" s":
+   s.warp?"Sync-Hörprobe · "+(s.variant||"Sync-Plan")+" · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
 function inspect(data,previewFinished=false,historyNumber=null){
@@ -2038,6 +2066,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  }
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber};
  s.recordedMode=historyNumber?p?.mode:null;
+ s.recording=historyNumber?p?.recording:null;
  $("restoreProbe").hidden=!historyNumber;
  $("restoreProbe").disabled=true;
  set("usePlan",historyNumber?"Messung":"Auto-DJ");

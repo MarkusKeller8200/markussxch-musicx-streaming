@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Basspunkt und Tempoverlauf im Messprotokoll speichern und beim Vorhören im Inspector rekonstruieren (#146).
+
 - Mix Inspector übernimmt die Blendenart aus dem Messverlauf und stellt sie auf Wunsch wieder her (#145).
 
 - Im Studio Blendenarten nach absoluter Startabweichung vergleichen und gezielt filtern (#144).

@@ -204,7 +204,50 @@ def update(state,cache):
     return pairs
 
 
-def probe_history():
+def probe_timing(plan, fade):
+    """Allow only the bounded renderer clock, never the complete channel plan."""
+    if not isinstance(plan, dict):
+        return None
+    a, b = plan.get("barTimes"), plan.get("sourceBars")
+    if not (isinstance(a, list) and isinstance(b, list) and 2 <= len(a) == len(b) <= 17):
+        return None
+    point, ramp, tail = (plan.get(k) for k in ("point", "returnSeconds", "tail"))
+    if not all(type(v) in (int, float) and 0 <= v <= 60 for v in (*a, *b, fade, point, ramp, tail)):
+        return None
+    if not (a[0] == b[0] == 0 and 0 < point < fade <= 16.001 and abs(a[-1]-fade) < .0001
+            and 0 < ramp <= tail <= 40):
+        return None
+    for i in range(1, len(a)):
+        dt, source = a[i]-a[i-1], b[i]-b[i-1]
+        if not (1 <= dt <= 5 and .75 <= source/dt <= 1.25):
+            return None
+    return dict(barTimes=a, sourceBars=b, point=point, returnSeconds=ramp, tail=tail)
+
+
+def recent_probe_plans():
+    """Read a bounded tail only when the history view needs a legacy clock."""
+    path = rolling.STATE.with_name("test-channel.jsonl")
+    plans = {}
+    try:
+        if path.is_symlink() or not path.is_file():
+            return plans
+        with path.open("rb") as log:
+            log.seek(max(0, path.stat().st_size-1048576))
+            for line in log.read(1048576).splitlines():
+                if b'"plan"' not in line or len(line)>32768:
+                    continue
+                try:
+                    plan = json.loads(line)
+                except (ValueError, RecursionError):
+                    continue
+                if isinstance(plan, dict) and plan.get("event") == "plan" and type(plan.get("stamp")) is str:
+                    plans[plan["stamp"]] = plan
+    except OSError:
+        pass
+    return plans
+
+
+def probe_history(*, recover=True):
     """Only expose timing, never local paths or track metadata."""
     try:
         paths = sorted(rolling.STATE.parent.glob("mix-probe-*.jsonl"), reverse=True)
@@ -214,6 +257,7 @@ def probe_history():
         with path.open("rb") as f:
             lines = f.read(1048576).splitlines()[-101:]
         history = []
+        plans = None
         for line in reversed(lines):
             try:
                 row = json.loads(line)
@@ -236,6 +280,19 @@ def probe_history():
                             and all(isinstance(v,str) and re.fullmatch("[a-f0-9]{1,24}",v) for v in key[:2])
                             and all(type(v) in (int,float) and 0<=v<=86400 for v in key[2:])):
                         result["transition"] = key
+                        if result.get("mode") in ("swap", "blend"):
+                            timing = probe_timing(row.get("timing"), key[4])
+                            stamp = row.get("plan_stamp")
+                            if (recover and "timing" not in row and row.get("engine") == "adaptive"
+                                    and type(stamp) is str and re.fullmatch("[0-9]{1,24}", stamp)):
+                                if plans is None:
+                                    plans = recent_probe_plans()
+                                plan = plans.get(stamp)
+                                if (plan and plan.get("ids") == key[:2] and plan.get("mode") == result["mode"]
+                                        and [plan.get(k) for k in ("end", "start", "fade")] == key[2:]):
+                                    timing = probe_timing(plan, key[4])
+                            if timing:
+                                result["timing"] = timing
                     history.append(result)
                     if len(history) == 100:
                         break
@@ -247,7 +304,7 @@ def probe_history():
 
 
 def last_probe():
-    history = probe_history()
+    history = probe_history(recover=False)
     return history[-1] if history else None
 
 

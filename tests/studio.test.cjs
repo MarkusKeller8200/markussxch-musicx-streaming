@@ -433,6 +433,38 @@ test("inspector opens recorded bass modes, restores after edits and clears them 
  assert.equal($("bassMode").value,"none");
  assert.equal($("transition").value,"fade");
 });
+test("probe playback reproduces renderer clocks, point and ramp without changing a custom mix",()=>{
+ const els={},$=id=>els[id]??={value:"swap"};
+ const ctx={...studio,$,vote(){},drawMix(){}};
+ for(const name of ["tempoWarp","probeReplay","recordedView","updateStyle"]){
+  const start=source.indexOf("function "+name+"(");
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ }
+ const pair={mode:"swap",fade:4,end:180,start:1};
+ const timing={barTimes:[0,2,4],sourceBars:[0,2.03,4.05],point:2.01,returnSeconds:16,tail:18};
+ const recording=ctx.probeReplay(pair,timing,200);
+ const s={...pair,recording,grid:[{bpm:120,first:.3},{bpm:119,first:.2}],shift:0};
+ $("transition").value="bass";
+ ctx.updateStyle(s);
+ const view=ctx.recordedView(s);
+ assert.equal(view.swap.point,2.01);
+ assert.equal(view.warp.at(2),2.03);
+ assert.equal(view.warp.at(4),4.05);
+ assert.ok(Math.abs(view.warp.at(22)-22.13)<1e-8);
+ assert.ok(Math.abs(view.warp.at(22)-view.warp.at(21)-1)<1e-8);
+ assert.equal(view.tail,18);
+ assert.equal(view.grid[1].first,1);
+ assert.equal(s.grid[1].first,.2);
+ s.custom=true;
+ ctx.updateStyle(s);
+ assert.equal(ctx.recordedView(s).warp,undefined);
+ assert.notEqual(s.swap.point,2.01);
+ assert.equal(ctx.probeReplay(pair,timing,10),null);
+ assert.equal(ctx.probeReplay({...pair,mode:"none"},timing,200),null);
+ for(const change of [{point:4},{sourceBars:[0,2]},{barTimes:[0,0,4]},{tail:100},{returnSeconds:0},{point:"2"}]){
+  assert.equal(ctx.probeReplay(pair,{...timing,...change},200),null);
+ }
+});
 test("mode comparison uses absolute offsets without cancelling early and late starts",()=>{
  const stats=studio.probeModeStats([
   {mode:"swap",reliable:true,deck_b_ms:-30},{mode:"swap",reliable:true,deck_b_ms:10},

@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #146 · Neue adaptive Beatmessungen speichern beide Taktraster, Basspunkt und Tempo-Rückführung. Nach Dashboard-Neustart ergänzt der Verlauf ältere Einträge bei exakt passendem Senderplan aus dem letzten MiB des lokalen Kanallogs. Messungen 1, 3 und 4 ergaben rechnerisch identische Wiedereinstiegspunkte. Akustische Abnahme offen. Laufende Prozesse unverändert.
+
 22.12.2026 · #145 · Messverlauf → Im Inspector öffnen → Mix vorhören übernimmt die gespeicherte Blendenart. «Messung wiederherstellen» setzt Mixpunkte, Effekt und Beatverschiebung zurück. Kein Audiomitschnitt, keine exakte Reproduktion der Tempoautomatik. Bei fehlendem Modus klassische Vorschau mit Hinweis.
 
 22.12.2026 · #144 · Im Studio nach Blendenart filtern und den Median der absoluten Startabweichung vergleichen. Ohne Modus bleibt der Vergleich ausgeblendet. Vor dem Dashboard-Neustart über «Messreihe laden» mit der aktuellen JSONL-Datei testen.
