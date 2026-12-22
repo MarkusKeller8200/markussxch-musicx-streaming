@@ -4,7 +4,7 @@ import struct
 import music_library
 
 
-def cues(data):
+def cues(data, outros=None):
     if not data.startswith(b"\x01\x01"):
         return []
     encoded = data[2:].partition(b"\0")[0]
@@ -22,13 +22,18 @@ def cues(data):
         if len(body) != size:
             break
         if raw[offset:end] == b"CUE" and size >= 6:
-            points.append(int.from_bytes(body[2:6], "big"))
+            position = int.from_bytes(body[2:6], "big")
+            points.append(position)
+            label = body[12:].partition(b"\0")[0].decode("utf8",errors="replace").strip().casefold()
+            if outros is not None and label in ("outro","outro cue","mix out","mix-out","mixout"):
+                outros.append(position)
         offset = end + 5 + size
     return sorted(set(points))
 
 
 def read(path, ms):
     grid, serato, marks = None, None, []
+    outros = []
     with path.open("rb") as source:
         for key, raw, _ in music_library.frames(source):
             if not raw or len(raw) > 1024**2:
@@ -45,7 +50,7 @@ def read(path, ms):
                 if key == "GEOB" and raw[0] in (0, 3):
                     _, _, desc, data = raw[1:].split(b"\0", 3)
                     if desc == b"Serato Markers2":
-                        marks = [p for p in cues(data) if p < ms]
+                        marks = [p for p in cues(data,outros) if p < ms]
                     if desc == b"Serato BeatGrid" and data.startswith(b"\x01\x00"):
                         n = int.from_bytes(data[2:6], "big")
                         if 1 <= n <= 10000 and len(data) >= 6+8*n:
@@ -55,4 +60,5 @@ def read(path, ms):
                                 serato = dict(bpm=round(bpm,3), first=round(first,4), source="Serato")
             except (ValueError, KeyError, struct.error):
                 continue
-    return dict(grid=serato or grid, cues=marks)
+    return dict(grid=serato or grid, cues=marks,
+                outro_ms=min((p for p in outros if 12000 <= p < ms),default=None))

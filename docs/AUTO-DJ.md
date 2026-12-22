@@ -1,5 +1,11 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Spätester Blendenbeginn im Smart-Modus (#75)
+
+Die Blende beginnt spätestens am gültigen Outro-Cue. Der Import liest die Serato-Markers2-Namen Outro, Outro Cue, Mix Out, Mix-Out und Mixout unabhängig von Gross- und Kleinschreibung. Der früheste passende Punkt zwischen zwölf Sekunden nach Titelstart und dem Dateiende hat Vorrang. Energy-Marker und unbenannte Cues bleiben gewöhnliche Markierungen. Beim nächsten Laden des Katalogs werden alte Zeitdaten einmal neu eingelesen.
+
+Ohne benannten Cue dient das Ende des letzten starken Signalabschnitts im letzten Titeldrittel als Schätzung, sofern die analysierte Dauer höchstens eine Sekunde abweicht. Eine adaptive Blende rückt nötigenfalls zum vorangehenden Beat. Eine Standardblende beginnt spätestens am Grenzpunkt und dauert vier Sekunden. Sie zählt weiter als Standardblende. Fehlen beide Angaben, bleibt der bisherige Ablauf bestehen. Die frühere Ausblendung verkürzt die effektive Programmreserve. Das Dashboard berücksichtigt das neue Ende im Puffer und im Countdown.
+
 ## Now Playing
 
 Das Studio zeigt Spielzeit, vollständige Tracklänge, Restzeit bis zum geplanten Ausstieg und einen Countdown zum Beginn der Blende. Die Mix-Uhrzeit gilt für Zürich. Beim Öffnen lädt das lokale Dashboard die aktuelle MP3 und vergleicht ihre Energie mit einem kurzen Streamausschnitt. Das erzeugt eine zusätzliche lokale Hörverbindung. Ohne zuverlässigen Treffer erscheint der geplante Mixpunkt im Titel, nach einem beobachteten Titelwechsel zunächst eine Näherung. Die Anzeige kann durch Stream- und Browserpuffer um Sekunden abweichen.

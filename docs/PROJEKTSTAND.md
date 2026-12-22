@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+**22.12.2026 · #75** — Vorgabe von Markus: Spätestens am Outro-Cue mit der Blende beginnen. Beim beanstandeten 128→124-BPM-Wechsel lag keine benannte Outro-Marke vor. Analyse 5:32, vorheriger Start 5:50,4. Offline-Test mit 558 Paaren und rund 48 h 49 min effektiver Reserve. Den laufenden 48-Stunden-Test unverändert lassen. Erst nach dessen Auswertung den neuen Plan aktivieren, den Puffer prüfen und gegenhören. Die laufende Messserie #74 überspringt Standardblenden.
+
 **22.12.2026 · #30, #31, #68, #74** — Erste zuverlässige Messung am laufenden Sender ergab +23 ms für Deck B. Keine automatische Korrektur aktiviert. Messreihe über `python stream_probe.py --count 10`. Dashboard mit Live-Abgleich und Countdown im Browser geprüft. Für die neue Zeit-API des Hörerplayers nur `player.py` neu starten und die Darstellung im iFrame prüfen. Sender und #67 weiterlaufen lassen.
 
 **22.12.2026 · #73** — FFmpeg über WindowsApps schlug in der isolierten Sitzung mit 1920 fehl. Die korrigierte Probe konnte über den installierten DJOID-Decoder beide lokalen MP3-Kopien lesen. Bei Icecast bleibt 10013 in der isolierten Sitzung. Die erste Live-Messung ist erfolgt. #67 läuft separat, die ersten 17 Stichproben zeigen eine Pufferzunahme und keine Lücken.

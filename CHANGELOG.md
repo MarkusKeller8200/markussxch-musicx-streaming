@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- MusiCX Smart startet die Blende spätestens am benannten Outro-Cue oder am plausiblen analysierten Outro. Das gilt auch für die viersekündige Standardblende (#75).
+
 - Dashboard, Player und iFrame zeigen Trackzeiten und den nächsten Mixbeginn (#30, #31). Automatische Messreihe für adaptive Übergänge (#74).
 
 - Stream-Probe unterscheidet Fehler bei Icecast, lokalen Dateien und FFmpeg und unterstützt Windows mit DJOID und WindowsApps-Alias (#73).

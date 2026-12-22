@@ -126,7 +126,7 @@ def capture(info=None):
         with stage("Icecast-Status"):
             info = dashboard.live_info()
     pair = info.get("mix", {}).get("pair")
-    if (not pair or not info.get("queue") or not info.get("stream_start_iso8601")
+    if (not pair or not pair.get("beats") or not info.get("queue") or not info.get("stream_start_iso8601")
             or info.get("bitrate") not in (192, "192")):
         raise ValueError("Aktuell kein adaptiver Übergang mit 192 kbit/s")
     a, b = info["current"]["id"], info["queue"][0]["id"]
@@ -185,7 +185,7 @@ def series(count):
                 raise ValueError("Quelle gewechselt oder offline")
             source = stamp
             pair = info.get("mix",{}).get("pair")
-            if not pair:
+            if not pair or not pair.get("beats"):
                 time.sleep(10)
                 continue
             offset = capture(info)

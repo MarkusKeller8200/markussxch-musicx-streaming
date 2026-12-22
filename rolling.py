@@ -79,6 +79,7 @@ def pool_data():
     if TIMINGS.exists():
         old = {t["id"]: t for t in json.loads(TIMINGS.read_text(encoding="utf8"))}
     if not old or len(old) != len(data["tracks"]) or any(
+        "outro_ms" not in old.get(t["id"],{}) or
         old.get(t["id"],{}).get("stamp") != t["stamp"] or
         old[t["id"]]["size"] != t["size"] for t in data["tracks"]):
         tracks, root = dj.measure_library(True)
@@ -103,6 +104,8 @@ def publish(folder, plan, root, mode, history, recent=()):
     public = library.public_catalog({"tracks":plan, "skipped":0})["tracks"]
     for row, t in zip(public, plan):
         row.update(profile=t["profile"], grid=t.get("grid"), cues=t.get("cues",[]))
+        if t.get("outro_ms") is not None:
+            row["outro_ms"] = t["outro_ms"]
     playlist = "".join("/music/"+t["id"]+".mp3\n" for t in plan)
     atomic(folder/"rotation.m3u", playlist)
     atomic(STATE, json.dumps(dict(folder=str(folder), tracks=public, mode=mode, history=history, recent=recent)))

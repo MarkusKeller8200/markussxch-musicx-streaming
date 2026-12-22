@@ -74,7 +74,7 @@ class ProbeTest(unittest.TestCase):
             folder.mkdir()
             for uid in ("a", "b"):
                 (folder/(uid+".mp3")).write_bytes(uid.encode())
-            pair = dict(next="/music/b.mp3")
+            pair = dict(next="/music/b.mp3",beats=16)
             info = dict(mix=dict(pair=pair),queue=[dict(id="b")],current=dict(id="a"),
                         stream_start_iso8601="source",bitrate=192)
             nxt = dict(info,current=dict(id="b"))

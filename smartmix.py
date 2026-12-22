@@ -116,6 +116,29 @@ def transition(a,b,x,y):
     return decision(a,b,x,y)[0]
 
 
+def outro_limit(a,x):
+    length = a.get("ms",0)/1000
+    cue = (a.get("outro_ms") or 0)/1000
+    if 12 <= cue < length:
+        return cue
+    if not x or abs(x["seconds"]-length) > 1:
+        return None
+    if max(12,length*2/3) <= x["outro"] <= length:
+        return x["outro"]
+    return None
+
+
+def planned(a,b,x,y):
+    pair, reason = decision(a,b,x,y)
+    if pair:
+        return pair
+    limit = outro_limit(a,x)
+    if limit is None or limit+4 >= a["ms"]/1000:
+        return None
+    return dict(start=0,end=limit+4,fade=4,startFade=4,beats=0,
+                reason=reason+" · Standardblende ab Outro")
+
+
 def decision(a,b,x,y):
     if not x or not y:
         return None, "Audioanalyse fehlt"
@@ -142,13 +165,21 @@ def decision(a,b,x,y):
     start = snap(min(starts,default=max(0,y["sound"]-.25)),start_phase,pb)+beats*(pb-pa)/2
     if start<0:
         start+=pb
-    if limit-end>8 or start>8 or end-duration<12 or start+duration>y["seconds"]-12:
+    latest = outro_limit(a,x)
+    capped = latest is not None and end-duration > latest
+    if capped:
+        end -= math.ceil((end-duration-latest)/pa)*pa
+    if ((limit-end>8 and not capped)
+        or start>8 or end-duration<12 or start+duration>y["seconds"]-12):
         return None, "Mixpunkt ausserhalb des sicheren Zeitfensters"
     if any(r>end-duration and l<end for l,r in x["breaks"]):
         return None, "Break im auslaufenden Titel"
     if any(r>start and l<start+duration for l,r in y["breaks"]):
         return None, "Break im Folgetitel"
-    return dict(start=round(start,5),end=round(end,5),fade=round(duration,5),
+    exit_time = round(end,5)
+    if latest is not None:
+        exit_time = min(exit_time,round(latest+round(duration,5),5))
+    return dict(start=round(start,5),end=exit_time,fade=round(duration,5),
                 startFade=round(duration,5),beats=beats,drift=round(500*beats*abs(pa-pb)),
                 cue=bool(ends or starts)), None
 
@@ -162,12 +193,13 @@ def update(state,cache):
     folder = Path(state["folder"])
     pairs = {}
     for a,b in zip(tracks,tracks[1:]):
-        pair = transition(a,b,cache.get(a["id"]),cache.get(b["id"]))
+        pair = planned(a,b,cache.get(a["id"]),cache.get(b["id"]))
         if pair:
             pairs[media(a)] = dict(pair,next=media(b))
     rolling.atomic(folder/"mix.json",json.dumps(pairs))
     rolling.atomic(CACHE,json.dumps(cache))
-    progress.update(message=f"{len(pairs)} adaptive Übergänge · {len(tracks)-1-len(pairs)} Standardblenden")
+    adaptive = sum(bool(p.get("beats")) for p in pairs.values())
+    progress.update(message=f"{adaptive} adaptive Übergänge · {len(tracks)-1-adaptive} Standardblenden")
     return pairs
 
 
@@ -199,7 +231,8 @@ def metrics(plan, index):
             nxt = tracks[index+1]
             _, reason = decision(current,nxt,cache.get(current["id"]),cache.get(nxt["id"]))
             reason = reason or "Kein bestätigter Mix für dieses Titelpaar"
-    return dict(pair=pair,reason=reason,analysis=cache.get(current["id"]),adaptive=len(pairs),
+    adaptive = sum(bool(p.get("beats")) for p in pairs.values())
+    return dict(pair=pair,reason=pair.get("reason",reason),analysis=cache.get(current["id"]),adaptive=adaptive,
                 message=progress["message"]), total
 
 

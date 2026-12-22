@@ -103,7 +103,8 @@ def audit(limit):
         x, y = cache.get(a["id"]), cache.get(b["id"])
         pair, reason = mix.decision(a, b, x, y)
         saved = pairs.get(mix.media(a), {})
-        if saved and saved != dict(pair or {}, next=mix.media(b)):
+        expected = pair or mix.planned(a,b,x,y)
+        if saved and saved != dict(expected or {}, next=mix.media(b)):
             counts["Plan abweichend"] += 1
             continue
         if not saved or not pair:
