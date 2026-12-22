@@ -503,10 +503,13 @@ async function pilotSettings(save=false){
    ...(save?{method:"POST",headers:{"Content-Type":"application/json","X-MusiCX":"mix-policy"},
     body:JSON.stringify({mode:select.value})}:{})});
   if(!res.ok)throw Error();
-  pilotMode=(await res.json()).mode==="adaptive"?"adaptive":"classic";
+  const mode=(await res.json()).mode;
+  pilotMode=["adaptive","prefer"].includes(mode)?mode:"classic";
+  $("shadowListen").disabled=false;
   set("pilotStatus",save?"Gespeichert · nur Vorhören":"");
  }catch{
   pilotMode="classic";
+  $("shadowListen").disabled=true;
   set("pilotStatus","Einstellung nicht bestätigt · lokal klassisch");
  }
  select.value=pilotMode;
@@ -514,6 +517,42 @@ async function pilotSettings(save=false){
  if(scene?.ratings)showPilot(scene);
 }
 $("pilotSave").onclick=()=>pilotSettings(true);
+$("pilotMode").onchange=()=>{
+ $("shadowListen").disabled=!audition?.shadow;
+ set("pilotStatus","Vor dem Test speichern");
+};
+$("shadowListen").onclick=async()=>{
+ if(audition?.shadow){stopMix();return}
+ if(audition)stopMix();
+ if(active)stop();
+ const run=audition={shadow:true,ctx:new AudioContext(),abort:new AbortController()};
+ startVolume();
+ $("shadowListen").textContent="Stopp";
+ set("shadowStatus","Erzeuge MP3 aus dem Sendepuffer …");
+ try{
+  await run.ctx.resume();
+  const res=await fetch("/api/shadow-mix",{method:"POST",headers:{"X-MusiCX":"shadow"},signal:run.abort.signal});
+  if(!res.ok)throw Error(res.status);
+  const detail=JSON.parse(res.headers.get("X-MusiCX-Mix"));
+  const decoded=await run.ctx.decodeAudioData(await res.arrayBuffer());
+  if(audition!==run)return;
+  const src=run.ctx.createBufferSource();
+  src.buffer=decoded;
+  run.output=run.ctx.createGain();
+  run.output.gain.value=Number($("volume").value)/100;
+  src.connect(run.output);run.output.connect(run.ctx.destination);
+  src.onended=()=>{if(audition===run)stopMix()};
+  src.start();
+  const name={none:"Klassisch",swap:"Basswechsel",blend:"Weicher Basswechsel"}[detail.mode];
+  const timing=detail.point!=null?" · Wechsel bei Mix +"+detail.point.toFixed(2)+" s":"";
+  set("shadowStatus",detail.titles.join(" → ")+" · "+name+timing+" · "+detail.reason);
+ }catch(error){
+  if(audition!==run)return;
+  stopMix();
+  set("shadowStatus",error.message==="409"?"Test läuft bereits. Später nochmals versuchen.":"Kein MP3-Test verfügbar. Sendepaar und Decoder prüfen.");
+ }
+};
+window.addEventListener("hashchange",()=>{if(audition?.shadow)stopMix()});
 window.addEventListener("focus",()=>{
  if(location.hash==="#studio"&&!$("pilotSave").disabled&&!audition)pilotSettings();
 });
@@ -1523,6 +1562,10 @@ $("qUndo").onclick=()=>{if(q.undo.length)qApply(q.undo.pop(),"Änderung rückgä
 $("qReset").onclick=()=>qApply(q.base,"Live-Plan wiederhergestellt");
 function stopMix(){
  const run=audition;audition=null;
+ if(run?.shadow){
+  $("shadowListen").textContent="MP3-Test vorhören";
+  if(!run.output)set("shadowStatus","Test abgebrochen");
+ }
  if(run?.whole){
   clearInterval(run.timer);$("dsCursor").hidden=true;
   $("dsPlayAll").textContent="▶ Ganzes Set";$("dsPause").disabled=true;$("dsPause").textContent="Pause";
@@ -1661,7 +1704,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  $("pinMix").disabled=!data?.live||!a?.ms||!b?.ms||$("inspector").hidden;
  if(data?.mix?.probe&&!$("probeFile").dataset.manual)showProbe(data.mix.probe);
  if($("inspector").hidden||!data?.live||!a?.ms||!b?.ms){
-  if(audition&&!audition.queue&&!audition.whole)stopMix();
+  if(audition&&!audition.queue&&!audition.whole&&!audition.shadow)stopMix();
   cancelAnimationFrame(needleFrame);
   scene=null;$("mixPanel").hidden=true;$("listenMix").disabled=true;$("editMix").disabled=true;
   set("mixMessage","Kein Titelpaar im Sendeplan");set("inspectMode","");return;
@@ -2772,7 +2815,7 @@ function pilotChoice(s,ratings,mode,opinion=()=>null){
   return mix;
  }
  const fade=reason=>make({},"none","Klassisch",reason);
- if(mode!=="adaptive")return fade("Vorgabe im Adminbereich");
+ if(!["adaptive","prefer"].includes(mode))return fade("Vorgabe im Adminbereich");
  if(!ratings.length)return fade("Kein sicherer Sync-Plan");
  const {plan,peak,gridPeak}=suggestSync(ratings).pick||ratings[0];
  if(!Number.isFinite(peak)||!Number.isFinite(gridPeak)||peak>40||gridPeak>60)
@@ -2780,7 +2823,7 @@ function pilotChoice(s,ratings,mode,opinion=()=>null){
  const reason=plan.variant+" · geschätzt max. "+peak+" ms zwischen Decks / "+gridPeak+" ms zum Raster";
  const soft=make(plan,"blend","Weicher Basswechsel",reason);
  const softVote=opinion(soft);
- if(peak<=20&&gridPeak<=40){
+ if(peak<=(mode==="prefer"?30:20)&&gridPeak<=40){
   const hard=make(plan,"swap","Basswechsel",reason);
   const hardVote=opinion(hard);
   if(hardVote==="likeMix"||hardVote!=="dislikeMix"&&softVote!=="likeMix")return hard;

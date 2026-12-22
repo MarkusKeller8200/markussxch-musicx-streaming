@@ -12,11 +12,11 @@ function buffer(numberOfChannels,length,sampleRate){
  const channels=Array.from({length:numberOfChannels},()=>new Float32Array(length));
  return {numberOfChannels,length,sampleRate,getChannelData:i=>channels[i]};
 }
-function render({files,analysis,bounds,pair}){
+function render({files,analysis,bounds,pair,mode}){
  const ffmpeg=process.argv[2];
  const skip=Math.max(0,Math.floor(pair.end-130*60/analysis[0].bpm));
- function decode(i,rate,channels,seconds){
-  const pcm=execFileSync(ffmpeg,["-nostdin","-v","error","-protocol_whitelist","file","-ss",String(i?0:skip),
+ function decode(i,rate,channels,seconds,offset=i?0:skip){
+  const pcm=execFileSync(ffmpeg,["-nostdin","-v","error","-protocol_whitelist","file","-ss",String(offset),
    "-i",files[i],"-map","0:a:0","-t",String(seconds),"-ac",String(channels),"-ar",String(rate),"-f","f32le","pipe:1"],
    {maxBuffer:32*1024*1024,timeout:15000,windowsHide:true});
   if(!pcm.length)throw Error("empty audio");
@@ -44,9 +44,16 @@ function render({files,analysis,bounds,pair}){
  waves[0].bass=bass;
  const scene={...pair,bounds,grid,waves,detected};
  let plan=sync.syncPlan(scene);
- if(process.argv[3]==="--pilot"){
+ if(process.argv[3]==="--pilot"||process.argv[3]==="--stereo"){
   const ratings=plan.error?[]:sync.syncChoices(scene,plan).map(p=>sync.rateSyncChoice(scene,p));
-  const mix=sync.pilotChoice(scene,ratings,"adaptive");
+  const mix=sync.pilotChoice(scene,ratings,mode||"adaptive");
+  if(process.argv[3]==="--stereo"){
+   if(!mix.warp)return {mode:"none",reason:mix.reason};
+   vm.runInNewContext(source.slice(source.indexOf("function levelAt("),source.indexOf("function wirePreview(")),sync);
+   const pcm=require("./stereo_mix.cjs").renderStereo(mix,decode,sync,buffer,hz);
+   return Buffer.concat([Buffer.from(JSON.stringify({mode:mix.bassMode,reason:mix.reason,fade:mix.fade,
+    point:mix.swap.point,returnSeconds:mix.warp.ramp})+"\n"),pcm]);
+  }
   return {mode:mix.bassMode,reason:mix.reason,end:mix.end,start:mix.start,fade:mix.fade,
    bass:[sync.bassEnvelope(mix,0),sync.bassEnvelope(mix,1)],bars:mix.barTimes};
  }
@@ -74,4 +81,5 @@ function render({files,analysis,bounds,pair}){
  return {comparison,forecast:sync.syncProfile(waves,plan),a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,detected,
   out:plan.end-plan.fade,fade:plan.fade,local:plan.local,estimated:!!plan.estimated};
 }
-process.stdout.write(JSON.stringify(render(JSON.parse(fs.readFileSync(0,"utf8")))));
+const result=render(JSON.parse(fs.readFileSync(0,"utf8")));
+process.stdout.write(Buffer.isBuffer(result)?result:JSON.stringify(result));

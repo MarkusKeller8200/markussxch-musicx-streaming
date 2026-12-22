@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #126 Admin → Auto-DJ → «MP3-Test vorhören» rendert das aktuelle Sendepaar separat mit Node.js und FFmpeg. Stereo 44,1 kHz / 192 kbit/s. Vier Paare mit 124 ↔ 125 BPM dekodiert, klassische Ersatzblende bei fehlender Analyse geprüft. Keine Änderung an Liquidsoap. Nächster Schritt ist ein kontinuierlicher Teststream mit nahtloser Fortsetzung von Deck B.
+
 22.12.2026 · #125 Auto-DJ-Pilot. Admin → Auto-DJ → «Basswechsel nach Beatqualität» speichern, im Live-Studio «Auto-DJ vorhören». Standard klassisch. Nur lokale Vorschau, Liquidsoap unverändert. Offline-Auswahl mit sync_audit.cjs --pilot (nach dem FFmpeg-Pfad) für zehn Paare ergab 8 direkte, 1 weichen Basswechsel und 1 klassische Blende. Noch offen sind Hörvergleich und senderseitige Umsetzung von Tempoverlauf und Basskurven.
 
 22.12.2026 · #124 — Live-Serie abgeschlossen, 7 von 10 Startmessungen gültig, Median +16,5 ms. Inspector vergleicht bis zu 16 Mixvarianten. Bei Paar 1, 2 und 8 sank die maximale absolute Bassabweichung an fünf Punkten der offline gerenderten Sync-Hörprobe von 238 auf 14, 45 auf 4 und 239 auf 7 ms. Nr. 8 hatte keine verlässliche Live-Startmessung. Bei 9 und 10 keine geeignete Alternative. Musikalischer Hörvergleich offen. Keine Änderung am Sender.

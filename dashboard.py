@@ -122,15 +122,18 @@ def probe_status():
 REASONS = ("sync", "bass", "vocals", "early", "late", "level", "selection")
 
 
+shadow_lock = threading.Lock()
+
+
 def mix_policy(entry=None):
     """Pilot only. Liquidsoap continues using the current on-air plan."""
     with telemetry.database() as db:
         if entry is not None:
-            if entry not in ({"mode": "classic"}, {"mode": "adaptive"}):
+            if entry not in ({"mode": "classic"}, {"mode": "adaptive"}, {"mode": "prefer"}):
                 raise ValueError()
             db.execute("INSERT OR REPLACE INTO settings VALUES('mix_policy',?)", (entry["mode"],))
         row = db.execute("SELECT value FROM settings WHERE name='mix_policy'").fetchone()
-        return {"mode": "adaptive" if row and row[0] == "adaptive" else "classic"}
+        return {"mode": row[0] if row and row[0] in ("adaptive","prefer") else "classic"}
 
 
 def review_summary(entry=None):
@@ -168,9 +171,11 @@ def review_summary(entry=None):
 
 
 class Monitor(BaseHTTPRequestHandler):
-    def headers_for(self, mime, size=None):
+    def headers_for(self, mime, size=None, mix_info=None):
         self.send_response(200)
         self.send_header("Content-Type", mime)
+        if mix_info:
+            self.send_header("X-MusiCX-Mix", json.dumps(mix_info, ensure_ascii=True))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
@@ -243,6 +248,28 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        if self.path == "/api/shadow-mix":
+            import shadow_mix
+            import subprocess
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
+                    or self.headers.get("X-MusiCX") != "shadow" or self.client_address[0] != HOST):
+                self.send_error(403)
+                return
+            if not shadow_lock.acquire(blocking=False):
+                self.send_error(409)
+                return
+            try:
+                info = live_info()
+                detail, audio = shadow_mix.render(info, mix_policy()["mode"])
+                detail["titles"] = [t["title"][:90] for t in (info["current"],info["queue"][0])]
+            except (OSError, ValueError, TypeError, KeyError, IndexError, sqlite3.Error, subprocess.SubprocessError):
+                self.send_error(503)
+                return
+            finally:
+                shadow_lock.release()
+            self.headers_for("audio/mpeg", len(audio), detail)
+            self.wfile.write(audio)
+            return
         restart = re.fullmatch(r"/api/services/(dashboard|player)/restart", self.path)
         resume = self.path == "/api/probes/resume"
         if restart or resume:

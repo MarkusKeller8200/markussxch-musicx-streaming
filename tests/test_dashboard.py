@@ -102,6 +102,24 @@ class ReviewTest(unittest.TestCase):
 
 
 class DashboardTest(unittest.TestCase):
+    def test_shadow_test_only_accepts_local_requests(self):
+        info = {"current":{"title":"A"}, "queue":[{"title":"B"}]}
+        with patch.object(d,"live_info",return_value=info), patch.object(d,"mix_policy",return_value={"mode":"prefer"}), \
+             patch("shadow_mix.render",return_value=({"mode":"swap"},b"audio")) as render:
+            port = self.server.server_port
+            for origin,expected in [("https://example.invalid",403),(f"http://{d.HOST}:{port}",200)]:
+                conn = HTTPConnection(d.HOST,port,timeout=5)
+                try:
+                    conn.request("POST","/api/shadow-mix",headers={"Origin":origin,"X-MusiCX":"shadow"})
+                    res = conn.getresponse()
+                    self.assertEqual(res.status,expected)
+                    if expected==200:
+                        self.assertEqual(res.read(),b"audio")
+                        self.assertEqual(json.loads(res.getheader("X-MusiCX-Mix"))["titles"],["A","B"])
+                finally:
+                    conn.close()
+            render.assert_called_once_with(info,"prefer")
+
     def test_pilot_endpoint(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.telemetry,"DB",Path(tmp)/"monitor.db"):
             path = "/api/mix-policy"

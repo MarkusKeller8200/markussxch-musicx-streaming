@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- MP3-Hörprobe aus dem Sendepuffer mit Stereo-Basswechsel, Tempoanpassung und klassischer Ersatzblende unter Admin (#126).
+
 - Auto-DJ im Studio mit adaptivem Basswechsel, klassischer Rückfalloption, Hörbewertungen und Admin-Einstellung vorhören (#125).
 
 - Studio vergleicht lokale Sync-Varianten und bietet geeignete Mixpunkte zur Hörkontrolle an (#124).

@@ -6,6 +6,24 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("stereo bass exchange suppresses lows independently without cutting treble",()=>{
+ const {shelf}=require("../stereo_mix.cjs");
+ function rms(freq,curve){
+  const eq=shelf(44100,curve);
+  let before=0,after=0;
+  for(let i=0;i<44100;i++){
+   const t=i/44100,y=eq(Math.sin(2*Math.PI*freq*t),0,t);
+   if(eq(0,1,t)!==0)assert.fail("channel leakage");
+   if(t>.2&&t<.4)before+=y*y;
+   if(t>.7&&t<.9)after+=y*y;
+  }
+  return Math.sqrt(after/before);
+ }
+ const cut=[[.494,0],[.506,-24]];
+ assert.ok(rms(50,cut)<.1);
+ assert.ok(rms(50,[[.25,-24],[.75,0]])>7);
+ assert.ok(Math.abs(1-rms(1500,cut))<.01);
+});
 const sync={};
 vm.runInNewContext(source.slice(source.indexOf("function bassTiming("),source.indexOf("const issueInputs=")),sync);
 vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),sync);
@@ -115,6 +133,10 @@ test("pilot defaults to classic and only exchanges bass with reliable evidence",
  assert.equal(choose(0,0,"classic").bassMode,"none");
  assert.equal(choose(20,40).bassMode,"swap");
  assert.equal(choose(21,40).bassMode,"blend");
+ assert.equal(choose(30,40,"prefer").bassMode,"swap");
+ assert.equal(choose(31,40,"prefer").bassMode,"blend");
+ assert.equal(choose(25,41,"prefer").bassMode,"blend");
+ assert.equal(choose(null,10,"prefer").bassMode,"none");
  assert.equal(choose(40,60).bassMode,"blend");
  for(const [a,b] of [[null,0],[1,null],[41,40],[20,61]]){
   const fallback=choose(a,b);

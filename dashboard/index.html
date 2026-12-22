@@ -360,11 +360,15 @@
 </div>
 <section id="admin" data-pages="admin" hidden>
 <h2>Auto-DJ · Pilotbetrieb</h2>
-<p class="caption">Gilt für «Auto-DJ vorhören» im Live-Studio. Der Sender bleibt unverändert. Bei unsicherem Beatgrid blendet der Pilot klassisch über.</p>
+<p class="caption">Gilt für «Auto-DJ vorhören» und den MP3-Test. Der Sender bleibt unverändert. Bei unsicherem Beatgrid blendet der Pilot klassisch über.</p>
 <div class="syncPreview"><label>Übergang <select id="pilotMode" disabled>
 <option value="classic">Klassisch überblenden</option>
-<option value="adaptive">Basswechsel nach Beatqualität</option></select></label>
+<option value="adaptive">Intelligent · Basswechsel nach Beatqualität</option>
+<option value="prefer">Basswechsel bevorzugt</option></select></label>
 <button id="pilotSave" disabled>Speichern</button><span id="pilotStatus" role="status"></span></div>
+<p class="caption">Direkter Basswechsel bis 20 ms, bei «Basswechsel bevorzugt» bis 30 ms. Darüber bis 40 ms weich, sofern das Raster zuverlässig ist.</p>
+<div class="syncPreview"><button id="shadowListen" disabled>MP3-Test vorhören</button>
+<span id="shadowStatus" role="status">Aktuelles Sendepaar · Stereo · 192 kbit/s · ohne lokale Hörbewertungen</span></div>
 <h2>Monitoring · Datenvolumen</h2>
 <p class="caption">Die Abrechnung gilt für den Kalendermonat in der Zeitzone des Servers. 1 GB entspricht 1’000 MB.</p>
 <form id="mtForm">
