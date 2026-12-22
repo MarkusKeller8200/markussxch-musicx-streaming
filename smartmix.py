@@ -224,6 +224,22 @@ def probe_timing(plan, fade):
     return dict(barTimes=a, sourceBars=b, point=point, returnSeconds=ramp, tail=tail)
 
 
+def probe_phase(plan):
+    """Renderer estimates after stretching and before EQ, independent of stream onset."""
+    if not isinstance(plan, dict):
+        return None
+    points = plan.get("measured")
+    if not (isinstance(points, list) and len(points) == 5 and
+            all(v is None or (type(v) is int and -500 <= v <= 500) for v in points)):
+        return None
+    result = dict(measured=points)
+    bpm = plan.get("bpm")
+    if (isinstance(bpm, list) and len(bpm) == 2 and
+            all(type(v) in (int, float) and 0 < v <= 400 for v in bpm)):
+        result["bpm"] = bpm
+    return result
+
+
 def recent_probe_plans():
     """Read a bounded tail only when the history view needs a legacy clock."""
     path = rolling.STATE.with_name("test-channel.jsonl")
@@ -282,17 +298,23 @@ def probe_history(*, recover=True):
                         result["transition"] = key
                         if result.get("mode") in ("swap", "blend"):
                             timing = probe_timing(row.get("timing"), key[4])
+                            phase = probe_phase(row.get("beatPhase"))
                             stamp = row.get("plan_stamp")
-                            if (recover and "timing" not in row and row.get("engine") == "adaptive"
+                            if (recover and ("timing" not in row or "beatPhase" not in row) and row.get("engine") == "adaptive"
                                     and type(stamp) is str and re.fullmatch("[0-9]{1,24}", stamp)):
                                 if plans is None:
                                     plans = recent_probe_plans()
                                 plan = plans.get(stamp)
                                 if (plan and plan.get("ids") == key[:2] and plan.get("mode") == result["mode"]
                                         and [plan.get(k) for k in ("end", "start", "fade")] == key[2:]):
-                                    timing = probe_timing(plan, key[4])
+                                    if "timing" not in row:
+                                        timing = probe_timing(plan, key[4])
+                                    if "beatPhase" not in row:
+                                        phase = probe_phase(plan)
                             if timing:
                                 result["timing"] = timing
+                            if phase:
+                                result["beatPhase"] = phase
                     history.append(result)
                     if len(history) == 100:
                         break

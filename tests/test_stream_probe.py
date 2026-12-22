@@ -120,7 +120,8 @@ class ProbeTest(unittest.TestCase):
 
     def test_adaptive_timing_survives_log_and_dashboard(self):
         timing=dict(barTimes=[0,2,4],sourceBars=[0,2.03,4.05],point=2.01,returnSeconds=16,tail=18)
-        pair=dict(timing,mode="swap",fade=4,beats=8,start=.2,end=160,stamp="123",titles=["private"])
+        phase=dict(measured=[0,-5,None,4,6],bpm=[120,122])
+        pair=dict(timing,**phase,mode="swap",fade=4,beats=8,start=.2,end=160,stamp="123",titles=["private"])
         info=dict(adaptive=True,stream_start_iso8601="source",current=dict(id="aa",bpm=120),
                   queue=[dict(id="bb")],mix=dict(pair=pair))
         with tempfile.TemporaryDirectory() as tmp, patch.object(probe.rolling,"STATE",Path(tmp)/"rolling.json"), \
@@ -130,6 +131,8 @@ class ProbeTest(unittest.TestCase):
             log=next(Path(tmp).glob("mix-probe-*"))
             row=json.loads(log.read_text())
             self.assertEqual(row["timing"], timing)
+            self.assertEqual(row["beatPhase"],phase)
+            self.assertEqual(probe.smartmix.last_probe()["beatPhase"],phase)
             self.assertNotIn("private",log.read_text())
             self.assertEqual(probe.smartmix.last_probe()["timing"],timing)
             for changes in ({"point":5},{"barTimes":[0,0,4]},{"tail":120},{"returnSeconds":0},

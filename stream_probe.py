@@ -327,6 +327,9 @@ def series(count, resume=None, legacy_source=None):
                     timing = smartmix.probe_timing(pair, pair["fade"])
                     if timing:
                         details["timing"] = timing
+                    phase = smartmix.probe_phase(pair)
+                    if phase:
+                        details["beatPhase"] = phase
             try:
                 offset = capture(info, details)
             except PlanChanged as exc:

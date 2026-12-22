@@ -488,8 +488,10 @@ test("history renders old and new data, retaining context when filtered",()=>{
   return button;
  });
  $("probeModes").querySelectorAll=()=>buttons;
+ $("probeRows").querySelectorAll=()=>underTestPanels();
+ const underTestPanels=()=>$("probeRows").children.flatMap(line=>line.children.filter(c=>c.open));
  const ctx={...studio,$,document:{createElement:element},set:(id,text)=>$(id).textContent=text,showProbe(){}};
- const start=source.indexOf("function updateProbeModes(");
+ const start=source.indexOf("function probePhase(");
  vm.runInNewContext(source.slice(start,source.indexOf("function probeStateText(",start)),ctx);
  const rows=[{number:1,reliable:true,deck_b_ms:0},{number:2,reliable:false,deck_b_ms:null},
   {number:3,reliable:true,deck_b_ms:-82,mode:"blend",transition:["a".repeat(24),"b".repeat(24),180,0,16]}];
@@ -521,6 +523,26 @@ test("history renders old and new data, retaining context when filtered",()=>{
  assert.equal($("probeModesHint").hidden,true);
  assert.equal(list.childElementCount,0);
  assert.doesNotMatch($("probeCount").textContent,/Abweichung/);
+ const beatPhase={bpm:[127,129],measured:[-6,-5,null,-2,-1]};
+ const row={number:1,mode:"swap",reliable:true,deck_b_ms:0,beatPhase};
+ ctx.renderProbes([row],true);
+ assert.equal(list.childElementCount,1);
+ const panel=list.children[0].children.at(-1);
+ assert.match(panel.children[0].textContent,/max. 6 ms · 4\/5 verwertbar · A 127 · B 129 BPM/);
+ assert.equal(panel.children[1].children[2].children[1].textContent,"unklar");
+ panel.open=true;
+ ctx.renderProbes([row,{number:2,reliable:false,deck_b_ms:null}],true);
+ assert.equal(list.children[1].children.at(-1).open,true);
+ ctx.renderProbes([row],true,true);
+ assert.equal(list.children[0].children.at(-1).open,false);
+ assert.equal(ctx.probePhase({...row,mode:"none"}),null);
+ assert.equal(ctx.probePhase({...row,beatPhase:{measured:[1,2,3,true,4]}}),null);
+ beatPhase.measured=[0,0,0,0,20];
+ ctx.renderProbes([row],true);
+ assert.equal(list.childElementCount,0);
+ beatPhase.measured[4]=-21;
+ ctx.renderProbes([row],true);
+ assert.equal(list.childElementCount,1);
 });
 test("history counts unreliable rows but excludes them from the median",()=>{
  const rows=[-24.5,null,3.5,36.5,16.5].map((v,i)=>({number:i+1,reliable:v!=null,deck_b_ms:v}));

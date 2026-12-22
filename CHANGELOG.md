@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Beatphase bei Basswechseln an fünf Positionen vor dem EQ im Messverlauf prüfen (#147).
+
 - Basspunkt und Tempoverlauf im Messprotokoll speichern und beim Vorhören im Inspector rekonstruieren (#146).
 
 - Mix Inspector übernimmt die Blendenart aus dem Messverlauf und stellt sie auf Wunsch wieder her (#145).

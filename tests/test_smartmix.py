@@ -13,7 +13,8 @@ class SmartTest(unittest.TestCase):
     def test_legacy_timing_requires_exact_renderer_plan(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
             timing=dict(barTimes=[0,2,4],sourceBars=[0,2.03,4.05],point=2,returnSeconds=16,tail=18)
-            plan=dict(timing,event="plan",stamp="123",ids=["aa","bb"],end=120,start=1,fade=4,mode="swap")
+            phase=dict(measured=[-6,-5,-4,-2,-1],bpm=[127,129])
+            plan=dict(timing,**phase,event="plan",stamp="123",ids=["aa","bb"],end=120,start=1,fade=4,mode="swap")
             row=dict(number=1,deck_b_ms=0,reliable=True,mode="swap",engine="adaptive",
                      transition=["aa","bb",120,1,4],plan_stamp="123")
             log=Path(folder)/"mix-probe-123.jsonl"
@@ -21,11 +22,20 @@ class SmartTest(unittest.TestCase):
             channel=Path(folder)/"test-channel.jsonl"
             channel.write_text(json.dumps(plan)+"\n{")
             self.assertEqual(m.probe_history()[0]["timing"],timing)
+            self.assertEqual(m.probe_history()[0]["beatPhase"],phase)
             self.assertNotIn("timing",m.last_probe())
             for change in ({"ids":["bb","aa"]},{"stamp":"124"},{"mode":"blend"},{"start":1.1},{"fade":3}):
                 channel.write_text(json.dumps(dict(plan,**change)))
                 self.assertNotIn("timing",m.probe_history()[0])
+                self.assertNotIn("beatPhase",m.probe_history()[0])
             self.assertEqual(json.loads(log.read_text()),row)
+
+    def test_phase_rejects_bad_samples_and_never_exposes_extra_fields(self):
+        for points in ([], [1,2,3,4,True], [0,0,0,0,501], [None]*6):
+            self.assertIsNone(m.probe_phase(dict(measured=points)))
+        samples=[None,1,2,None,0]
+        self.assertEqual(m.probe_phase(dict(measured=samples,bpm=["private",122],titles=["private"])),
+                         {"measured":samples})
 
     def test_history_exposes_only_valid_mix_fields_and_clears_for_new_series(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):

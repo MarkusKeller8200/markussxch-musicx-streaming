@@ -1087,6 +1087,35 @@ function probeModeStats(rows){
  }
  return stats;
 }
+function probePhase(row){
+ if(!["swap","blend"].includes(row.mode))return null;
+ const points=row.beatPhase?.measured,bpm=row.beatPhase?.bpm;
+ if(!Array.isArray(points)||points.length!==5||
+    !points.every(v=>v===null||(Number.isInteger(v)&&Math.abs(v)<=500)))return null;
+ const valid=points.filter(Number.isFinite);
+ const peak=valid.length?Math.max(...valid.map(Math.abs)):null;
+ const tempo=Array.isArray(bpm)&&bpm.length===2&&bpm.every(v=>Number.isFinite(v)&&v>0&&v<=400)
+  ?"A "+bpm[0].toLocaleString("de-CH")+" · B "+bpm[1].toLocaleString("de-CH")+" BPM":"";
+ return {points,peak,tempo,count:valid.length,check:valid.length<5||peak>20};
+}
+function phaseReadings(phase){
+ const panel=document.createElement("details"),summary=document.createElement("summary");
+ panel.className="probePhase";
+ const peak=phase.peak===null?"unklar":"max. "+phase.peak+" ms";
+ summary.textContent=["Beatphase vor EQ",peak,phase.count+"/5 verwertbar",phase.tempo].filter(Boolean).join(" · ");
+ summary.dataset.grade=phase.peak>40?"poor":phase.check?"check":"good";
+ panel.append(summary);
+ const grid=document.createElement("div");
+ phase.points.forEach((ms,i)=>{
+  const cell=document.createElement("span"),value=document.createElement("b");
+  value.textContent=ms===null?"unklar":(ms>0?"+":"")+ms+" ms";
+  value.dataset.grade=gradeFor(ms);
+  cell.append(["Start","25 %","Mitte","75 %","Ende"][i],value);
+  grid.append(cell);
+ });
+ panel.append(grid);
+ return panel;
+}
 function updateProbeModes(rows,reset){
  const panel=$("probeModes"),stats=probeModeStats(rows);
  panel.hidden=rows.length===(stats.get("unknown")?.total||0);
@@ -1126,11 +1155,13 @@ function renderProbes(rows,manual,reset=false){
   latestProbe=null;set("probeResult","Keine Messung");set("probeMatch","");$("probeResult").dataset.grade="";
  }
  const list=$("probeRows");
+ const expanded=new Set(Array.from(list.querySelectorAll(".probePhase[open]"),el=>el.dataset.key));
  list.replaceChildren();
  for(const row of [...rows].reverse()){
   if(selected!=="all"&&probeMode(row)!==selected)continue;
   const reading=probeReading(row);
-  if($("probeFilter").checked&&reading.grade==="good")continue;
+  const phase=probePhase(row);
+  if($("probeFilter").checked&&reading.grade==="good"&&!phase?.check)continue;
   const line=document.createElement("div"),label=document.createElement("span");
   label.className="ampel";label.dataset.grade=reading.grade;
   label.textContent=reading.text;
@@ -1155,6 +1186,12 @@ function renderProbes(rows,manual,reset=false){
    button.setAttribute("aria-label","Messung "+row.number+" im Inspector öffnen");
    button.onclick=()=>openProbe(row);
    line.append(button);
+  }
+  if(phase){
+   const panel=phaseReadings(phase);
+   panel.dataset.key=JSON.stringify([row.number,row.mode,p,phase.points]);
+   panel.open=!reset&&expanded.has(panel.dataset.key);
+   line.append(panel);
   }
   list.append(line);
  }
