@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+**22.12.2026 · #68** — `python pilot.py test` prüft den Deckversatz am Icecast-Ausgang mit WAV und MP3. Im CI-Protokoll nach `deck B minus A` suchen. Die Prüfung nutzt synthetische Quellen und berührt den laufenden Sender nicht.
+
 **22.12.2026 · #68** — Die Hörprobe zeigt unsynchrones Beatmatching. Im erweiterten Lauf (#27) lagen 16 von 48 Paaren über 60 ms. In einer späteren Momentaufnahme des rollenden Plans waren es 15 von 48. Für keines dieser 15 Paare fand der konservative Variantenvergleich einen sicheren Vorschlag. Keine Änderung der laufenden Mischung. Nächster Test mit zeitlich zugeordnetem Ausgangssignal und Quellvergleich.
 
 **22.12.2026 · Phase 1** — #26–28 und #67 ergänzen Diagnose und Messwerkzeuge. Stichprobe von 558 Paaren mit 441 adaptiven und 117 Standardblenden. Bei zwölf adaptiven Paaren lagen drei geschätzte Phasenversätze über 60 ms und fünf Quellpegelunterschiede über 4 dB. Zwei Paare hatten mindestens einen unsicheren Messpunkt. Prüfungen können sich überschneiden. #29 Gesangsüberschneidungen bleibt offen. #30–66 sind für die folgenden Phasen erfasst.

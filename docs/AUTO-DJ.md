@@ -1,5 +1,9 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Timing am Ausgang prüfen (#68)
+
+`python pilot.py test` startet isolierte Docker-Testdienste auf Port 18001. Zu den beiden Prüftönen kommen drei gleichzeitige Markierungen pro Deck mit 1600 bzw. 2400 Hz. Die erste Blende verwendet WAV und sechs Sekunden, die zweite MP3, gebrochene Cue-Zeiten und 32 Beats bei 127 BPM. Beide verwenden den regulären Liquidsoap-Mix und den dekodierten Icecast-MP3-Ausgang. Die Messung sucht in 5-ms-Schritten nach den Markierungen. Positive Werte bedeuten einen späteren Einsatz von Deck B. Fehlende oder mehrdeutige Marker sowie Abweichungen über 40 ms lassen die Prüfung scheitern. Die Messung prüft die Ausspielung. Ob die musikalischen Beats im Katalog richtig erkannt wurden, muss getrennt geprüft werden.
+
 ## Phase 1 · Mix und Puffer prüfen
 
 Im Auto-DJ zeigt der nächste Dashboard-Prozess bei vier Sekunden Standardblende den Grund für das aktuelle Paar. Nach einer Planänderung wird der gespeicherte Folgetitel geprüft. Eine noch fehlende Zuordnung bedeutet keine bestätigte adaptive Blende.

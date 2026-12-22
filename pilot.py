@@ -68,17 +68,19 @@ def main():
             raise
         print(url)
     else:
-        run_check(compose, port, url, False)
         import dj_check
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as encoded:
+            run_check(compose, port, url, False, prepare=encoded)
             dj_check.fixture(tmp)
             env["MUSICX_STATION"] = "MusiCX Check"
             files.extend(["-f", "compose.dj.yaml"])
             env["MUSICX_DJ_DIR"] = tmp
             run_check(compose, port, url, True)
+            env["MUSICX_DJ_DIR"] = encoded
+            run_check(compose, port, url, True, compressed=True)
 
 
-def run_check(compose, port, url, dj):
+def run_check(compose, port, url, dj, prepare=None, compressed=False):
     try:
         compose("up", "--build", "-d", "--wait", "--wait-timeout", "120")
         port_info = compose("port", "icecast", "8000", capture_output=True, text=True)
@@ -88,7 +90,7 @@ def run_check(compose, port, url, dj):
         with client.open(url, timeout=15) as stream:
             if stream.headers.get_content_type() != "audio/mpeg":
                 raise RuntimeError("Expected MP3")
-            audio = stream.read(384000 if dj else 192000)
+            audio = stream.read(696000 if compressed else 384000 if dj else 192000)
         data = compose("exec", "-T", "liquidsoap", "ffmpeg", "-v", "error",
                        "-f", "mp3", "-i", "pipe:0", "-ar", "8000", "-ac", "1",
                        "-f", "s16le", "pipe:1", input=audio, stdout=subprocess.PIPE,
@@ -98,12 +100,25 @@ def run_check(compose, port, url, dj):
             pcm.byteswap()
         if len(pcm) < 7 * 8000 or frequencies(pcm) != {440, 660}:
             raise RuntimeError("Audio too short or test tones missing")
+        if prepare:
+            from dj_check import fixture
+            def encode(wav):
+                return compose("exec", "-T", "liquidsoap", "ffmpeg", "-v", "error",
+                               "-i", "pipe:0", "-codec:a", "libmp3lame", "-b:a", "192k",
+                               "-f", "mp3", "pipe:1", input=wav, stdout=subprocess.PIPE,
+                               timeout=30).stdout
+            fixture(prepare, encode)
         if dj:
-            from dj_check import overlap
+            from dj_check import overlap, timing
+            fade = 32*60/127 if compressed else 6
+            offsets = timing(pcm, fade)
+            print(f"Auto-DJ {fade:.3f} s: deck B minus A (ms) {offsets}", flush=True)
             seconds = overlap(pcm)
             print(f"Auto-DJ overlap: {seconds:.1f} s")
-            if seconds < 4.3:
+            if seconds < .7*fade:
                 raise RuntimeError("Crossfade not detected")
+            if max(map(abs,offsets)) > 40:
+                raise RuntimeError("Deck timing error above 40 ms")
         print(f"OK: {len(pcm)/8000:.2f} s MP3, 440 + 660 Hz, loopback only")
     except Exception:
         compose("logs", "--tail", "40")

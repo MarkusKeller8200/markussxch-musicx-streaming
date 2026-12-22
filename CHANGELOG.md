@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Pilot-Test misst mit markierten WAV- und MP3-Quellen den zeitlichen Versatz beider Decks im Icecast-Ausgang (#68).
+
 - Offline-Vergleich kürzerer Blenden und alternativer Einstiege ohne Änderung des Sendeplans (#68).
 
 - Auto-DJ erklärt Standardblenden. Lokale Prüfwerkzeuge für Beatphase, Quellpegel und 48 Stunden Programmreserve ergänzt (#26–28, #67).

@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+**22.12.2026 · #68** — `python pilot.py test` prüft den Deckversatz am Icecast-Ausgang mit WAV und MP3. Im CI-Protokoll nach `deck B minus A` suchen. Die Prüfung nutzt synthetische Quellen und berührt den laufenden Sender nicht.
+
 **Einstieg für den nächsten Chat** — Im Projekt MusiCX – AI Musikstreaming auf Deutsch mit Schweizer Rechtschreibung weiterarbeiten. Zuerst `AGENTS.md` und diese Datei im Branch `feature/musicx-pilot` lesen. Weitere Dokumente nur nach Bedarf laden. [PR #8](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/8) ist offen. Vor Änderungen den aktuellen Branchstand und die lokalen Dateien vergleichen. Der lokale Projektordner ist kein vollständiger Git-Checkout.
 
 ## Wo wir stehen
