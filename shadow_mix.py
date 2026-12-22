@@ -65,9 +65,12 @@ def render(info, mode, raw=False):
             detail = dict(mode="none", reason="Analyse oder Rendering fehlgeschlagen")
     lead = min(4,end-fade)
     args = []
-    for path,offset,length in zip(files,[end-fade-lead,start],[lead+fade,fade+4]):
-        args.extend(["-protocol_whitelist","file","-ss",str(offset),"-t",str(length),"-i",path])
-    args.extend(["-filter_complex",f"[0:a][1:a]acrossfade=d={fade}:c1=tri:c2=tri,volume=0.55"])
+    for path in files:
+        args.extend(["-protocol_whitelist","file","-i",path])
+    args.extend(["-filter_complex",
+                 f"[0:a]asetpts=N/SR/TB,atrim=start={end-fade-lead}:end={end},asetpts=PTS-STARTPTS[a];"
+                 f"[1:a]asetpts=N/SR/TB,atrim=start={start}:duration={fade+4},asetpts=PTS-STARTPTS[b];"
+                 f"[a][b]acrossfade=d={fade}:c1=tri:c2=tri,volume=0.55"])
     audio = encode(args)
     if raw:
         detail.update(end=end,start=start,fade=fade,resume=start+len(audio)/352800-lead)

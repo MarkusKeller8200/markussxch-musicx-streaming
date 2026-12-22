@@ -79,8 +79,8 @@ def body(pipe,path,start,stop):
     if stop<=start:
         return 0
     size = 0
-    cmd = [shadow_mix.decoder(),"-nostdin","-v","error","-threads","1","-ss",str(start),
-           "-i",str(path),"-t",str(stop-start),"-af","volume=0.55","-ar","44100",
+    cmd = [shadow_mix.decoder(),"-nostdin","-v","error","-threads","1",
+           "-i",str(path),"-af",f"asetpts=N/SR/TB,atrim=start={start}:end={stop},asetpts=PTS-STARTPTS,volume=0.55","-ar","44100",
            "-ac","2","-f","f32le","pipe:1"]
     with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as reader:
         try:

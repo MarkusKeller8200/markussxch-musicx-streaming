@@ -6,6 +6,19 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("rendered beats can veto a forecast but never promote a softer choice",()=>{
+ const {verifiedMode}=require("../stereo_mix.cjs");
+ const mode=(points,policy)=>verifiedMode("swap",points,policy);
+ assert.equal(mode([-50,-60,-58,-58,-56]),"none");
+ assert.equal(mode([0,-7,-6,-6,-6]),"swap");
+ assert.equal(mode([0,0,-21,0,0]),"blend");
+ assert.equal(mode([0,0,-30,0,0],"prefer"),"swap");
+ assert.equal(mode([0,0,40,0,0],"prefer"),"blend");
+ assert.equal(mode([0,0,41,0,0],"prefer"),"none");
+ assert.equal(mode([0,null,0,null,0]),"blend");
+ assert.equal(mode([0,null,NaN,null,0]),"none");
+ assert.equal(verifiedMode("blend",[0,0,0,0,0]),"blend");
+});
 test("stereo bass exchange suppresses lows independently without cutting treble",()=>{
  const {shelf}=require("../stereo_mix.cjs");
  function rms(freq,curve){

@@ -16,8 +16,10 @@ function render({files,analysis,bounds,pair,mode}){
  const ffmpeg=process.argv[2];
  const skip=Math.max(0,Math.floor(pair.end-130*60/analysis[0].bpm));
  function decode(i,rate,channels,seconds,offset=i?0:skip){
-  const pcm=execFileSync(ffmpeg,["-nostdin","-v","error","-protocol_whitelist","file","-ss",String(offset),
-   "-i",files[i],"-map","0:a:0","-t",String(seconds),"-ac",String(channels),"-ar",String(rate),"-f","f32le","pipe:1"],
+  // Broken MP3 frames can leave holes in timestamps. Count decoded samples in both passes.
+  const pcm=execFileSync(ffmpeg,["-nostdin","-v","error","-protocol_whitelist","file",
+   "-i",files[i],"-map","0:a:0","-af",`asetpts=N/SR/TB,atrim=start=${offset}:duration=${seconds},asetpts=PTS-STARTPTS`,
+   "-ac",String(channels),"-ar",String(rate),"-f","f32le","pipe:1"],
    {maxBuffer:32*1024*1024,timeout:15000,windowsHide:true});
   if(!pcm.length)throw Error("empty audio");
   return new Float32Array(pcm.buffer,pcm.byteOffset,pcm.length/4);
@@ -50,8 +52,12 @@ function render({files,analysis,bounds,pair,mode}){
   if(process.argv[3]==="--stereo"){
    if(!mix.warp)return {mode:"none",reason:mix.reason};
    vm.runInNewContext(source.slice(source.indexOf("function levelAt("),source.indexOf("function wirePreview(")),sync);
-   const {pcm,measured}=require("./stereo_mix.cjs").renderStereo(mix,decode,sync,buffer,hz);
-   return Buffer.concat([Buffer.from(JSON.stringify({mode:mix.bassMode,reason:mix.reason,fade:mix.fade,measured,
+   const {pcm,measured,mode:verified}=require("./stereo_mix.cjs").renderStereo(mix,decode,sync,buffer,hz,mode);
+   const valid=measured.filter(Number.isFinite);
+   const check=valid.length<3?"Beatphase unklar":Math.max(...valid.map(Math.abs))+" ms";
+   if(verified==="none")return {mode:"none",reason:"Basswechsel verworfen · vor EQ "+check,rejectedPhase:measured};
+   const reason=mix.reason+(verified!==mix.bassMode?" · nach Messung weich ("+check+", "+valid.length+"/5)":"");
+   return Buffer.concat([Buffer.from(JSON.stringify({mode:verified,reason,fade:mix.fade,measured,
     point:mix.swap.point,returnSeconds:mix.warp.ramp,phase:sync.syncProfile(waves,mix),
     end:mix.end,start:mix.start,resume:mix.start+mix.warp.at(mix.fade+mix.tail)})+"\n"),pcm]);
   }

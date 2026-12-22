@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #131 Testsender und MP3-Test schneiden auf Basis der dekodierten Samples. Bei einem Übergang mit Zeitstempellücken sank der maximale Versatz vor EQ von 60 auf 7 ms. Vier nachgerechnete Paare benötigten im Mittel rund 3,74 CPU-Sekunden statt 2,94 pro Übergang. Prüfung der Beatphase nach der Tempoanpassung vor der Freigabe. Hauptsender unverändert.
+
 22.12.2026 · #130 Ladeanzeige für Live-Vorhören und Mixproben direkt am Button. Ein zweiter Klick bricht ab. Dashboard neu laden, kein Dienstneustart nötig.
 
 22.12.2026 · #129 Der Dashboard-Dienst koordiniert das automatische Live-Vorhören über Browsergrenzen hinweg. Ein zweites Dashboard bleibt stumm. Play fordert die Übernahme an, der alte Player bestätigt den Stopp. Offene Dashboards einmal neu laden. Separate Hörerplayer und Messungen bleiben unabhängig.

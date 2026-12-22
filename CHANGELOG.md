@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- MP3-Zeitstempellücken beim Zuschnitt kompensieren und Basswechsel im Testsender und MP3-Test nach der Tempoanpassung prüfen (#131).
+
 - Ladeanzeige am Miniplayer und an Vorhörbuttons während Verbindungsaufbau, Puffern und Mixvorbereitung (#130).
 
 - Doppelte automatische Live-Wiedergabe in verschiedenen Dashboard-Browsern verhindern und manuelle Übernahme ermöglichen (#129).

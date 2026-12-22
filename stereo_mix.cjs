@@ -19,7 +19,15 @@ function shelf(rate,curve){
  };
 }
 
-function renderStereo(mix,decode,sync,buffer,hz){
+function verifiedMode(mode,points,policy){
+ const valid=points.filter(Number.isFinite);
+ const peak=Math.max(...valid.map(Math.abs));
+ if(valid.length<3||peak>40)return "none";
+ if(peak>(policy==="prefer"?30:20)||valid.length<5)return "blend";
+ return mode;
+}
+
+function renderStereo(mix,decode,sync,buffer,hz,policy){
  const lead=Math.min(4,mix.end-mix.fade),duration=lead+mix.fade+mix.tail;
  if(!(lead>=0&&mix.fade>0&&duration<=60))throw Error("invalid window");
  const a=decode(0,hz,2,lead+mix.fade+.1,mix.end-mix.fade-lead);
@@ -40,9 +48,21 @@ function renderStereo(mix,decode,sync,buffer,hz){
    dst[b.length-j]+=weight*(src[resume-j]-dst[b.length-j]);
   }
  }
- const eq=[0,1].map(i=>shelf(hz,sync.bassEnvelope(mix,i)));
  const first=Math.round(lead*hz),last=Math.round((lead+mix.fade)*hz);
  if(a.length<2*last)throw Error("short A");
+ // Check the rendered decks before EQ, while both bass signals are still measurable.
+ const decks=[0,1].map(deck=>{
+  const samples=new Float32Array(Math.floor((deck?b.length:last)*8000/hz));
+  for(let i=0;i<samples.length;i++){
+   const j=Math.floor(i*hz/8000);
+   samples[i]=deck?(b.getChannelData(0)[j]+b.getChannelData(1)[j])/2:(a[2*j]+a[2*j+1])/2;
+  }
+  return {bass:sync.bassAttacks(samples)};
+ });
+ const measured=sync.syncProfile(decks,{...mix,end:lead+mix.fade,start:0,warp:{at:t=>t}});
+ const mode=verifiedMode(mix.bassMode,measured,policy);
+ if(mode==="none")return {mode,measured};
+ const eq=[0,1].map(i=>shelf(hz,sync.bassEnvelope({...mix,bassMode:mode},i)));
  const out=new Float32Array(2*(first+b.length));
  for(let i=0;i<out.length/2;i++){
   const t=(i-first)/hz,f=Math.max(0,Math.min(1,t/mix.fade));
@@ -55,16 +75,6 @@ function renderStereo(mix,decode,sync,buffer,hz){
    out[2*i+ch]=y;
   }
  }
- // Check the rendered decks before EQ, while both bass signals are still measurable.
- const decks=[0,1].map(deck=>{
-  const samples=new Float32Array(Math.floor((deck?b.length:last)*8000/hz));
-  for(let i=0;i<samples.length;i++){
-   const j=Math.floor(i*hz/8000);
-   samples[i]=deck?(b.getChannelData(0)[j]+b.getChannelData(1)[j])/2:(a[2*j]+a[2*j+1])/2;
-  }
-  return {bass:sync.bassAttacks(samples)};
- });
- const measured=sync.syncProfile(decks,{...mix,end:lead+mix.fade,start:0,warp:{at:t=>t}});
- return {pcm:Buffer.from(out.buffer),measured};
+ return {pcm:Buffer.from(out.buffer),measured,mode};
 }
-module.exports={renderStereo,shelf};
+module.exports={renderStereo,shelf,verifiedMode};
