@@ -159,6 +159,7 @@ function miniControl(){
  $("miniPlay").setAttribute("aria-label",active?"Livestream stoppen":"Livestream vorhören");
  $("miniPlay").classList.toggle("listening",active);
 }
+miniControl();
 $("miniPlay").onclick=()=>$("play").click();
 function stop(message=""){
  active=false;miniControl();

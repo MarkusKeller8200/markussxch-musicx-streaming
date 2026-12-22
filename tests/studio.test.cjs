@@ -6,6 +6,18 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("mini player renders the same direct SVG on load and after stopping",()=>{
+ const button={setAttribute(){},classList:{toggle(){}}};
+ const ctx={active:false,$:()=>button,icon:name=>"<svg>"+name+"</svg>"};
+ vm.runInNewContext(source.slice(source.indexOf("function miniControl("),source.indexOf('$("miniPlay").onclick')),ctx);
+ assert.equal(button.innerHTML,"<svg>play</svg>");
+ ctx.active=true;
+ ctx.miniControl();
+ assert.equal(button.innerHTML,"<svg>stop</svg>");
+ ctx.active=false;
+ ctx.miniControl();
+ assert.equal(button.innerHTML,"<svg>play</svg>");
+});
 test("menu title and content follow the active page",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../dashboard/index.html"),"utf8");
  const links=Array.from(html.match(/<nav[\s\S]*?<\/nav>/)[0].matchAll(/href="(#\w+)"><i[^>]*><\/i>([^<]+)/g),
