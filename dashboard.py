@@ -524,9 +524,28 @@ class Monitor(BaseHTTPRequestHandler):
             return
         path = self.path.partition("?")[0]
         quality = re.fullmatch(r"/api/library/([a-f0-9]{24})/quality", path)
-        if path == "/api/imports" or quality:
+        if path == "/api/library/quality" or quality:
+            if not inbox.reader.acquire(blocking=False):
+                self.send_error(429)
+                return
             try:
-                body = json.dumps(inbox.original(quality[1]) if quality else inbox.listing()).encode()
+                ids = [quality[1]] if quality else self.path.partition("?ids=")[2].split(",")
+                results = inbox.check_batch(ids)
+                body = json.dumps(results[ids[0]] if quality else results).encode()
+            except ValueError:
+                self.send_error(400)
+                return
+            except (OSError, sqlite3.Error, KeyError):
+                self.send_error(503)
+                return
+            finally:
+                inbox.reader.release()
+            self.headers_for("application/json", len(body))
+            self.wfile.write(body)
+            return
+        if path == "/api/imports":
+            try:
+                body = json.dumps(inbox.listing()).encode()
             except (OSError, StopIteration, ValueError, IndexError, KeyError):
                 self.send_error(422)
                 return
@@ -593,7 +612,8 @@ class Monitor(BaseHTTPRequestHandler):
                 return
         elif path == "/api/library":
             try:
-                body = json.dumps(library.public_catalog(library.load())).encode()
+                data = inbox.quality_catalog() if self.path.endswith("?quality=1") else library.public_catalog(library.load())
+                body = json.dumps(data).encode()
                 mime = "application/json"
             except (ValueError, KeyError, OSError):
                 self.send_error(503)

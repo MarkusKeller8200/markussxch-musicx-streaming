@@ -1,9 +1,12 @@
 """Local MP3 inbox. No changes to the source catalogue, queue or radio buffer."""
 import hashlib
+import json
 import os
 import re
+import sqlite3
 import tempfile
 import threading
+from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,6 +16,8 @@ import music_library as library
 ROOT = Path.home() / "Music" / "MusiCX" / "Import"
 LIMIT = 64 * 1024 * 1024
 writer = threading.Lock()
+reader = threading.Lock()
+QUALITY = library.CACHE.with_name("quality-v1.sqlite3")
 
 
 class Duplicate(ValueError):
@@ -70,13 +75,55 @@ def listing():
     return dict(tracks=tracks, skipped=skipped)
 
 
-def original(uid):
-    catalog = library.load()
-    track = next(t for t in catalog["tracks"] if t["id"] == uid)
+def original_track(catalog, track):
     path = Path(track["path"]).resolve(strict=True)
     if path.suffix.lower() != ".mp3" or not path.is_relative_to(Path(catalog["root"]).resolve(strict=True)):
         raise ValueError()
-    return inspect_mp3(path)["check"]
+    parsed = inspect_mp3(path)
+    if (parsed["size"], parsed["stamp"]) != (track["size"], track["stamp"]):
+        return dict(grade="error", missing=["changed"])
+    return parsed["check"]
+
+
+def quality_catalog():
+    catalog = library.load()
+    result = library.public_catalog(catalog)
+    if QUALITY.is_file():
+        try:
+            with closing(sqlite3.connect(QUALITY, timeout=1)) as db:
+                cached = {uid:(size, stamp, payload) for uid, size, stamp, payload in
+                          db.execute("SELECT uid,size,stamp,payload FROM quality")}
+            for track, row in zip(catalog["tracks"], result["tracks"]):
+                entry = cached.get(track["id"])
+                if entry and entry[:2] == (track["size"], track["stamp"]):
+                    row["check"] = json.loads(entry[2])
+        except (sqlite3.Error, ValueError):
+            pass  # The original catalogue stays usable without the quality cache.
+    return result
+
+
+def check_batch(ids):
+    if not 1 <= len(ids) <= 8 or any(not re.fullmatch("[a-f0-9]{24}", uid) for uid in ids):
+        raise ValueError()
+    catalog = library.load()
+    tracks = {track["id"]:track for track in catalog["tracks"]}
+    results, entries = {}, []
+    for uid in dict.fromkeys(ids):
+        track = tracks.get(uid)
+        if not track:
+            results[uid] = dict(grade="error", missing=["changed"])
+            continue
+        try:
+            check = original_track(catalog, track)
+        except (OSError, ValueError, IndexError):
+            check = dict(grade="error", missing=["unreadable"])
+        results[uid] = check
+        entries.append((uid, track["size"], track["stamp"], json.dumps(check)))
+    QUALITY.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(QUALITY, timeout=2)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS quality (uid TEXT PRIMARY KEY,size INTEGER,stamp INTEGER,payload TEXT)")
+        db.executemany("INSERT OR REPLACE INTO quality VALUES (?,?,?,?)", entries)
+    return results
 
 
 def check_duplicate(catalog, size, digest):

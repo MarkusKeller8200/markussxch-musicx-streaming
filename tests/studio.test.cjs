@@ -1154,3 +1154,53 @@ test("ambiguous live excerpts do not set a false position",()=>{
   assert.equal(studio.locateSong(song.concat(song),excerpt),null);
   assert.equal(studio.locateSong(song,Array(300).fill(0)),null);
 });
+
+test("library checks eight at a time, resumes, filters issues and quotes correction CSV",async()=>{
+ const script=fs.readFileSync(path.join(__dirname,"../dashboard/library.js"),"utf8");
+ const nodes={},el=id=>nodes[id]??=make();
+ function make(){
+  return {value:"",options:[{}],dataset:{},classList:{add(){},remove(){},toggle(){}},children:[],
+   append(...a){this.children.push(...a)},replaceChildren(){this.children=[]},add(o){this.options.push(o)},
+   setAttribute(){},click(){},querySelector(){return this.badge??=make()}};
+ }
+ const buttons=["all","pending","green","yellow","red","error"].map(grade=>({...make(),dataset:{grade}}));
+ el("qualityGrades").querySelectorAll=()=>buttons;
+ const tracks=Array.from({length:11},(_,i)=>({id:String(i).padStart(24,"0"),size:1000,
+  title:i===1?'=Test;"Lied"':"Titel "+i,artist:i===10?"Other":"DJ"}));
+ const calls=[];
+ let csv;
+ const ctx={document:{getElementById:el,createElement:make,body:make()},Image:make,Option:make,
+  AbortSignal,icon:()=>"",location:{hash:"#library"},window:{addEventListener(){}},
+  Blob:class {constructor(parts){csv=parts[0]}},URL:{createObjectURL:()=>"blob:test",revokeObjectURL(){}},
+  setTimeout:fn=>fn(),fetch:async url=>{
+   if(url.includes("?ids=")){
+    const ids=url.split("=")[1].split(",");
+    calls.push(ids);
+    if(calls.length===1)el("stopChecks").onclick();
+    return {ok:true,json:async()=>Object.fromEntries(ids.map(id=>[id,Number(id)===1?
+     {grade:"yellow",cues:2,missing:["outro"]}:{grade:"green",cues:1,missing:[]}]))};
+   }
+   return {ok:true,json:async()=>({tracks:url==="/api/imports"?[]:tracks,skipped:0})};
+  }};
+ el("order").value="artist";
+ vm.runInNewContext(script,ctx);
+ await new Promise(resolve=>setImmediate(resolve));
+ el("search").value="DJ";el("search").oninput();
+ await el("checkSelection").onclick();
+ assert.match(el("qualityStatus").textContent,/Gestoppt.*8 von 10/);
+ assert.equal(buttons[1].badge.textContent,"2");
+ await el("checkSelection").onclick();
+ assert.deepEqual(calls.map(c=>c.length),[8,2]);
+ assert.equal(new Set(calls.flat()).size,10);
+ assert.ok(!calls.flat().includes(tracks[10].id));
+ buttons[2].onclick();
+ assert.equal(el("exportIssues").disabled,true);
+ el("qualityField").value="outro";el("qualityField").onchange();
+ assert.equal(el("songs").children.length,1);
+ el("exportIssues").onclick();
+ assert.equal(csv.split("\r\n").length,3);
+ assert.ok(csv.includes('"\u0027=Test;""Lied"""'));
+ assert.match(csv,/Outro-Cue setzen/);
+ el("clear").onclick();
+ assert.equal(el("songs").children.length,11);
+});

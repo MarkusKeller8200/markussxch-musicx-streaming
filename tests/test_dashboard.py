@@ -280,6 +280,7 @@ class DashboardTest(unittest.TestCase):
                 response=conn.getresponse()
                 return response.status,response.read()
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.inbox,"ROOT",Path(tmp)/"inbox"), \
+             patch.object(d.inbox,"QUALITY",Path(tmp)/"quality.sqlite3"), \
              patch.object(d.library,"load",return_value=dict(tracks=[],skipped=0)) as catalog:
             audio=sample(4)
             self.assertEqual(upload(b"",Origin="https://outside.example")[0],403)
@@ -306,6 +307,35 @@ class DashboardTest(unittest.TestCase):
             check=json.loads(self.get("/api/library/"+entry["id"]+"/quality")[1])
             self.assertIn("title",check["missing"])
             self.assertEqual(original.read_bytes(),sample(3))
+
+    def test_batch_quality_is_bounded_cached_isolated_and_invalidated(self):
+        from test_mp3_check import sample
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.inbox,"QUALITY",Path(tmp)/"checks.sqlite3"):
+            path=Path(tmp)/"track.mp3"
+            path.write_bytes(sample(4))
+            entry=d.library.read_track(path)
+            bad=dict(entry,id="b"*24,path=str(Path(tmp)/"missing.mp3"))
+            ids=[entry["id"],bad["id"]]
+            url="/api/library/quality?ids="
+            with patch.object(d.library,"load",return_value=dict(root=tmp,tracks=[entry,bad],skipped=0)):
+                self.assertEqual(self.get(url+("bad"))[0],400)
+                self.assertEqual(self.get(url+",".join(ids*5))[0],400)
+                with d.inbox.reader:
+                    self.assertEqual(self.get(url+ids[0])[0],429)
+                response,body=self.get(url+",".join(ids))
+                self.assertEqual(response,200)
+                self.assertNotIn(tmp.encode(),body)
+                results=json.loads(body)
+                self.assertEqual(results[ids[1]]["grade"],"error")
+                self.assertEqual(results[ids[0]]["missing"],["title","outro"])
+                with patch.object(d.inbox,"inspect_mp3",side_effect=AssertionError):
+                    rows=json.loads(self.get("/api/library?quality=1")[1])["tracks"]
+                    self.assertEqual(rows[0]["check"],results[ids[0]])
+                    self.assertNotIn("check",json.loads(self.get("/api/library")[1])["tracks"][0])
+                    entry["stamp"]+=1
+                    self.assertNotIn("check",json.loads(self.get("/api/library?quality=1")[1])["tracks"][0])
+                self.assertEqual(json.loads(self.get(url+ids[0])[1])[ids[0]]["missing"],["changed"])
+                self.assertEqual(path.read_bytes(),sample(4))
 
     def test_scope(self):
         for path in d.FILES:

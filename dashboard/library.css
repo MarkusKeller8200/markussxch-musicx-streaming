@@ -26,6 +26,19 @@ body.library footer{display:none}
 #library [data-grade=green]{color:#61e8c2}
 #library [data-grade=yellow]{color:#ffc36a}
 #library [data-grade=red]{color:#ff949e}
+#qualityPanel{margin:12px 0 18px;padding:14px;background:#101928;border:1px solid var(--line);border-radius:14px}
+.qualityHead,.qualityActions,#qualityGrades{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qualityHead{justify-content:space-between;font-size:14px}
+#qualityGrades{margin:12px 0}
+#qualityGrades button[data-grade]{flex:1 0 auto;padding:8px 10px;font-size:13px;background:transparent}
+#qualityGrades button[aria-pressed=true]{background:#20364c;border-color:#70ddff}
+#qualityGrades b{margin-left:5px;font-variant-numeric:tabular-nums}
+#library [data-grade=error]{color:#fcaa80}
+#library #checkSelection{color:var(--b)}
+#exportIssues{margin-left:auto}
+#qualityProgress{width:100%;accent-color:var(--b);margin-top:10px}
+#qualityStatus:not(:empty){margin-top:8px}
+@media(max-width:600px){#qualityGrades button[data-grade]{flex-basis:45%}.qualityActions>*{flex:1 1 100%}}
 #library .quality p{margin:4px 0;color:#c3d2e4;overflow-wrap:anywhere}
 #coverage{margin-top:8px}
 #results{color:var(--b);font-weight:600}

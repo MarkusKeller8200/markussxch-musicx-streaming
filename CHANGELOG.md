@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- ID3-Qualität filtern, offene Titel in kleinen Gruppen prüfen und TagStudio-Korrekturlisten als CSV exportieren (#150).
+
 - Lokale MP3-Uploads mit Qualitätsampel, TagStudio-Hinweisen und Duplikatprüfung in der Bibliothek (#149).
 
 - Hörbewertungen mit Startversatz und Beatphase der Messung speichern und auffällige Fälle zum Nachhören markieren (#148).

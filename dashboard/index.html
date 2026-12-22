@@ -66,6 +66,30 @@
 <input id="maxbpm" type="number" min="0" max="999" placeholder="BPM bis" aria-label="BPM bis">
 <button id="clear">Zurücksetzen</button>
 </div>
+<section id="qualityPanel" aria-label="Qualität der Musiktitel">
+<div class="qualityHead"><strong>ID3-Qualität</strong><span class="caption" id="qualityCoverage"></span></div>
+<div id="qualityGrades" role="group" aria-label="Nach Prüfergebnis filtern">
+<button type="button" data-grade="all" aria-pressed="true">Alle <b></b></button>
+<button type="button" data-grade="pending" aria-pressed="false">Ungeprüft <b></b></button>
+<button type="button" data-grade="green" aria-pressed="false">Vollständig <b></b></button>
+<button type="button" data-grade="yellow" aria-pressed="false">Eingeschränkt <b></b></button>
+<button type="button" data-grade="red" aria-pressed="false">Stammdaten <b></b></button>
+<button type="button" data-grade="error" aria-pressed="false">Lesefehler <b></b></button>
+</div>
+<div class="qualityActions">
+<select id="qualityField" aria-label="Fehlende oder ungültige Angaben">
+<option value="">Alle Angaben</option><option value="title">Titel fehlt</option>
+<option value="artist">Interpret fehlt</option><option value="bpm">BPM prüfen</option>
+<option value="key">Tonart prüfen</option><option value="beatgrid">Beatgrid fehlt</option>
+<option value="outro">Outro-Cue fehlt</option>
+</select>
+<button type="button" id="checkSelection" disabled>Treffer prüfen</button>
+<button type="button" id="stopChecks" hidden>Stoppen</button>
+<button type="button" id="exportIssues" disabled>TagStudio · CSV</button>
+</div>
+<progress id="qualityProgress" aria-label="Fortschritt der ID3-Prüfung" hidden></progress>
+<div class="caption" role="status" id="qualityStatus"></div>
+</section>
 <div class="libline"><div id="results" aria-live="polite"></div>
 <select id="order" aria-label="Sortierung">
 <option value="artist">Interpret A–Z</option><option value="title">Titel A–Z</option><option value="bpm">BPM aufsteigend</option><option value="key">Camelot</option><option value="year">Jahr absteigend</option>

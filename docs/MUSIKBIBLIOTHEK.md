@@ -14,6 +14,15 @@ Bei bestehenden Titeln «ID3 prüfen» wählen. Die Prüfung verwendet weder Dat
 - Gelb zeigt fehlendes Beatgrid oder einen fehlenden Outro-Cue an.
 - Grün bestätigt die unterstützten Basisdaten. Die Takt-Eins kann noch nicht bestätigt werden.
 
+## Sammelprüfung und Korrekturliste
+
+1. Die Auswahl mit Suche, Genre, Tonart oder BPM eingrenzen. Die Zahlen in «ID3-Qualität» gelten für alle Treffer über sämtliche Seiten.
+2. «Offene prüfen» liest die beim Start ausgewählten ungeprüften Titel und wiederholt Lesefehler. Importe sind bereits geprüft. Ein Durchgang umfasst höchstens acht Titel. «Stoppen» beendet die Prüfung nach dem aktuellen Durchgang. Mit «Offene prüfen» die verbleibenden Treffer prüfen.
+3. Über die Ampel oder das betroffene Feld filtern. Bei Lesefehlern den Zugriff und bei geänderten Dateien den Katalog prüfen. Fehlende Angaben aufklappen und in TagStudio korrigieren.
+4. «TagStudio · CSV» exportiert alle gefilterten Korrekturfälle und Lesefehler mit MusiCX-ID, Quelle, Interpret, Titel, BPM, Tonart, Status, Feldnamen und Hinweisen. Ungeprüfte und grüne Titel sind ausgeschlossen. Die Datei ist eine Arbeitsliste in UTF-8 mit Semikolon als Trennzeichen. Sie enthält keine Dateipfade und löst keine Änderungen in TagStudio aus.
+
+MusiCX speichert Prüfergebnisse lokal in `quality-v1.sqlite3` neben dem Katalog. Nach Änderungen an Originalen den Ordner neu katalogisieren und die Bibliothek neu laden. Bei geänderter Dateigrösse oder Änderungszeit ist eine neue Prüfung erforderlich. Ein erneutes Laden im Browser allein scannt keine Originaldateien.
+
 ## Bestehenden Ordner katalogisieren
 
 Im Stammordner mit Python ab Version 3.10 den gewünschten Ordner angeben. Den Beispielpfad durch den eigenen Pfad ersetzen.

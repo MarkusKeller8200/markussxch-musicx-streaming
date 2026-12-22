@@ -10,33 +10,125 @@
  let selection=[],busy=false,available=false;
  const corrections={title:"Titel eintragen",artist:"Interpret eintragen",bpm:"BPM prüfen (65–200)",
   key:"Tonart ergänzen oder korrigieren",beatgrid:"Beatgrid prüfen und einbetten",outro:"Outro-Cue setzen und einbetten"};
- const labels={red:"Stammdaten prüfen",yellow:"Auto-DJ eingeschränkt",green:"Auto-DJ-Basisdaten vollständig"};
+ const labels={red:"Stammdaten prüfen",yellow:"Auto-DJ eingeschränkt",green:"Auto-DJ-Basisdaten vollständig",error:"Lesefehler"};
+ corrections.unreadable="Dateizugriff, ID3v2 und MP3-Audio prüfen";
+ corrections.changed="Katalog nach Dateiänderung neu einlesen";
+ let grade="all",checking=false,stopRequested=false;
+ const gradeButtons=el("qualityGrades").querySelectorAll("button");
+ const needsWork=t=>t.check&&t.check.grade!=="green";
+ function csvCell(value){
+  let s=String(value??"").replace(/[\r\n\t]/g," ");
+  if(/^\s*[=+@-]/.test(s))s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+ }
+ function correctionCsv(tracks){
+  const rows=[["MusiCX-ID","Quelle","Interpret","Titel","BPM","Tonart","Status","Felder","Korrekturen"]];
+  for(const t of tracks.filter(needsWork)){
+   const q=t.check;
+   rows.push([t.id,t.imported?"Import":"Katalog",t.artist,t.title,t.bpm,t.key,labels[q.grade],
+    q.missing.join(", "),q.missing.map(k=>corrections[k]).join(" · ")]);
+  }
+  return "\uFEFF"+rows.map(row=>row.map(csvCell).join(";")).join("\r\n")+"\r\n";
+ }
+ el("exportIssues").onclick=()=>{
+  const link=document.createElement("a");
+  const url=URL.createObjectURL(new Blob([correctionCsv(matches)],{type:"text/csv;charset=utf-8"}));
+  link.href=url;link.download="MusiCX-TagStudio-Korrekturen.csv";link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ };
+ function qualitySelection(rows){
+  const field=el("qualityField").value;
+  const filtered=field?rows.filter(t=>t.check?.missing.includes(field)):rows;
+  const counts={all:filtered.length,pending:0,green:0,yellow:0,red:0,error:0};
+  for(const t of filtered)counts[t.check?.grade||"pending"]++;
+  for(const button of gradeButtons){
+   const key=button.dataset.grade;
+   button.querySelector("b").textContent=fmt(counts[key]);
+   button.setAttribute("aria-pressed",String(key===grade));
+  }
+  el("qualityCoverage").textContent=fmt(counts.all-counts.pending-counts.error)+" von "+fmt(counts.all)+" geprüft";
+  return grade==="all"?filtered:filtered.filter(t=>(t.check?.grade||"pending")===grade);
+ }
+ function qualityActions(){
+  const count=matches.filter(needsWork).length;
+  el("exportIssues").disabled=checking||!count;
+  el("exportIssues").textContent="TagStudio · CSV ("+fmt(count)+")";
+  const pending=matches.filter(t=>!t.imported&&(!t.check||t.check.grade==="error")).length;
+  el("checkSelection").textContent="Offene prüfen ("+fmt(pending)+")";
+  el("checkSelection").disabled=!available||checking||busy||!pending;
+ }
+ function resetQuality(){
+  grade="all";el("qualityField").value="";
+ }
+ for(const button of gradeButtons)button.onclick=()=>{grade=button.dataset.grade;filter()};
+ el("qualityField").onchange=()=>{grade="all";filter()};
+ el("stopChecks").onclick=()=>{
+  stopRequested=true;el("stopChecks").disabled=true;
+  el("qualityStatus").textContent="Aktueller Durchgang wird abgeschlossen …";
+ };
+ el("checkSelection").onclick=async()=>{
+  if(checking||busy||!available)return;
+  const queue=matches.filter(t=>!t.imported&&(!t.check||t.check.grade==="error"));
+  if(!queue.length)return;
+  checking=true;stopRequested=false;
+  const progress=el("qualityProgress"),status=el("qualityStatus");
+  progress.max=queue.length;progress.value=0;progress.hidden=false;
+  el("stopChecks").hidden=false;el("stopChecks").disabled=false;
+  el("refresh").disabled=el("sendMP3").disabled=el("pickMP3").disabled=true;
+  qualityActions();render();
+  let done=0,failed=0;
+  status.textContent="Prüfe "+fmt(queue.length)+" Titel der aktuellen Auswahl …";
+  try{
+   while(done<queue.length&&!stopRequested){
+    const group=queue.slice(done,done+8);
+    const res=await fetch("/api/library/quality?ids="+group.map(t=>t.id).join(","),{signal:AbortSignal.timeout(60000)});
+    if(!res.ok)throw Error();
+    const checks=await res.json();
+    for(const t of group){
+     if(!checks[t.id])throw Error();
+     t.check=checks[t.id];if(t.check.grade==="error")failed++;
+    }
+    done+=group.length;progress.value=done;
+    status.textContent=fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Lesefehler";
+    if(done<queue.length&&!stopRequested)await new Promise(resolve=>setTimeout(resolve,100));
+   }
+   status.textContent=(done===queue.length?"Abgeschlossen":"Gestoppt")+" · "+fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Lesefehler";
+  }catch{
+   status.textContent="Prüfung unterbrochen · "+fmt(done)+" bearbeitet. Offene Titel erneut prüfen.";
+  }finally{
+   checking=false;progress.hidden=true;el("stopChecks").hidden=true;
+   el("refresh").disabled=el("sendMP3").disabled=el("pickMP3").disabled=false;
+   filter();
+  }
+ };
  function quality(t){
   if(t.check){
    const box=document.createElement("details"),q=t.check;
    box.className="quality";box.dataset.grade=q.grade;
    box.append(cell("summary","",(t.imported?"Import · ":"")+labels[q.grade]));
    const hints=q.missing.map(k=>corrections[k]).filter(Boolean);
-   box.append(cell("p","",[q.grid?"Beatgrid aus "+q.grid:"Kein lesbares Beatgrid",q.cues+" Cues",
+   if(q.grade!=="error")box.append(cell("p","",[q.grid?"Beatgrid aus "+q.grid:"Kein lesbares Beatgrid",q.cues+" Cues",
     "Bestätigte Takt-Eins noch nicht auslesbar"].join(" · ")));
-   if(hints.length)box.append(cell("p","","TagStudio · "+hints.join(" · ")));
+   if(hints.length)box.append(cell("p","",(q.grade==="error"?"":"TagStudio · ")+hints.join(" · ")));
+   if(t.expanded)box.open=true;
+   box.ontoggle=()=>{t.expanded=box.open};
    return box;
   }
   const button=cell("button","quality","ID3 prüfen");
-  button.disabled=!available;
+  button.disabled=!available||checking;
   button.onclick=async()=>{
    button.disabled=true;button.textContent="Prüfe …";
    try{
     const response=await fetch("/api/library/"+t.id+"/quality",{signal:AbortSignal.timeout(20000)});
     if(!response.ok)throw Error();
     t.check=await response.json();
-    const report=quality(t);report.open=true;button.replaceWith(report);
+    t.expanded=true;filter(false);
    }catch{button.disabled=false;button.textContent="Nicht lesbar · erneut prüfen"}
   };
   return button;
  }
  function selectFiles(files){
-  if(busy||!available)return;
+  if(busy||checking||!available)return;
   selection=Array.from(files);
   el("importReport").replaceChildren();
   el("sendMP3").hidden=!selection.length;
@@ -58,8 +150,8 @@
   return response.json();
  }
  el("sendMP3").onclick=async()=>{
-  if(busy||!selection.length)return;
-  busy=true;
+  if(busy||checking||!selection.length)return;
+  busy=true;qualityActions();
   const progress=el("importProgress"),status=el("importStatus");
   el("sendMP3").hidden=true;el("pickMP3").disabled=el("refresh").disabled=true;
   progress.hidden=false;progress.value=0;progress.max=selection.length;
@@ -79,10 +171,10 @@
   status.textContent=saved+" von "+selection.length+" importiert";
   selection=[];progress.hidden=true;
   if(saved){
-   controls.forEach(id=>el(id).value="");el("onlyImports").checked=true;
+   controls.forEach(id=>el(id).value="");resetQuality();el("onlyImports").checked=true;
    await reload();
   }
-  busy=false;el("pickMP3").disabled=!available;el("refresh").disabled=false;
+  busy=false;el("pickMP3").disabled=!available;el("refresh").disabled=false;qualityActions();
  };
  const controls=["search","genre","key","minbpm","maxbpm"];
  const normal=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -129,19 +221,21 @@
    list.append(row);
   }
  }
- function filter(){
+ function filter(resetPage=true){
   const [query,genre,key,min,max]=controls.map(id=>el(id).value.trim());
   const terms=normal(query).split(/\s+/);
   const order=el("order").value;
   matches=all.filter(t=>(!el("onlyImports").checked||t.imported)&&(!genre||genre===t.genre)&&(!key||key===t.key)&&
     (!min||t.bpm>=Number(min))&&(!max||(t.bpm&&t.bpm<=Number(max)))&&terms.every(term=>t.index.includes(term)));
+  matches=qualitySelection(matches);
   matches.sort((a,b)=>(order==="year"?compare(b.year,a.year):compare(a[order]??"",b[order]??""))||compare(a.title,b.title));
-  page=0;render();
+  if(resetPage)page=0;
+  qualityActions();render();
  }
  async function reload(){
   el("refresh").disabled=true;
   try{
-   const res=await fetch("/api/library");
+   const res=await fetch("/api/library?quality=1");
    if(!res.ok)throw new Error();
    const data=await res.json();
    const inbox=await fetch("/api/imports").catch(()=>null);
@@ -184,7 +278,7 @@
  }
  controls.concat("order").forEach(id=>el(id).oninput=filter);
  el("onlyImports").onchange=filter;
- el("clear").onclick=()=>{controls.forEach(id=>el(id).value="");el("onlyImports").checked=false;filter()};
+ el("clear").onclick=()=>{controls.forEach(id=>el(id).value="");resetQuality();el("onlyImports").checked=false;filter()};
  el("refresh").onclick=reload;
  el("endpreview").onclick=end;
  for(const [id,step] of [["previous",-1],["forward",1]])el(id).onclick=()=>{
