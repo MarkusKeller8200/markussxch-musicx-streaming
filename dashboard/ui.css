@@ -339,6 +339,12 @@ body #preview{top:var(--headerSpace,80px)}
 #miniPlay svg{width:18px;height:18px}
 #miniPlay.listening{background:var(--green)}
 #miniPlay:disabled{opacity:.48}
+button[aria-busy=true]{cursor:progress}
+button[aria-busy=true]::before{content:"";display:inline-block;box-sizing:border-box;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:musicxSpin .75s linear infinite;flex:none;vertical-align:-.12em}
+#miniPlay[aria-busy=true] svg{display:none}
+#miniPlay[aria-busy=true]::before{width:18px;height:18px}
+@keyframes musicxSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){button[aria-busy=true]::before{animation:none}}
 #miniHome{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;min-width:0;flex:1}
 #miniHome:hover b{color:#76e2fc}
 #miniCover{width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none}

@@ -655,7 +655,7 @@ test("local drafts belong to an ordered pair and track lengths",()=>{
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function liveHarness(hash,command){
  const nodes={},events={},plays=[];
- const $=id=>nodes[id]??={paused:true,pause(){this.paused=true},setAttribute(){},classList:{toggle(){}}};
+ const $=id=>nodes[id]??={paused:true,pause(){this.paused=true},setAttribute(k,v){this[k]=v},classList:{toggle(){}}};
  const addEventListener=(event,fn)=>{events[event]=fn};
  const ctx={$,events,plays,live:true,active:false,audio:null,audition:null,location:{hash},
   document:{hidden:false,body:{classList:{add(){},remove(){}}},addEventListener},
@@ -708,6 +708,39 @@ test("blocked autoplay shows a hint and waits for explicit play",async()=>{
  ctx.autoLive();assert.equal(ctx.plays.length,1);
  ctx.blocked=false;ctx.$("play").onclick();await tick();
  assert.equal(ctx.active,true);assert.equal(ctx.plays.length,2);
+});
+test("live monitor shows immediate progress and ignores a cancelled grant",async()=>{
+ let grant;
+ const ctx=liveHarness("#studio",async action=>action==="take"?new Promise(resolve=>{grant=resolve}):false);
+ ctx.$("play").onclick();
+ assert.equal(ctx.$("miniPlay")["aria-busy"],"true");
+ assert.match(ctx.$("play").innerHTML,/Lädt/);
+ ctx.$("play").onclick();
+ grant(true);await tick();
+ assert.equal(ctx.plays.length,0);
+ assert.equal(ctx.$("miniPlay")["aria-busy"],"false");
+});
+test("buffering indicators follow audio events and ignore a stopped player",async()=>{
+ const ctx=liveHarness("#studio");
+ ctx.requestLive(false,"/musicx-test.mp3");
+ await tick();
+ const player=ctx.audio;
+ player.onwaiting();
+ for(const id of ["play","miniPlay","channelTest"])assert.equal(ctx.$(id)["aria-busy"],"true");
+ assert.equal(ctx.$("channelMain")["aria-busy"],"false");
+ player.onplaying();
+ assert.equal(ctx.$("play")["aria-busy"],"false");
+ player.onwaiting();player.onerror();player.onwaiting();
+ assert.equal(ctx.$("miniPlay")["aria-busy"],"false");
+ assert.equal(ctx.active,false);
+});
+test("mix previews show loading until playback starts",()=>{
+ const ctx=liveHarness("#studio"),run={},button=ctx.$("pilotListen");
+ ctx.previewLoading(run,button);
+ assert.equal(button["aria-busy"],"true");
+ ctx.previewReady(run);
+ assert.equal(button["aria-busy"],"false");
+ assert.equal(button.textContent,"Stopp");
 });
 test("two independent browsers only transfer playback after explicit Play",async()=>{
  let owner,wake;

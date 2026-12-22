@@ -162,6 +162,34 @@ function miniControl(){
 miniControl();
 $("miniPlay").onclick=()=>$("play").click();
 let liveEntry=true,liveRequest=0,releaseLive=null,liveHint="";
+let pendingMount="";
+function liveLoading(mount,message=""){
+ pendingMount=message?mount:"";
+ const busy=!!message;
+ for(const id of ["miniPlay","play","channelMain","channelTest"]){
+  const selected=id==="channelMain"?mount==="/musicx.mp3":id==="channelTest"?mount==="/musicx-test.mp3":true;
+  $(id).setAttribute("aria-busy",String(busy&&selected));
+ }
+ miniControl();
+ if(busy)$("miniPlay").setAttribute("aria-label",message+" · Abbrechen");
+ $("play").innerHTML=busy?"Lädt …":active?icon("stop")+"Stoppen":icon("play")+"Vorhören";
+ $("play").setAttribute("aria-label",busy?message+" · Abbrechen":active?"Stoppen":"Vorhören");
+ $("elapsed").hidden=!busy&&!active;
+ $("elapsed").textContent=message;
+ liveNotice(message);
+}
+function previewLoading(run,button){
+ run.button=button;
+ button.setAttribute("aria-busy","true");
+ button.textContent="Lädt …";
+ button.title="Laden abbrechen";
+}
+function previewReady(run){
+ if(!run?.button)return;
+ run.button.setAttribute("aria-busy","false");
+ run.button.textContent="Stopp";
+ run.button.title="";
+}
 function liveNotice(message){
  liveHint=message;
  $("miniArtist").textContent=message||$("artist").textContent;
@@ -169,17 +197,15 @@ function liveNotice(message){
 }
 function stop(message=""){
  liveRequest++;liveEntry=false;
- active=false;miniControl();
+ active=false;liveLoading("");
  if(audio){audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();audio=null}
  if(releaseLive){releaseLive();releaseLive=null}
- liveNotice("");
  document.body.classList.remove("playing");
- $("play").innerHTML=icon("play")+"Vorhören";
  $("elapsed").hidden=!message;
  $("elapsed").textContent=message;
 }
 setInterval(()=>{
- if(active&&audio&&!audio.paused)$("elapsed").textContent="Vorhören "+clockText(audio.currentTime);
+ if(active&&!pendingMount&&audio&&!audio.paused)$("elapsed").textContent="Vorhören "+clockText(audio.currentTime);
 },500);
 let previous=50;
 function startVolume(){
@@ -199,17 +225,18 @@ $("volume").oninput=volume;
 $("mute").onclick=()=>{$("volume").value=Number($("volume").value)?0:previous;volume()};
 async function playLive(automatic,mount="/musicx.mp3"){
  if(audition){stopMix();if(scene)set("mixMessage",scene.summary)}
- liveNotice("");
  const player=new Audio();
  $("trackaudio").pause();
- audio=player;active=true;startVolume();miniControl();
- $("play").innerHTML=icon("stop")+"Stoppen";
- $("elapsed").hidden=false;$("elapsed").textContent="Verbinde …";
+ audio=player;active=true;startVolume();
+ liveLoading(mount,"Puffer wird geladen …");
  try{
+  player.onwaiting=()=>{if(audio===player)liveLoading(mount,"Puffer wird geladen …")};
+  player.onplaying=()=>{if(audio===player&&pendingMount)liveLoading(mount)};
   player.onerror=player.onended=()=>{if(audio===player)stop("Stream unterbrochen")};
   player.src=mount;
   await player.play();
   if(audio!==player)return;
+  if(pendingMount)liveLoading(mount);
   document.body.classList.add("playing");
   $("elapsed").hidden=false;
  }catch(error){
@@ -244,14 +271,17 @@ async function watchLive(token,request){
 async function requestLive(automatic,mount="/musicx.mp3"){
  const request=++liveRequest,token=crypto.randomUUID();
  liveEntry=false;
+ liveLoading(mount,"Verbinde …");
  const release=()=>playbackCommand("release",token).catch(()=>{});
  try{
   const granted=await playbackCommand(automatic?"claim":"take",token);
   if(request!==liveRequest||active||!live||(automatic&&(document.hidden||otherPreview()))){
    if(granted)release();
+   if(request===liveRequest)liveLoading("");
    return;
   }
   if(!granted){
+   liveLoading("");
    liveNotice(automatic?"Läuft in anderem Tab oder Browser · Play zum Übernehmen":"Übernahme noch nicht möglich · erneut versuchen");
    return;
   }
@@ -272,15 +302,15 @@ function autoLive(){
  if(live&&!document.hidden)requestLive(true);
 }
 $("play").onclick=()=>{
- if(active)return stop();
+ if(active||pendingMount)return stop();
  if(live)requestLive(false);
 };
 window.addEventListener("hashchange",()=>{
- if(!active)liveRequest++;
+ if(!active){liveRequest++;if(pendingMount)liveLoading("")}
  liveEntry=true;autoLive();
 });
 document.addEventListener("visibilitychange",autoLive);
-window.addEventListener("pagehide",()=>{if(active)stop()});
+window.addEventListener("pagehide",()=>{if(active||pendingMount)stop()});
 function set(id,txt,ok=false){
  const el=$(id);el.textContent=txt??"—";el.classList.toggle("ok",ok);
 }
@@ -303,7 +333,7 @@ async function refresh(){
  live=!!data.live;
  lastStatus=data;
  if(document.readyState==="complete")showLegacyMonitor();
- if(!live&&active)stop("Quelle nicht verfügbar");
+ if(!live&&(active||pendingMount))stop("Quelle nicht verfügbar");
  $("miniPlay").disabled=$("play").disabled=!live;
  set("air",live?"ON AIR":"OFFLINE");$("air").classList.toggle("live",live);
  set("title",live?(data.title||data.server_name||"Livestream"):"Kein Signal");
@@ -549,8 +579,8 @@ $("channelPower").onclick=async()=>{
 };
 function switchChannel(test){
  const mount=test?"/musicx-test.mp3":"/musicx.mp3";
- const same=active&&audio?.src.endsWith(mount);
- if(active)stop();
+ const same=pendingMount===mount||active&&audio?.src.endsWith(mount);
+ if(active||pendingMount)stop();
  if(!same)requestLive(false,mount);
  set("channelNote",same?"Wiedergabe gestoppt":test?"Teststream · Mix Inspector zeigt weiterhin den Hauptsender":"Hauptstream");
 }
@@ -564,10 +594,10 @@ for(const [id,key] of [["channelA","a"],["channelB","b"]])$(id).onclick=async()=
  const same=audition?.compare===key;
  if(audition)stopMix();
  if(same)return;
- if(active)stop();
+ if(active||pendingMount)stop();
  const run=audition={compare:key,ctx:new AudioContext(),abort:new AbortController()};
  startVolume();
- $(id).textContent="Stopp";
+ previewLoading(run,$(id));
  try{
   const stamp=channelStamp;
   await run.ctx.resume();
@@ -580,6 +610,7 @@ for(const [id,key] of [["channelA","a"],["channelB","b"]])$(id).onclick=async()=
   src.connect(run.output);run.output.connect(run.ctx.destination);
   src.onended=()=>{if(audition===run)stopMix()};
   src.start();
+  previewReady(run);
   set("channelNote",key==="a"?"A · klassische Referenz mit denselben Mixpunkten":"B · Mitschnitt des Testsenders");
  }catch{if(audition===run){stopMix();set("channelNote","Vergleich derzeit nicht verfügbar")}}
 };
@@ -620,10 +651,10 @@ $("pilotMode").onchange=()=>{
 $("shadowListen").onclick=async()=>{
  if(audition?.shadow){stopMix();return}
  if(audition)stopMix();
- if(active)stop();
+ if(active||pendingMount)stop();
  const run=audition={shadow:true,ctx:new AudioContext(),abort:new AbortController()};
  startVolume();
- $("shadowListen").textContent="Stopp";
+ previewLoading(run,$("shadowListen"));
  set("shadowStatus","Erzeuge MP3 aus dem Sendepuffer …");
  try{
   await run.ctx.resume();
@@ -639,6 +670,7 @@ $("shadowListen").onclick=async()=>{
   src.connect(run.output);run.output.connect(run.ctx.destination);
   src.onended=()=>{if(audition===run)stopMix()};
   src.start();
+  previewReady(run);
   const name={none:"Klassisch",swap:"Basswechsel",blend:"Weicher Basswechsel"}[detail.mode];
   const timing=detail.point!=null?" · Wechsel bei Mix +"+detail.point.toFixed(2)+" s":"";
   set("shadowStatus",detail.titles.join(" → ")+" · "+name+timing+" · "+detail.reason);
@@ -1658,6 +1690,7 @@ $("qUndo").onclick=()=>{if(q.undo.length)qApply(q.undo.pop(),"Änderung rückgä
 $("qReset").onclick=()=>qApply(q.base,"Live-Plan wiederhergestellt");
 function stopMix(){
  const run=audition;audition=null;
+ previewReady(run);
  if(run?.compare){
   $("channelA").textContent="A · Klassisch";
   $("channelB").textContent="B · Testmitschnitt";
@@ -1731,7 +1764,7 @@ $("listenMix").onclick=()=>{
 };
 async function playTransition(s,queue=null){
  const outputId=queue===$("dsListen")?"dsAudio":queue?"qStatus":"mixMessage";
- if(active)stop();
+ if(active||pendingMount)stop();
  const side=queue?4:timeline(s.fade,closeUp).side;
  const lead=s.lead??Math.min(side,s.end-s.fade);
  const tail=s.tail??Math.max(0,Math.min(side,s.tracks[1].ms/1000-s.start-s.fade));
@@ -1744,7 +1777,8 @@ async function playTransition(s,queue=null){
   $("needle").hidden=true;
   drawMix();
  }
- (queue||$(s.pilot?"pilotListen":s.warp?"syncListen":"listenMix")).textContent="Stopp";set(outputId,"Lade Stereovorschau …");
+ previewLoading(run,queue||$(s.pilot?"pilotListen":s.warp?"syncListen":"listenMix"));
+ set(outputId,"Lade Stereovorschau …");
  try{
   const ctx=run.ctx;
   await ctx.resume();
@@ -1779,6 +1813,7 @@ async function playTransition(s,queue=null){
    };
    src.start(when,offset,duration);
   });
+  previewReady(run);
   if(!queue&&scene){
    scene.heardKey=voteKey(s);
    scene.heardLabel=s.pilot?"Auto-DJ · "+s.pilot:s.warp?"Sync · "+s.variant:"Mix";
@@ -2052,7 +2087,7 @@ function djSeconds(rows){
  $("dsPlayAll").onclick=async()=>{
   if(audition?.whole){stopMix();return}
   if(!doc.rows.length||doc.rows.some((r,i)=>djProblem(doc.rows,i)))return;
-  if(audition)stopMix();if(active)stop();
+  if(audition)stopMix();if(active||pendingMount)stop();
   const rows=copy().rows,layout=djLayout(rows),total=djSeconds(rows);
   const ctx=new AudioContext(),run=audition={whole:true,ctx,abort:new AbortController()};
   startVolume();
