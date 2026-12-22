@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #92 — Getrennte Menüansichten mit fixierter Kopfzeile und gemeinsamem Miniplayer. Alle zehn Ansichten, stummes Vorhören und Dashboard-Rücksprung lokal geprüft. Kopfzeile bleibt bei 375 und 1280 Pixel Breite sichtbar.
+
 22.12.2026 · #91 — Wiederholter Start prüft den Smart-Stream, Dienste und Messprozesse. Vorhandene Dienste ohne eigenen Tab erhalten Statusanzeigen im selben Terminalfenster. 14 lokale Startertests bestanden.
 
 22.12.2026 · #90 — Windows-Starter mit fünf CMD-Tabs und automatischem Dashboard-Aufruf. CMD-Aufrufe isoliert geprüft. Sichtbare Tabs und Docker-Start im Benutzerkonto noch zu prüfen.

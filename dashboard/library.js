@@ -14,6 +14,7 @@
  }
  function preview(track){
   if(active)stop();
+  if(audition)stopMix();
   el("preview").hidden=false;
   el("previewtitle").textContent=track.artist+" · "+track.title;
   el("previewstatus").textContent="Nur lokal · keine Ausstrahlung";
@@ -89,9 +90,8 @@
   const visible=location.hash==="#library";
   document.body.classList.toggle("library",visible);
   el("library").hidden=!visible;
-  el("heading").textContent=visible?"Musikbibliothek":({"#studio":"Live Studio","#plan":"Sendeplan","#queue":"Warteschlange","#week":"Wochenplan","#sets":"DJ-Sets"}[location.hash]||"Dashboard");
-  if(visible){if(active)stop();if(!loaded)reload();window.scrollTo(0,0)}
-  else{end();if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()}
+  if(visible){if(!loaded)reload()}
+  else end();
  }
  controls.concat("order").forEach(id=>el(id).oninput=filter);
  el("clear").onclick=()=>{controls.forEach(id=>el(id).value="");filter()};

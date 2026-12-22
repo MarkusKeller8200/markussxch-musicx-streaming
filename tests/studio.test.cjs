@@ -6,6 +6,28 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
+test("menu title and content follow the active page",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../dashboard/index.html"),"utf8");
+ const links=Array.from(html.match(/<nav[\s\S]*?<\/nav>/)[0].matchAll(/href="(#\w+)"><i[^>]*><\/i>([^<]+)/g),
+  ([,hash,textContent])=>({hash,textContent,classList:{toggle(){}},setAttribute(){},removeAttribute(){}}));
+ const panels=Array.from(html.matchAll(/<[^>]*data-pages="([^"]+)"[^>]*>/g),
+  ([tag,pages])=>({tag,dataset:{pages}}));
+ const heading={},location={hash:""};
+ const ctx={location,document:{querySelectorAll:q=>q.startsWith("nav")?links:panels},
+  $:()=>heading,requestAnimationFrame(){}};
+ const start=source.indexOf("function navigation(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ assert.equal(links.length,10);
+ for(const link of links){
+  location.hash=link.hash;
+  ctx.navigation();
+  assert.equal(heading.textContent,link.textContent);
+  for(const [id,page] of Object.entries({nowPlaying:"dashboard",upNext:"dashboard",stream:"stream",autodj:"autodj",qRows:"queue"})){
+   assert.equal(panels.find(p=>p.tag.includes('id="'+id+'"')).hidden,link.hash!=="#"+page);
+  }
+ }
+ assert.match(html,/id="miniHome" href="#dashboard"/);
+});
 test("meter numbers start hidden and remember the local preference",()=>{
  const data=new Map(),toggle={},output={};
  const ctx={localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};

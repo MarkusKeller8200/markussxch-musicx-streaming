@@ -30,10 +30,23 @@ function icon(name) {
 }
 document.querySelectorAll("i[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
 function navigation(){
- document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active",a.hash===(location.hash||"#dashboard")));
+ const links=[...document.querySelectorAll('nav a[href^="#"]')];
+ const current=links.find(a=>a.hash===location.hash)||links[0];
+ for(const link of links){
+  link.classList.toggle("active",link===current);
+  if(link===current)link.setAttribute("aria-current","page");
+  else link.removeAttribute("aria-current");
+ }
+ $("heading").textContent=current.textContent.trim();
+ const page=current.hash.slice(1);
+ document.querySelectorAll("[data-pages]").forEach(el=>el.hidden=!el.dataset.pages.split(" ").includes(page));
+ requestAnimationFrame(()=>window.scrollTo(0,0));
 }
 navigation();
 window.addEventListener("hashchange",navigation);
+new ResizeObserver(([entry])=>{
+ document.documentElement.style.setProperty("--headerSpace",Math.ceil(entry.target.offsetHeight+8)+"px");
+}).observe(document.querySelector("main>header"));
 const time = date => date.toLocaleTimeString("de-CH",{timeZone:"Europe/Zurich",hour12:false});
 function tick(){$("clock").textContent=time(new Date())}
 tick();setInterval(tick,1000);
@@ -141,8 +154,14 @@ setInterval(()=>{
 },50);
 document.addEventListener("visibilitychange",syncMonitor);
 window.addEventListener("pagehide",()=>{monitor?.abort();monitor=null;stopMix()});
+function miniControl(){
+ $("miniPlay").innerHTML=icon(active?"stop":"play");
+ $("miniPlay").setAttribute("aria-label",active?"Livestream stoppen":"Livestream vorhören");
+ $("miniPlay").classList.toggle("listening",active);
+}
+$("miniPlay").onclick=()=>$("play").click();
 function stop(message=""){
- active=false;
+ active=false;miniControl();
  if(audio){audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();audio=null}
  document.body.classList.remove("playing");
  $("play").innerHTML=icon("play")+"Vorhören";
@@ -169,7 +188,8 @@ $("play").onclick=async()=>{
  if(!live)return;
  if(audition){stopMix();if(scene)set("mixMessage",scene.summary)}
  const player=new Audio();
- audio=player;active=true;volume();
+ $("trackaudio").pause();
+ audio=player;active=true;volume();miniControl();
  $("play").innerHTML=icon("stop")+"Stoppen";
  $("elapsed").hidden=false;$("elapsed").textContent="Verbinde …";
  try{
@@ -205,7 +225,7 @@ async function refresh(){
  lastStatus=data;
  if(document.readyState==="complete")showLegacyMonitor();
  if(!live&&active)stop("Quelle nicht verfügbar");
- $("play").disabled=!live;
+ $("miniPlay").disabled=$("play").disabled=!live;
  set("air",live?"ON AIR":"OFFLINE");$("air").classList.toggle("live",live);
  set("title",live?(data.title||data.server_name||"Livestream"):"Kein Signal");
  set("artist",live?(data.artist||"Lokaler Teststream"):"Quelle nicht verfügbar");
@@ -231,6 +251,13 @@ async function refresh(){
  if(song){
    set("title",song.title);set("artist",song.artist);
    set("mixinfo",song.bpm+" BPM · "+song.key);
+ }
+ set("miniTitle",$("title").textContent);
+ set("miniArtist",$("artist").textContent);
+ const cover=$("miniCover");
+ if(cover.getAttribute("src")!==image){
+  cover.onerror=()=>{cover.onerror=null;cover.src="/symbol.jpg"};
+  cover.src=image;
  }
  renderDJ(data);
  const rotation=data.rotation;
@@ -370,7 +397,7 @@ async function matchLive(track){
 function syncClock(data){
  const t=data.current,p=data.mix?.pair,now=Date.now();
  if(!data.live||!t?.ms){
-  clockTrack?.abort.abort();clockTrack=null;$("trackClock").hidden=true;return;
+  clockTrack?.abort.abort();clockTrack=null;$("miniLeft").hidden=$("trackClock").hidden=true;return;
  }
  const key=data.stream_start_iso8601+"/"+t.id;
  if(clockTrack?.key!==key){
@@ -401,6 +428,8 @@ function paintClock(){
  const mix=c.end-c.fade,active=pos!==null&&pos>=mix;
  set("songLength",clockText(c.length));set("songPosition",pos===null?"–":clockText(pos));
  set("songLeft",pos===null?"–":clockText(Math.ceil(c.end-pos)));
+ $("miniLeft").hidden=pos===null;
+ if(pos!==null)set("miniLeft","−"+$("songLeft").textContent);
  set("fadeLabel",active?"Im Mix":pos===null?"Mix ab":"Mix in");
  set("fadeIn",clockText(pos===null?mix:Math.ceil((active?c.end:mix)-pos)));
  $("songProgress").style.width=((pos||0)*100/c.end)+"%";

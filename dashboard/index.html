@@ -32,7 +32,14 @@
 <a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
 </aside>
 <main id="dashboard">
-<header><h1 id="heading">Dashboard</h1><div class="badge">Lokaler Test</div><time id="clock"></time></header>
+<header><h1 id="heading">Dashboard</h1><div class="badge">Lokaler Test</div>
+<div class="miniRadio">
+<button id="miniPlay" disabled aria-label="Livestream vorhören"><i data-icon="play"></i></button>
+<a id="miniHome" href="#dashboard" title="Zum Dashboard">
+<img id="miniCover" alt="" src="/symbol.jpg" width="36" height="36">
+<span><b id="miniTitle">MusiCX</b><span id="miniArtist">Live Radio</span></span>
+<time id="miniLeft" title="Restspielzeit" hidden></time>
+</a></div><time id="clock"></time></header>
 <div id="library" hidden>
 <section class="libtop">
 <div class="libline"><h2 id="totals">Lokaler Katalog</h2><button id="refresh">Neu laden</button></div>
@@ -172,15 +179,15 @@
 </div>
 <p class="caption">Live und die nächsten drei Titel bleiben fest. Änderungen gelten nur in diesem Browser. Zeiten und Hörproben ab dem zweiten Übergang sind Schätzungen mit 4 s Blende.</p>
 <div class="qBar">
-<input type="search" id="qSearch" aria-label="Titel aus der Bibliothek einfügen" placeholder="Titel oder Interpret suchen …" maxlength="120">
+<input data-pages="queue" type="search" id="qSearch" aria-label="Titel aus der Bibliothek einfügen" placeholder="Titel oder Interpret suchen …" maxlength="120">
 <button id="qUndo" disabled>Rückgängig</button><button id="qReset" disabled>Zum Live-Plan</button>
 <button id="weekImport" disabled>Als DJ-Set planen</button><a href="#week">Wochenplan →</a>
 </div>
-<div id="qResults"></div>
+<div id="qResults" data-pages="queue"></div>
 <div id="qStatus" role="status">Warte auf den Sendeplan …</div>
-<div id="qRows"></div>
+<div id="qRows" data-pages="queue"></div>
 </section>
-<div class="studio" id="studio">
+<div class="studio" id="nowPlaying" data-pages="dashboard">
 <section class="player">
 <div class="line"><h2>Now Playing</h2><small id="air">Prüfe …</small></div>
 <div class="track">
@@ -308,14 +315,14 @@
 <div id="mixLegend">Beatlinien · jeder 4. Beat betont &nbsp; / &nbsp; Gelb · Cue &nbsp; / &nbsp; Orange · Outro &nbsp; / &nbsp; Blau · Intro-Ende &nbsp; / &nbsp; Grün · Mixbereich</div>
 </div>
 </section>
-<div class="stats" id="stream">
+<div class="stats" id="stream" data-pages="stream">
 <section><h2><i data-icon="users"></i>Verbindungen</h2><div class="value" id="listeners">—</div><div class="caption" id="peak">Verbindungen laut Icecast</div></section>
 <section><h2><i data-icon="server"></i>Programmpuffer</h2><div id="coverageTime" class="value muted">—</div><div id="coverageLabel" class="caption">Noch kein Core-Plan · Ziel 48 h</div></section>
 <section><h2><i data-icon="radio"></i>Stream</h2><div class="value" id="bitrate">—</div><a href="http://127.0.0.1:18000/musicx.mp3" target="_blank" rel="noopener noreferrer">/musicx.mp3 ↗</a></section>
 </div>
-<div class="bottom">
-<section id="upNext"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
-<section><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">-</output></div><div class="row">Audioquelle <output id="source">-</output></div><div class="row">Sendestart <output id="start">-</output></div></section>
+<div class="bottom" data-pages="dashboard stream">
+<section id="upNext" data-pages="dashboard"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
+<section data-pages="stream"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">-</output></div><div class="row">Audioquelle <output id="source">-</output></div><div class="row">Sendestart <output id="start">-</output></div></section>
 </div>
 <div id="system" hidden>
  <div class="mtHead"><span id="mtStatus" role="status">Warte auf Messwerte …</span>
@@ -336,7 +343,7 @@
  <section><h2>Stream-Verlauf</h2><div class="caption">Beobachtete Sendezeiten und höchste gemessene Hörerzahl je Abschnitt · bis zu 100 Abschnitte</div><div id="mtHistory"></div></section>
  <section><h2>Zuletzt gesendet</h2><div class="caption">Letzte 100 Titelwechsel laut Icecast im gewählten Zeitraum</div><div id="mtTracks"></div></section>
 </div>
-<section id="autodj">
+<section id="autodj" data-pages="autodj">
 <h2><i data-icon="repeat"></i>Auto-DJ</h2>
 <p id="djStatus" role="status">Verbindung wird geprüft …</p>
 <div class="profiles">
@@ -353,6 +360,6 @@
 <p id="markers"></p>
 <details><summary>Programmvorschau</summary><div id="timeline"></div></details>
 </section>
-<footer>Nur zum Vorhören · Die Wiedergabe im Browser verändert den Sendebetrieb nicht.</footer>
+<footer data-pages="dashboard studio">Nur zum Vorhören · Die Wiedergabe im Browser verändert den Sendebetrieb nicht.</footer>
 </main>
 </body></html>
