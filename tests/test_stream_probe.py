@@ -9,6 +9,30 @@ import stream_probe as probe
 
 
 class ProbeTest(unittest.TestCase):
+    def test_decoder_precedence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp)/"DJOID/resources/python_executable/kopf/_internal/ffmpeg.exe"
+            binary.parent.mkdir(parents=True)
+            binary.touch()
+            with patch.object(probe.sys,"platform","win32"), \
+                 patch.dict(probe.os.environ,ProgramFiles=tmp,MUSICX_FFMPEG=""), \
+                 patch.object(probe.shutil,"which",return_value="WindowsApps/ffmpeg.exe"):
+                self.assertEqual(probe.decoder(),str(binary))
+                probe.os.environ["MUSICX_FFMPEG"] = "custom.exe"
+                self.assertEqual(probe.decoder(),"custom.exe")
+
+    def test_stage_errors(self):
+        with patch.object(probe.dashboard,"live_info",side_effect=PermissionError(13,"denied")):
+            with self.assertRaisesRegex(ValueError,"Icecast-Status: PermissionError"):
+                probe.capture()
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError,"Musikdatei A"):
+                probe.source_audio(Path(tmp),"a","A")
+            (Path(tmp)/"a.mp3").write_bytes(b"data")
+            with patch.object(probe,"decode",side_effect=OSError(13,"denied")):
+                with self.assertRaisesRegex(ValueError,"FFmpeg Deck A"):
+                    probe.source_audio(Path(tmp),"a","A")
+
     def test_signed_offsets(self):
         r = random.Random(68)
         rate = probe.RATE
