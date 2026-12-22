@@ -10,6 +10,41 @@ import stream_probe as probe
 
 
 class ProbeTest(unittest.TestCase):
+    def test_measure_uses_unwarped_tail(self):
+        rng = random.Random(139)
+        rate = probe.RATE
+        a = rng.choices([-200,200], k=24*rate)
+        b = rng.choices([-200,200], k=42*rate)
+        plan = dict(mode="swap", end=20, fade=8, start=1, returnSeconds=8, resume=19.25)
+        for delta in (-40, 0, 54):
+            output = a[:12*rate]+[0]*(18*rate+delta)+b[round(plan["resume"]*rate):]
+            details = {}
+            self.assertEqual(probe.measure(output,a,b,plan,details),delta/2)
+            self.assertEqual(details["tempo_offset_ms"],250)
+            self.assertEqual(details["anchors_B"],[19,22])
+        plan["tail"] = 7
+        self.assertIsNone(probe.measure(output,a,b,plan))
+        del plan["tail"]
+        del plan["resume"]
+        self.assertIsNone(probe.measure(output,a,b,plan))
+
+    def test_actual_plan_must_match_stream_and_both_decks(self):
+        ice = dict(adaptive=True,stream_start_iso8601="one",mix={"pair":{"beats":32}})
+        plan = dict(ids=["a","b"],mode="swap",barTimes=[0,2,4],stamp="123")
+        actual = dict(ice,current={"id":"a"},queue=[{"id":"b"}],engineWindow={"plan":plan})
+        with patch.object(probe.dashboard,"live_info",return_value=ice),patch.object(probe,"build_opener") as client:
+            def read():
+                client.return_value.open.return_value=io.BytesIO(json.dumps(actual).encode())
+                return probe.probe_info()["mix"]
+            self.assertEqual(read()["pair"]["beats"],8)
+            actual["stream_start_iso8601"]="two"
+            self.assertFalse(read())
+            actual["stream_start_iso8601"]="one"
+            plan["ids"][1]="c"
+            self.assertFalse(read())
+            del actual["engineWindow"]
+            self.assertFalse(read())
+
     def test_resume_latest_uses_recorded_goal_and_rejects_unknown_source(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(probe.rolling,"STATE",Path(tmp)/"rolling.json"), \
              patch.object(probe,"series") as series:

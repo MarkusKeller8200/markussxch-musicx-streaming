@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import time
+from urllib.request import build_opener, ProxyHandler
 
 import dashboard
 import rolling
@@ -105,9 +106,26 @@ def measure(output, left, right, pair, details=None):
     if details is None:
         details = {}
     starts = []
+    origin = pair["start"]
+    after = pair["fade"]
+    if pair.get("mode") in ("swap","blend"):
+        # test_channel.body resumes the original at plan.resume after the
+        # renderer's tempo ramp and two seconds at native speed.
+        ramp, resume = pair.get("returnSeconds"), pair.get("resume")
+        if not all(type(x) in (int,float) and math.isfinite(x) and x>0 for x in (ramp,resume)):
+            details["reason"] = "Tempo-Rückführung nicht dokumentiert"
+            return None
+        tail = pair.get("tail", ramp+2)
+        if type(tail) not in (int,float) or not math.isfinite(tail) or not ramp <= tail <= 60:
+            details["reason"] = "Ungültiger Nachlauf"
+            return None
+        after += tail
+        origin = resume - after
+        details["return_seconds"] = ramp
+        details["tempo_offset_ms"] = round((origin-pair["start"])*1000,1)
     for deck, signal, t, shifts in (
             ("A", left, pair["end"]-pair["fade"], (-6, -3, -9, -12)),
-            ("B", right, pair["start"], [pair["fade"]+s for s in (1, 4, 7, 10)])):
+            ("B", right, origin, [after+s for s in (1, 4, 7, 10)])):
         anchors = []
         used = details["anchors_"+deck] = []
         for shift in shifts:
@@ -142,12 +160,34 @@ class PlanChanged(ValueError):
     """The audio cannot be attributed to the planned pair."""
 
 
+def probe_info():
+    info = dashboard.live_info()
+    if not info.get("adaptive"):
+        return info
+    # The static Smart rotation does not contain the renderer's final mix points.
+    client = build_opener(ProxyHandler({}))
+    with client.open(f"http://127.0.0.1:{dashboard.PORT}/api/status", timeout=5) as response:
+        actual = json.load(response)
+    plan = (actual.get("engineWindow") or {}).get("plan") or {}
+    tracks = [actual.get("current") or {}, *(actual.get("queue") or [])[:1]]
+    if (not actual.get("adaptive") or info.get("stream_start_iso8601") != actual.get("stream_start_iso8601")
+            or len(tracks)!=2 or plan.get("ids") != [t.get("id") for t in tracks]
+            or plan.get("mode") not in ("swap","blend","none")):
+        return dict(info, mix={})
+    pair = dict(plan, next=smartmix.media(tracks[1]), beats=max(0,len(plan.get("barTimes",[]))-1)*4)
+    return dict(actual, mix=dict(pair=pair))
+
+
+def eligible(pair):
+    return bool(pair and (pair.get("beats") or pair.get("mode")=="none"))
+
+
 def capture(info=None, details=None):
     if info is None:
         with stage("Icecast-Status"):
-            info = dashboard.live_info()
+            info = probe_info()
     pair = info.get("mix", {}).get("pair")
-    if (not pair or not pair.get("beats") or not info.get("queue") or not info.get("stream_start_iso8601")
+    if (not eligible(pair) or not info.get("queue") or not info.get("stream_start_iso8601")
             or info.get("bitrate") not in (192, "192")):
         raise ValueError("Aktuell kein adaptiver Übergang mit 192 kbit/s")
     a, b = info["current"]["id"], info["queue"][0]["id"]
@@ -183,17 +223,20 @@ def capture(info=None, details=None):
                 raise PlanChanged("Titel nicht zugeordnet oder Reihenfolge geändert")
             if uid == b:
                 blocks = []
-                for _ in range(32):
+                seconds = max(32, math.ceil(pair.get("tail", pair.get("returnSeconds",0)+2))+14)
+                if seconds > 76:
+                    raise ValueError("Nachlauf ausserhalb des Messfensters")
+                for _ in range(seconds):
                     check_stop()
                     blocks.append(stream.read(24000))
                 tail = b"".join(blocks)
-                if len(tail) != 32*24000:
+                if len(tail) != seconds*24000:
                     raise ValueError("Nachlauf unvollständig")
                 if dashboard.live_info().get("stream_start_iso8601") != info["stream_start_iso8601"]:
                     raise ValueError("Quelle im Nachlauf gewechselt")
                 with stage("FFmpeg Sendesignal"):
                     return measure(decode(b"".join(chunks)+tail),left,right,pair,details)
-            if current.get("mix", {}).get("pair") != pair:
+            if not info.get("adaptive") and current.get("mix", {}).get("pair") != pair:
                 raise PlanChanged("Übergang neu geplant")
     raise ValueError("Kein Wechsel innerhalb des Messfensters")
 
@@ -265,16 +308,18 @@ def series(count, resume=None, legacy_source=None):
         while seen != count and time.monotonic()<deadline:
             check_stop()
             with stage("Icecast-Status"):
-                info = dashboard.live_info()
+                info = probe_info()
             stamp = info.get("stream_start_iso8601")
             if not stamp or source and stamp != source:
                 raise ValueError("Quelle gewechselt oder offline")
             source = stamp
             pair = info.get("mix",{}).get("pair")
-            if not pair or not pair.get("beats"):
+            if not eligible(pair):
                 time.sleep(10)
                 continue
             details = {}
+            if info.get("adaptive"):
+                details.update(engine="adaptive", mode=pair["mode"], plan_stamp=pair["stamp"])
             try:
                 offset = capture(info, details)
             except PlanChanged as exc:

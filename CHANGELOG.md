@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Beatmessung am adaptiven Hauptstream berücksichtigt reale Mixpunkte und die Rückkehr zum Originaltempo (#139).
+
 - Dauertest mit Quellenkennung, Fortschritt und Fehlwerten im Monitoring sowie Statusabfrage per CLI (#137).
 - Optionaler Windows-Start für den adaptiven Hauptstream, Schutz gegen Doppelstart und begrenzte Wiederanlaufversuche (#138).
 
