@@ -85,9 +85,14 @@
 <div id="mixPanel" hidden>
 <div class="mixReadings">
 <div><small>Auto-DJ · nächster Übergang</small><b id="planReason"></b></div>
-<div><small>Letzte Stream-Messung · separat</small><b id="probeResult">Keine Messung</b></div>
+<div><small>Letzte Stream-Messung · Deck B</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>
 <label class="probeFile">Messreihe laden<input id="probeFile" type="file" accept=".jsonl" aria-label="Lokale Messreihe laden"></label>
 </div>
+<details id="decision">
+<summary>Warum diese Blende? <span id="planGrade" class="ampel"></span></summary>
+<div id="criteria"></div>
+<p>Die Ampel bewertet nur das Timing. Grün bis 20 ms, Gelb bis 40 ms, Rot darüber. Grau bedeutet ungeprüft. Der Plan schätzt die Beatabweichung. Die Messung vergleicht den Einsatz von Deck B mit dem Plan.</p>
+</details>
 <div class="deckName"><strong>A</strong><b id="deckA"></b><span id="metaA"></span></div>
 <div class="mixPlot"><canvas id="mixWaves" aria-label="Gemeinsame Zeitachse der beiden Titel mit Mixbereich und Blendenkurven"></canvas><div id="needle" hidden></div></div>
 <div class="deckName incoming"><strong>B</strong><b id="deckB"></b><span id="metaB"></span></div>
@@ -122,6 +127,20 @@
 <span id="voteStatus" role="status"></span>
 </div>
 </div>
+<div id="feedback" hidden>
+<fieldset id="issues">
+<legend>Was ist dir aufgefallen? · optional</legend>
+<label><input type="checkbox" value="sync">Beats versetzt</label>
+<label><input type="checkbox" value="bass">Bassüberlagerung</label>
+<label><input type="checkbox" value="vocals">Gesang überlappt</label>
+<label><input type="checkbox" value="early">Zu früh</label>
+<label><input type="checkbox" value="late">Zu spät</label>
+<label><input type="checkbox" value="level">Lautstärkesprung</label>
+<label><input type="checkbox" value="selection">Titelauswahl</label>
+</fieldset>
+<button id="saveReview">Im Studio speichern</button> <span id="reviewStatus" role="status"></span>
+</div>
+<details id="reviewStats"><summary>Hörbewertungen im Studio</summary><p id="totals">Noch keine Auswertung geladen.</p></details>
 <div id="mixEditor" hidden>
 <div class="editHead">
 <div class="mixChoice" role="group" aria-label="Variante vorhören">

@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import re
 from pathlib import Path
 import shutil
 import studio_grid
@@ -218,7 +219,13 @@ def last_probe():
                 n, ms = row["number"], row["deck_b_ms"]
                 if type(n) is int and 0 < n < 10**9:
                     ok = row["reliable"] is True and type(ms) in (float, int) and math.isfinite(ms)
-                    return dict(number=n, reliable=ok, deck_b_ms=ms if ok else None)
+                    result = dict(number=n, reliable=ok, deck_b_ms=ms if ok else None)
+                    key = row.get("transition")
+                    if (isinstance(key, list) and len(key)==5
+                            and all(isinstance(v,str) and re.fullmatch("[a-f0-9]{1,24}",v) for v in key[:2])
+                            and all(type(v) in (int,float) and 0<=v<=86400 for v in key[2:])):
+                        result["transition"] = key
+                    return result
             except (ValueError, KeyError, TypeError, OverflowError):
                 continue
     except (OSError, ValueError):

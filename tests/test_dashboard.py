@@ -1,6 +1,8 @@
 import io
 import json
 import threading
+import tempfile
+from pathlib import Path
 import unittest
 from http.client import HTTPConnection
 from unittest.mock import patch
@@ -8,7 +10,36 @@ from unittest.mock import patch
 import dashboard as d
 
 
+REVIEW = dict(key="musicx.mix.v1:aa:180000:bb:200000:vote:fade:none:0:0:8:0:0:0:8:0:175:0.1:8",
+              vote="dislikeMix", reasons=["bass","sync"])
+
+
+class ReviewTest(unittest.TestCase):
+    def test_review_variants(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling,"STATE",Path(tmp)/"state"):
+            self.assertEqual(d.review_summary()["bad"],0)
+            d.review_summary(REVIEW)
+            self.assertEqual(d.review_summary(REVIEW),dict(good=0,bad=1,reasons={"bass":1,"sync":1}))
+            d.review_summary(dict(REVIEW,vote="likeMix",reasons=[]))
+            self.assertEqual(d.review_summary(),dict(good=1,bad=0,reasons={}))
+            for field in (dict(key="unknown"),dict(reasons=["text"]),dict(vote="likeMix"),dict(reasons=["bass"]*2)):
+                with self.assertRaises(ValueError):
+                    d.review_summary(dict(REVIEW,**field))
+
+
 class DashboardTest(unittest.TestCase):
+    def test_reviews(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling,"STATE",Path(tmp)/"state"):
+            for origin,status in [("https://example.invalid",403),(f"http://{d.HOST}:{self.server.server_port}",200)]:
+                conn = HTTPConnection(d.HOST,self.server.server_port,timeout=5)
+                try:
+                    conn.request("POST","/api/reviews",json.dumps(REVIEW),
+                                 {"Origin":origin,"Content-Type":"application/json","X-MusiCX":"review"})
+                    self.assertEqual(conn.getresponse().status,status)
+                finally:
+                    conn.close()
+            self.assertEqual(json.loads(self.get("/api/reviews")[1])["bad"],1)
+
     def test_only_expected_mount(self):
         mount = {"listenurl": "http://localhost:8000/musicx.mp3", "listeners": 0}
         other = dict(mount, listenurl="http://localhost:8000/wrong.mp3", listeners=59)

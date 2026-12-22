@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Timingampel, Blendenbegründung, Zuordnung neuer Messungen und auswertbare Hörbewertungen pro Mixvariante (#79, #80, #81).
+
 - Mix Inspector mit Beat- und Cue-Anzeige, Hörbewertung, Messwerten, Basswechsel und unabhängiger Basssteuerung (#77, #78).
 
 - Mixpunkte und Blende im Live Studio lokal je Titelpaar anpassen, vorhören und zurücksetzen (#42).

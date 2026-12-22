@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
 for (const name of ["peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
-                    "probeReading","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
+                    "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
   assert.notEqual(start,-1);
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
@@ -57,6 +57,26 @@ test("preview sends both bass ramps to the same beat and chains filters and echo
     if(!i&&style==="up")assert.equal(eq.links[0].type,"highpass");
     if(!i&&style==="down")assert.equal(eq.links[0].type,"lowpass");
   }
+});
+
+test("blend diagnostics distinguish tempo, structure and missing evidence",()=>{
+  const p={beats:8,fade:4,drift:34};
+  assert.match(studio.lengthReason(p),/105 ms/);
+  assert.match(studio.lengthReason({...p,drift:0}),/laut Plan/);
+  assert.match(studio.lengthReason({...p,drift:0},{analysis:{seconds:180,outro:179},nextAnalysis:{seconds:200,intro:2}}),/zu kurz/);
+  assert.equal(studio.lengthReason(null,{reason:"Break"}),"Break");
+});
+
+test("only an ordered pair with matching plan times identifies the transition",()=>{
+  const s={tracks:[{id:"a"},{id:"b"}],plan:{end:99,start:1,fade:4},fade:3};
+  assert.equal(studio.matchProbe({},s),"Ohne Paarzuordnung");
+  assert.equal(studio.matchProbe({transition:["a","b",99,1,4]},s),"Passend zum Auto-DJ-Plan");
+  assert.equal(studio.matchProbe({transition:["a","b",99,1,3]},s),"Gleiches Paar · andere Mixpunkte");
+  assert.equal(studio.matchProbe({transition:["b","a",99,1,4]},s),"Anderes Titelpaar");
+  assert.match(studio.harmony("12A","1A"),/kompatibel/);
+  assert.match(studio.harmony("2A","2B"),/kompatibel/);
+  assert.match(studio.harmony("2A","6B"),/gegenhören/);
+  assert.equal(studio.gradeFor(null),"");
 });
 
 test("timing bands use absolute offsets and ignore unreliable readings",()=>{

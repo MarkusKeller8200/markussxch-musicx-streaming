@@ -2,6 +2,12 @@
 
 ## Live Studio
 
+«Warum diese Blende?» erläutert die geplante Länge. Bei adaptiven Übergängen prüft der Auto-DJ 32, 16 und 8 Beats, unter anderem die Dauer, die Phasenänderung über die ganze Blende (höchstens 105 ms) und die verfügbare Struktur. Ohne ausreichende Daten nennt der Inspector nur die geplante Stufe. Die Timingampel verwendet die unten beschriebenen Grenzen für die geschätzte maximale Abweichung bzw. separat für den gemessenen Einsatz. Camelot ist eine zusätzliche Orientierung. Eine Gesangsanalyse steht noch aus. «Nach Outro» weist auf eine späte Blende im geladenen Plan hin.
+
+Neue Messreihen speichern im Feld `transition` die lokalen IDs A und B, Ende A, Einstieg B und Blendenlänge in Sekunden. Die Zuordnung vergleicht alle fünf Werte mit dem Auto-DJ-Plan. Das identifiziert die Variante, nicht einen bestimmten Sendezeitpunkt. Ältere Daten bleiben ohne Zuordnung.
+
+Bei 👎 lassen sich mehrere Gründe auswählen. Daumen und Auswahl bleiben zunächst lokal im Browser. «Im Studio speichern» überträgt die aktuelle Bewertung an das lokale Dashboard. Eine erneute Speicherung ersetzt die Meinung für diese Kombination von Titeln, Zeiten und Effekten. Die Rücknahme im Browser betrifft nur den Browser. «Hörbewertungen im Studio» zählt gespeicherte Varianten und Gründe. Die Datenbank `studio-reviews.sqlite3` liegt neben dem lokalen Rotationsstatus. Es werden keine Audiodaten oder Titeltexte gespeichert. Der Auto-DJ ändert durch diese Bewertungen keine Einstellungen.
+
 Wähle unter «Vorhören» zuerst die Vorgabe und danach den Bassmodus. «Basswechsel» kombiniert gerundete Lautstärkekurven mit «Tauschen». Die anderen Vorgaben starten ohne Bassfilter. «Hoch zu Tief» filtert die Höhen von A heraus, «Tief zu Hoch» die Tiefen. «Echo-Out» fügt zwei verzögerte Wiederholungen hinzu. Die Effekte gelten nur für die aktuelle Vorschau. Ein Titelwechsel setzt sie zurück.
 
 Die weisse Linie zeigt die Lautstärke, die orange Kurve die Bassabsenkung bei 150 Hz. «Keine» lässt den Bass unverändert. «Crossfade» senkt A über die ganze Blende um 24 dB ab und hebt B aus der Absenkung an. «Einblenden» bearbeitet nur B, «Ausblenden» nur A. «Tauschen» wechselt innerhalb von 12 ms, «Tauschblende» über ungefähr einen Beat. Plus und Minus verschieben diesen Wechsel in Beat-Schritten. Ohne Tempo liegt er in der Mitte. «Manuell» erlaubt getrennte End- und Anfangspegel von −36 bis 0 dB. Die Hörbewertung bleibt im Browser je Titelpaar, Zeiten und Effektkombination. Erneuter Klick entfernt sie.

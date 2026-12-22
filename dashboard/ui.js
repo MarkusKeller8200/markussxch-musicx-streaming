@@ -432,6 +432,7 @@ function selectMix(custom,save=false){
  s.custom=custom;
  const locked=!s.waves?.every(Boolean)||!!(custom&&error);
  for(const id of ["transition","likeMix","dislikeMix"])$(id).disabled=locked;
+ $("feedback").inert=locked;
  $("bassPoint").inert=locked;$("bassManual").inert=locked;$("bassMode").disabled=locked;
  $("listenMix").disabled=!s.waves?.every(Boolean)||!!(custom&&error);
  if(custom&&error){
@@ -512,16 +513,72 @@ $("clearMix").onclick=()=>{
  fillDraft(defaultDraft(scene.plan,scene.bounds));
  selectMix(false);
 };
+function gradeFor(ms){
+ return !Number.isFinite(ms)?"":Math.abs(ms)<=20?"good":Math.abs(ms)<=40?"check":"poor";
+}
+function harmony(a,b){
+ const parse=k=>/^(1[0-2]|[1-9])([AB])$/.exec(k);
+ const x=parse(a),y=parse(b);
+ if(!x||!y)return "Tonarten nicht vergleichbar";
+ const diff=Math.abs(Number(x[1])-Number(y[1]));
+ const compatible=!diff||(x[2]===y[2]&&(diff===1||diff===11));
+ return a+" → "+b+(compatible?" · kompatibel":" · gegenhören");
+}
+function matchProbe(row,s){
+ if(!row?.transition||!Array.isArray(row.transition)||row.transition.length!==5)return "Ohne Paarzuordnung";
+ const [a,b,end,start,fade]=row.transition;
+ if(!s||a!==s.tracks[0].id||b!==s.tracks[1].id)return "Anderes Titelpaar";
+ const plan=s.plan||s;
+ return end===plan.end&&start===plan.start&&fade===plan.fade?"Passend zum Auto-DJ-Plan":"Gleiches Paar · andere Mixpunkte";
+}
+function lengthReason(p,mix){
+ if(!p?.beats)return mix?.reason||"Standardblende ohne sicheren Beat-Abgleich";
+ const label=p.beats+" Beats · "+p.fade.toFixed(2)+" s";
+ if(p.beats===32)return label+" · längste Stufe";
+ const n=2*p.beats;
+ if(p.fade*2>16.00001)return label+" · "+n+" Beats dauern über 16 s";
+ // Drift is rounded to ms and represents half the phase change.
+ if(4*(p.drift-.5)>105)return label+" · "+n+" Beats überschreiten 105 ms Phasenänderung";
+ const a=mix?.analysis,b=mix?.nextAnalysis;
+ if(p.fade*2>=Math.min(a?.seconds,b?.seconds)/3)return label+" · "+n+" Beats belegen mindestens ein Drittel eines Titels";
+ if(a?.seconds-a?.outro+b?.intro<p.fade*1.2)return label+" · Intro und Outro für "+n+" Beats zu kurz";
+ return label+" · längste passende Stufe laut Plan";
+}
+let latestProbe=null;
+function explainMix(s,mix){
+ const [a,b]=s.tracks,p=mix?.pair;
+ const ms=p?.beats?p.drift:null,grade=gradeFor(ms);
+ $("planGrade").dataset.grade=grade;
+ $("planGrade").textContent="Plan · "+({good:"geringe Abweichung",check:"prüfen",poor:"auffällig"}[grade]||"keine Schätzung");
+ const limit=mixBounds(a,b,mix?.analysis).limit;
+ const delta=limit===null?null:Math.round((s.end-s.fade-limit)*1000);
+ const tempo=a.bpm>0&&b.bpm>0?a.bpm+" → "+b.bpm+" BPM · Δ "+Math.abs(a.bpm-b.bpm).toFixed(1):"Tempo nicht verfügbar";
+ const rows=[
+  ["Tempo",tempo],
+  ["Länge",lengthReason(p,mix)],
+  ["Mixpunkte",p?.cue?"Cue berücksichtigt":"Automatisch gewählt"],
+  ["Outro A",delta===null?"Keine sichere Marke":delta===0?"Start am Outro":(Math.abs(delta)/1000).toFixed(3)+" s "+(delta>0?"nach dem Outro":"vor dem Outro")],
+  ["Camelot · ergänzender Hinweis",harmony(a.key,b.key)],
+  ["Gesang","Überlagerung ungeprüft"]
+ ];
+ $("criteria").replaceChildren(...rows.map(([name,text])=>{
+  const box=document.createElement("div"),title=document.createElement("strong");
+  if(name==="Outro A"&&delta>0)box.className="lateOutro";
+  title.textContent=name;box.append(title,text);return box;
+ }));
+ if(latestProbe)$("probeMatch").textContent=matchProbe(latestProbe,s);
+}
 function probeReading(row){
  const ms=row?.deck_b_ms;
  if(!Number.isSafeInteger(row?.number)||row.number<1)throw Error();
  if(row.reliable!==true||!Number.isFinite(ms))return {grade:"",text:"#"+row.number+" · unsicher"};
- const grade=Math.abs(ms)<=20?"good":Math.abs(ms)<=40?"check":"poor";
+ const grade=gradeFor(ms);
  const label={good:"gering",check:"prüfen",poor:"auffällig"}[grade];
  return {grade,text:"#"+row.number+" · B "+(ms>0?"+":"")+ms.toLocaleString("de-CH")+" ms · "+label};
 }
 function showProbe(row){
  const result=probeReading(row);
+ latestProbe=row;$("probeMatch").textContent=matchProbe(row,scene);
  $("probeResult").dataset.grade=result.grade;
  $("probeResult").textContent=result.text;
 }
@@ -535,7 +592,7 @@ $("probeFile").onchange=async e=>{
   showProbe(JSON.parse(rows.at(-1)));e.target.dataset.manual="1";
   $("probeResult").textContent+=" · Datei";
  }catch{
-  $("probeResult").dataset.grade="";
+  latestProbe=null;$("probeMatch").textContent="";$("probeResult").dataset.grade="";
   $("probeResult").textContent="Keine gültige Messreihe";
  }
 };
@@ -565,6 +622,7 @@ function bassEnvelope(s,i){
 function voteKey(s){
  return [s.storage,"vote",s.style,s.bassMode,...bassEnvelope(s,0).flat(),...bassEnvelope(s,1).flat(),s.end,s.start,s.fade].join(":");
 }
+const issueInputs=Array.from($("issues").querySelectorAll("input"));
 function vote(value){
  const key=voteKey(scene);
  try{
@@ -572,11 +630,53 @@ function vote(value){
   if(value){
    v=value===v?null:value;
    if(v)localStorage.setItem(key,v);else localStorage.removeItem(key);
+   if(v!=="dislikeMix")localStorage.removeItem(key+":issues");
   }
+  const reasons=(localStorage.getItem(key+":issues")||"").split(",");
+  for(const el of issueInputs)el.checked=reasons.includes(el.value);
   for(const id of ["likeMix","dislikeMix"])$(id).setAttribute("aria-pressed",String(v===id));
-  $("voteStatus").textContent=v?"Lokal bewertet":"";
- }catch{$("voteStatus").textContent="Speicher gesperrt"}
+  $("voteStatus").textContent=v?"Im Browser gespeichert":"";
+  $("feedback").hidden=!v;$("issues").hidden=v!=="dislikeMix";
+  $("reviewStatus").textContent="Studio-Eintrag je Variante ersetzen";
+ }catch{$("feedback").hidden=true;$("voteStatus").textContent="Speicher gesperrt"}
 }
+function selectedIssues(){
+ return issueInputs.filter(el=>el.checked).map(el=>el.value);
+}
+$("issues").onchange=()=>{
+ try{
+  localStorage.setItem(voteKey(scene)+":issues",selectedIssues().join(","));
+  $("reviewStatus").textContent="Auswahl im Browser gespeichert";
+ }catch{$("reviewStatus").textContent="Speicher gesperrt"}
+};
+function renderTotals(data){
+ const counts=issueInputs.filter(el=>data.reasons[el.value]).map(el=>el.parentElement.textContent+" "+data.reasons[el.value]);
+ $("totals").textContent=[data.good+" gelungen",data.bad+" unsauber",...counts].join(" · ");
+}
+$("reviewStats").ontoggle=async()=>{
+ if(!$("reviewStats").open)return;
+ try{
+  const response=await fetch("/api/reviews",{signal:AbortSignal.timeout(4000)});
+  if(!response.ok)throw Error();
+  renderTotals(await response.json());
+ }catch{$("totals").textContent="Studio-Auswertung nicht erreichbar. Lokale Hörbewertungen bleiben im Browser."}
+};
+$("saveReview").onclick=async()=>{
+ const key=voteKey(scene),target=scene;
+ $("saveReview").disabled=true;
+ try{
+  const vote=localStorage.getItem(key);
+  const reasons=vote==="dislikeMix"?selectedIssues():[];
+  const response=await fetch("/api/reviews",{method:"POST",signal:AbortSignal.timeout(5000),
+   headers:{"Content-Type":"application/json","X-MusiCX":"review"},body:JSON.stringify({key,vote,reasons})});
+  if(!response.ok)throw Error();
+  renderTotals(await response.json());
+  if(target===scene&&voteKey(scene)===key&&vote===localStorage.getItem(key)&&reasons.join()===selectedIssues().join())
+   $("reviewStatus").textContent="Im Studio gespeichert";
+ }catch{
+  if(target===scene&&voteKey(scene)===key)$("reviewStatus").textContent="Studio nicht erreichbar · Bewertung bleibt im Browser";
+ }finally{$("saveReview").disabled=false}
+};
 $("likeMix").onclick=()=>vote("likeMix");
 $("dislikeMix").onclick=()=>vote("dislikeMix");
 function updateStyle(s){
@@ -823,10 +923,13 @@ function inspect(data){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0};
+ explainMix(s,data.mix);$("feedback").hidden=true;$("voteStatus").textContent="";
  $("transition").value="fade";$("bassMode").value="none";$("bassMode").disabled=true;$("bassManual").hidden=true;
  for(const id of ["transition","likeMix","dislikeMix"])$(id).disabled=true;
  $("bassPoint").hidden=true;$("styleHint").textContent="";
- set("planReason",p?.beats?p.beats+" Beats · max. "+p.drift+" ms geplant · "+(p.cue?"Cue":"automatisch"):data.mix?.reason||"Standardblende ohne Beat-Abgleich");
+ const limit=mixBounds(a,b,phase).limit;
+ const warning=limit!==null&&end-fade>limit+.0005?" · nach Outro":"";
+ set("planReason",(p?.beats?p.beats+" Beats · max. "+p.drift+" ms geplant · "+(p.cue?"Cue":"automatisch"):data.mix?.reason||"Standardblende ohne Beat-Abgleich")+warning);
  $("mixPanel").hidden=false;$("listenMix").disabled=true;$("editMix").disabled=true;$("needle").hidden=true;
  $("mixEditor").inert=true;
  $("mixWaves").getContext("2d").clearRect(0,0,$("mixWaves").width,$("mixWaves").height);

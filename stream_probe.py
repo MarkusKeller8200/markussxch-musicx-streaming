@@ -192,6 +192,9 @@ def series(count):
             seen += 1
             row = dict(number=seen,deck_b_ms=offset,reliable=offset is not None,
                        fade=pair["fade"],beats=pair["beats"],bpm=info["current"].get("bpm"))
+            if info.get("queue"):
+                row["transition"] = [info["current"]["id"], info["queue"][0]["id"],
+                                     pair["end"], pair["start"], pair["fade"]]
             print(json.dumps(row),file=log,flush=True)
             print(json.dumps(row),flush=True)
             if offset is not None:

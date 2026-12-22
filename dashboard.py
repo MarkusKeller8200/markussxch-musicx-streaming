@@ -1,5 +1,7 @@
 """Read-only MusiCX monitor for the local Docker pilot."""
 import json
+import sqlite3
+from contextlib import closing
 import threading
 import time
 import rolling
@@ -63,6 +65,43 @@ def snapshot(payload):
 
 def upstream(path):
     return build_opener(ProxyHandler({})).open(ICECAST + path, timeout=4)
+
+
+REASONS = ("sync", "bass", "vocals", "early", "late", "level", "selection")
+
+
+def review_summary(entry=None):
+    """One studio opinion per ordered pair, cue settings and preview effect."""
+    path = rolling.STATE.with_name("studio-reviews.sqlite3")
+    if entry is not None:
+        if not isinstance(entry, dict):
+            raise ValueError()
+        key, vote, reasons = (entry.get(k) for k in ("key", "vote", "reasons"))
+        if (not isinstance(key, str) or len(key)>420 or not re.fullmatch(
+                r"musicx\.mix\.v1:[a-f0-9]{1,24}:\d+:[a-f0-9]{1,24}:\d+:vote:"
+                r"(fade|bass|up|down|echo):(none|cross|in|out|swap|blend|manual)"
+                r"(:-?\d+(\.\d+)?(e[+-]?\d+)?){11}", key)
+                or vote not in ("likeMix", "dislikeMix") or not isinstance(reasons,list)
+                or not all(r in REASONS for r in reasons) or len(set(reasons))!=len(reasons)
+                or (vote=="likeMix" and reasons)):
+            raise ValueError()
+    elif not path.exists():
+        return dict(good=0, bad=0, reasons={})
+    with closing(sqlite3.connect(path, timeout=2)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS reviews (variant TEXT PRIMARY KEY, vote TEXT, reasons TEXT)")
+        if entry is not None:
+            db.execute("INSERT OR REPLACE INTO reviews VALUES (?, ?, ?)", (key,vote,",".join(reasons)))
+        good = bad = 0
+        counts = {}
+        for vote, reasons in db.execute("SELECT vote, reasons FROM reviews"):
+            if vote=="likeMix":
+                good += 1
+            else:
+                bad += 1
+                for name in reasons.split(","):
+                    if name in REASONS:
+                        counts[name] = counts.get(name,0)+1
+        return dict(good=good, bad=bad, reasons=counts)
 
 
 class Monitor(BaseHTTPRequestHandler):
@@ -141,6 +180,28 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        if self.path == "/api/reviews":
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
+                    or self.headers.get("X-MusiCX") != "review" or self.headers.get_content_type()!="application/json"):
+                self.send_error(403)
+                return
+            try:
+                size = int(self.headers.get("Content-Length","0"))
+                if not 0<size<=1024:
+                    raise ValueError()
+                entry = json.loads(self.rfile.read(size))
+                if not isinstance(entry, dict):
+                    raise ValueError()
+                body = json.dumps(review_summary(entry)).encode()
+            except (ValueError, TypeError):
+                self.send_error(400)
+                return
+            except (OSError, sqlite3.Error):
+                self.send_error(503)
+                return
+            self.headers_for("application/json",len(body))
+            self.wfile.write(body)
+            return
         if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host
                 or self.headers.get("X-MusiCX") != "profile"):
             self.send_error(403)
@@ -182,7 +243,13 @@ class Monitor(BaseHTTPRequestHandler):
                 except OSError:
                     pass
             return
-        if path == "/api/library":
+        if path == "/api/reviews":
+            try:
+                body, mime = json.dumps(review_summary()).encode(), "application/json"
+            except (OSError, sqlite3.Error):
+                self.send_error(503)
+                return
+        elif path == "/api/library":
             try:
                 body = json.dumps(library.public_catalog(library.load())).encode()
                 mime = "application/json"

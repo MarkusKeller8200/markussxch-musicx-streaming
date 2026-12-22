@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+**22.12.2026 · #79–81** — Mix Inspector mit Timingampel, Gründen zur Blendenlänge, Warnung bei spätem Outro und Hörbewertung mit Mehrfachauswahl. 13 Studio-Tests, sieben Probe-Tests, fünf Smartmix-Tests und SQLite-Test lokal bestanden. Browser-Test mit Neuladen und Rücknahme der Bewertung erfolgreich. Lokale HTTP-Tests durch Windows-Socketrechte blockiert, in CI prüfen. Kein Neustart während #67. Gemeinsame Auswertung erst mit aktualisiertem Dashboard. Neue Messreihen enthalten Paar und Mixzeiten. Die laufende Reihe bleibt ohne Paarzuordnung.
+
 **22.12.2026 · #77, #78** — Mix Inspector mit fünf lokalen Übergängen, sieben Bassmodi, Kurven, Cue-Marken, Hörbewertung und separatem Messwert. Elf Studio- und fünf Smartmix-Tests bestanden. Auswahl und Bassvorschau stumm im Browser geprüft. Hörtest und Echo-Scratch offen. Während #67 und #74 keinen Dienst neu starten. Bis zum nächsten Dashboard-Start die Messreihe manuell laden. Danach liefert der Status zusätzlich die letzte Messung und die Analyse von Deck B.
 
 **22.12.2026 · #42** — Im Live Studio lassen sich Blendenbeginn, Länge und Einstieg pro Titelpaar lokal vergleichen. Sieben Studio-Tests bestanden. Im Browser Sperre bei ungültiger Blende, Speicherung nach Neuladen und Zurücksetzen geprüft. Hörvergleich offen. #67 und #74 laufen unverändert weiter. Vier zuverlässige Messungen von +12,5 bis +34 ms, keine automatische Korrektur.
