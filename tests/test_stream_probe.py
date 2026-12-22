@@ -1,4 +1,5 @@
 import io
+import json
 import random
 import tempfile
 from pathlib import Path
@@ -9,6 +10,47 @@ import stream_probe as probe
 
 
 class ProbeTest(unittest.TestCase):
+    def test_resume_preserves_original_and_skips_unassigned_pairs(self):
+        info = dict(stream_start_iso8601="start", current={"id":"aa"}, queue=[{"id":"bb"}],
+                    mix=dict(pair=dict(fade=4, beats=8, end=160, start=0)))
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.object(probe.rolling, "STATE", Path(tmp)/"rolling.json"), \
+             patch.object(probe.dashboard, "live_info", return_value=info), \
+             patch.object(probe.time, "sleep"), \
+             patch.object(probe, "capture", side_effect=[probe.PlanChanged(), 20]), \
+             patch("builtins.print", wraps=print) as output:
+            old = Path(tmp)/"mix-probe-1.jsonl"
+            raw = json.dumps(dict(number=1, deck_b_ms=-10, reliable=True))
+            old.write_text(raw)
+            probe.series(2, old.name, "start")
+            self.assertEqual(old.read_text(), raw)
+            new = next(p for p in Path(tmp).glob("*.jsonl") if p != old)
+            rows, source = probe.previous(new.name, 3)
+            self.assertEqual(source, "start")
+            self.assertEqual([r["deck_b_ms"] for r in rows], [-10, 20])
+            self.assertEqual(rows[-1]["resumed_from"], old.name)
+            self.assertEqual(json.loads(output.call_args.args[0])["median_ms"], 5)
+
+    def test_reject_bad_resume_before_creating_log(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.object(probe.rolling, "STATE", Path(tmp)/"rolling.json"), \
+             patch.object(probe.dashboard, "live_info", return_value={"stream_start_iso8601":"new"}):
+            old = Path(tmp)/"mix-probe-1.jsonl"
+            row = dict(number=1, deck_b_ms=0, reliable=True, source="old")
+            for change in (dict(number=2), dict(reliable=False), dict(deck_b_ms=True),
+                           dict(source=None), dict(deck_b_ms=float("nan"))):
+                old.write_text(json.dumps(dict(row, **change)))
+                with self.assertRaises(ValueError):
+                    probe.previous(old.name, 2)
+            old.write_text(json.dumps(row))
+            with self.assertRaises(ValueError):
+                probe.previous("../"+old.name, 2)
+            with self.assertRaises(ValueError):
+                probe.previous(old.name, 1)
+            with self.assertRaisesRegex(ValueError, "Quelle"):
+                probe.series(2, old.name, "new")
+            self.assertEqual(list(Path(tmp).glob("*.jsonl")), [old])
+
     def test_series(self):
         info = dict(stream_start_iso8601="source",current=dict(id="aa",bpm=127,title="private"),
                     queue=[dict(id="bb")],mix=dict(pair=dict(fade=15,beats=32,end=160,start=.2)))

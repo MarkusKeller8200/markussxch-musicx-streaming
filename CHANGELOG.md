@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Live-Messreihen mit geprüftem Quellstart fortsetzen und unklare Titelwechsel überspringen (#115).
+
 - Mix Inspector schätzt den Versatz vor der Sync-Hörprobe an fünf Stellen und weist auf unklare Bereiche hin (#114).
 
 - Dauertest unterscheidet fehlende Titelzuordnung und Streamstatus (#112). Offline-Prüfung misst Sync an fünf Stellen (#113).

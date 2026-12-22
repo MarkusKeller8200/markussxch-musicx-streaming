@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #115/#68 — Unterbrochene Live-Messung mit --resume fortsetzen. Drei gültige Werte (−24,5 / +3,5 / +36,5 ms) nach Abgleich der Icecast-Startzeit in eine neue Reihe übernommen. Keine automatische Korrektur. Bei unklarer Reihenfolge Übergang überspringen, bei Wechsel der Streamquelle abbrechen.
+
 22.12.2026 · #114 — Studio schätzt die Beatphase vor dem Vorhören an fünf Stellen. 24 lokale Übergänge, 99 von 120 Messpunkten beidseitig auswertbar, davon 98 innerhalb von 20 ms zum Offline-Renderer. Fünf von sechs Stellen über 60 ms erkannt, eine unklar. Stichprobe zur Entwicklung, keine unabhängige Validierung. Keine Änderung am Sender.
 
 22.12.2026 · #112/#113 — Icecast meldete während der fünf fehlenden Messwerte einen aktiven Mount mit reinem Interpretenfeld als Titel. Künftige Messungen unterscheiden fehlende Zuordnung, fehlenden Mount und Abfragefehler. Keine rückwirkende Wertung. Offline 24 Paare geprüft, 21 vergleichbar. Nach Sync fünf über 60 ms, davon drei nur an den Rändern, eines auch innen und ein unvollständiges Profil. Keine Live-Korrektur.

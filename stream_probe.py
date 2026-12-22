@@ -5,6 +5,7 @@ import statistics
 from contextlib import contextmanager
 from collections import deque
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -137,6 +138,10 @@ def source_audio(folder, uid, deck):
         return decode(data)
 
 
+class PlanChanged(ValueError):
+    """The audio cannot be attributed to the planned pair."""
+
+
 def capture(info=None, details=None):
     if info is None:
         with stage("Icecast-Status"):
@@ -172,8 +177,10 @@ def capture(info=None, details=None):
                 continue
             current = dashboard.live_info()
             uid = current.get("current", {}).get("id")
-            if current.get("stream_start_iso8601") != info.get("stream_start_iso8601") or uid not in (a,b):
-                raise ValueError("Quelle oder Reihenfolge geändert")
+            if current.get("stream_start_iso8601") != info.get("stream_start_iso8601"):
+                raise ValueError("Quelle geändert")
+            if uid not in (a,b):
+                raise PlanChanged("Titel nicht zugeordnet oder Reihenfolge geändert")
             if uid == b:
                 blocks = []
                 for _ in range(32):
@@ -187,17 +194,52 @@ def capture(info=None, details=None):
                 with stage("FFmpeg Sendesignal"):
                     return measure(decode(b"".join(chunks)+tail),left,right,pair,details)
             if current.get("mix", {}).get("pair") != pair:
-                raise ValueError("Übergang neu geplant")
+                raise PlanChanged("Übergang neu geplant")
     raise ValueError("Kein Wechsel innerhalb des Messfensters")
 
 
-def series(count):
+def previous(name, count, legacy_source=None):
+    if not re.fullmatch(r"mix-probe-[0-9]{1,20}\.jsonl", name):
+        raise ValueError("Nur Protokollnamen aus dem Messordner angeben")
+    path = rolling.STATE.with_name(name)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 512000:
+        raise ValueError("Ungültiges Messprotokoll")
+    rows = [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()]
+    if not 0 < len(rows) < count:
+        raise ValueError("Messreihe leer oder Ziel bereits erreicht")
+    source = None
+    for n, row in enumerate(rows, 1):
+        if not isinstance(row, dict) or type(row.get("number")) is not int or row["number"] != n:
+            raise ValueError("Ungültige Messfolge")
+        stamp = row.get("source", legacy_source)
+        if not isinstance(stamp, str) or not stamp or (source and source != stamp):
+            raise ValueError("Quellstart fehlt oder wechselt. Bei alten Protokollen --legacy-source prüfen.")
+        source = stamp
+        ms = row.get("deck_b_ms")
+        valid = type(ms) in (int, float) and -3600000 <= ms <= 3600000 and math.isfinite(ms)
+        if "deck_b_ms" not in row or row.get("reliable") is not valid or (not valid and ms is not None):
+            raise ValueError("Ungültiger Messwert")
+        row["source"] = source
+    return rows, source
+
+
+def series(count, resume=None, legacy_source=None):
+    with stage("Messprotokoll"):
+        rows, source = previous(resume, count, legacy_source) if resume else ([], None)
+    if resume:
+        with stage("Icecast-Status"):
+            if dashboard.live_info().get("stream_start_iso8601") != source:
+                raise ValueError("Quelle gewechselt oder offline")
     path = rolling.STATE.with_name(f"mix-probe-{time.time_ns()}.jsonl")
-    values = []
-    seen, source = 0, None
-    deadline = time.monotonic()+3600*count
+    values = [r["deck_b_ms"] for r in rows if r["reliable"]]
+    seen = len(rows)
+    deadline = time.monotonic()+3600*(count-seen)
     with stage("Messprotokoll"), path.open("x",encoding="utf8") as log:
         print(path.name,flush=True)
+        for row in rows:
+            print(json.dumps(row),file=log,flush=True)
+        if resume:
+            print(f"{seen} von {count} übernommen. Weiter mit Messung {seen+1}",flush=True)
         while seen != count and time.monotonic()<deadline:
             check_stop()
             with stage("Icecast-Status"):
@@ -211,10 +253,17 @@ def series(count):
                 time.sleep(10)
                 continue
             details = {}
-            offset = capture(info, details)
+            try:
+                offset = capture(info, details)
+            except PlanChanged as exc:
+                print(f"Übersprungen: {exc}",flush=True)
+                time.sleep(10)
+                continue
             seen += 1
-            row = dict(number=seen,deck_b_ms=offset,reliable=offset is not None,
+            row = dict(number=seen,source=source,time=int(time.time()),deck_b_ms=offset,reliable=offset is not None,
                        fade=pair["fade"],beats=pair["beats"],bpm=info["current"].get("bpm"),**details)
+            if resume and seen == len(rows)+1:
+                row["resumed_from"] = resume
             if info.get("queue"):
                 row["transition"] = [info["current"]["id"], info["queue"][0]["id"],
                                      pair["end"], pair["start"], pair["fade"]]
@@ -231,7 +280,12 @@ if __name__ == "__main__":
     from musicx_launcher import service
     parser = argparse.ArgumentParser()
     parser.add_argument("--count",type=int,default=1)
-    count = parser.parse_args().count
+    parser.add_argument("--resume", help="Dateiname einer unvollständigen Messreihe")
+    parser.add_argument("--legacy-source", help="Geprüfter Icecast-Startzeitpunkt für alte Messreihen")
+    args = parser.parse_args()
+    count = args.count
+    if args.resume and count < 2 or args.legacy_source and not args.resume:
+        parser.error("Fortsetzung benötigt --resume und --count mit der Gesamtzahl")
     if not 1 <= count <= 100:
         parser.error("1 bis 100 Messungen")
     with service("stream_probe") as stopped:
@@ -240,6 +294,6 @@ if __name__ == "__main__":
                 offset = capture()
                 print(json.dumps(dict(deck_b_ms=offset, reliable=offset is not None)))
             else:
-                series(count)
+                series(count, args.resume, args.legacy_source)
         except (ValueError, KeyError) as exc:
             raise SystemExit(str(exc)) from None
