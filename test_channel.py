@@ -105,7 +105,8 @@ def run():
     index = next(i for i,t in enumerate(tracks) if t["id"]==live["current"]["id"])
     tracks = tracks[index:]
     cmd = [shadow_mix.decoder(),"-nostdin","-v","error","-re","-f","f32le","-ar","44100",
-           "-ac","2","-i","pipe:0","-threads","1","-b:a","192k","-write_xing","0","-f","mp3","pipe:1"]
+           "-ac","2","-i","pipe:0","-threads","1","-c:a","libmp3lame","-reservoir","0",
+           "-b:a","192k","-write_xing","0","-f","mp3","pipe:1"]
     with ThreadPoolExecutor(1) as pool, subprocess.Popen(cmd,stdin=subprocess.PIPE,
             stdout=sys.stdout.buffer,stderr=subprocess.DEVNULL) as encoder:
         def shutdown():
