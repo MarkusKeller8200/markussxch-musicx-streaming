@@ -5,12 +5,19 @@ set "MUSICX_TAB=%~1"
 title MusiCX - %MUSICX_TAB%
 echo MusiCX - %MUSICX_TAB%
 echo Arbeitsverzeichnis: "%CD%"
+if /i "%~2"=="status" goto status
 if /i "%MUSICX_TAB%"=="pilot" goto pilot
 if /i "%MUSICX_TAB%"=="dashboard" goto dashboard
 if /i "%MUSICX_TAB%"=="player" goto player
 if /i "%MUSICX_TAB%"=="live_check" goto live_check
 if /i "%MUSICX_TAB%"=="stream_probe" goto stream_probe
 exit /b 1
+
+:status
+if /i "%MUSICX_TAB%"=="dashboard" python.exe -u musicx_launcher.py dashboard --watch
+if /i "%MUSICX_TAB%"=="player" python.exe -u musicx_launcher.py player --watch
+if errorlevel 1 goto failure
+exit /b 0
 
 :pilot
 python.exe -u musicx_launcher.py pilot

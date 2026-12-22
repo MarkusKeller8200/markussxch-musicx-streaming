@@ -1,6 +1,6 @@
 """Local Windows pilot lifecycle. No PID killing, no network control endpoint."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import os
 from pathlib import Path
 import shutil
@@ -44,9 +44,11 @@ def running(name):
         return not acquired
 
 
-def open_tab(name):
+def open_tab(name, status=False):
     # Pass only fixed identifiers to cmd. Paths with spaces stay separate arguments.
     cmd = [os.environ.get("ComSpec", "cmd.exe"), "/d", "/c", "MusiCX-Tab.cmd", name]
+    if status:
+        cmd.append("status")
     wt = shutil.which("wt.exe")
     if wt:
         try:
@@ -74,7 +76,9 @@ def service(name):
 
 
 def serve(server, name):
-    with service(name) as stopped:
+    visible = os.environ.get("MUSICX_TAB") == name
+    tab = lock("tab-" + name) if visible else nullcontext()
+    with service(name) as stopped, tab:
         server.timeout = .5
         try:
             while not stopped():
@@ -83,13 +87,51 @@ def serve(server, name):
             pass
 
 
+def watch(name):
+    url = DASHBOARD if name == "dashboard" else f"http://127.0.0.1:{PORTS[name]}/"
+    print(url, flush=True)
+    print("Statusanzeige. Der Dienst laeuft separat. Strg+C schliesst nur diese Anzeige.")
+    with lock("tab-" + name) as acquired:
+        if not acquired:
+            return
+        stop = HOME / ("tab-" + name + ".stop")
+        previous = None
+        try:
+            while not stop.exists():
+                online = ready(name)
+                if online != previous:
+                    print(time.strftime("%H:%M:%S"), "Erreichbar" if online else "Nicht erreichbar", flush=True)
+                    previous = online
+                for _ in range(15):
+                    if stop.exists():
+                        return
+                    time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+
+
+def attach(name):
+    key = "tab-" + name
+    if running(key):
+        print(TITLES[name], "bereits sichtbar.")
+        return
+    (HOME / (key + ".stop")).unlink(missing_ok=True)
+    open_tab(name, status=True)
+    wait_for(lambda: running(key), 15, f"Status-Tab {name} nicht bereit.")
+
+
 def launch_tab(name):
     if name in PORTS and ready(name):
         print(name, "laeuft bereits.")
+        attach(name)
         return
     if running(name) or running("manual-" + name):
         print(name, "bereits gestartet.")
         return
+    if name in PORTS and running("tab-" + name):
+        # Replace a disconnected observer with the actual server tab.
+        (HOME / ("tab-" + name + ".stop")).touch()
+        wait_for(lambda: not running("tab-" + name), 6, f"Status-Tab {name} noch aktiv.")
     (HOME / (name + ".stop")).unlink(missing_ok=True)
     print("Oeffne", TITLES[name], flush=True)
     open_tab(name)
@@ -202,16 +244,29 @@ def smart():
         return False
 
 
-def start(check, tabs=False):
+def start(check, tabs=False, reuse=False):
+    if not reuse:
+        ensure_docker()
+    for name, port in PORTS.items():
+        if occupied(port) and not ready(name):
+            raise RuntimeError(f"Port {port} belegt. Bitte Dienst pruefen.")
+    if reuse:
+        print("01 Sender laeuft bereits.")
+    else:
+        ensure_sender()
+    start_services(check, tabs)
+
+
+def ensure_docker():
     if not docker_ready():
         desktop = Path(os.environ["ProgramFiles"]) / "Docker/Docker/Docker Desktop.exe"
         print("Warte auf Docker Desktop ...")
         if desktop.is_file():
             subprocess.Popen([str(desktop)])
         wait_for(docker_ready, 120, "Docker Desktop nicht bereit. Linux-Engine und Zugriff pruefen.")
-    for name, port in PORTS.items():
-        if occupied(port) and not ready(name):
-            raise RuntimeError(f"Port {port} belegt. Bitte Dienst pruefen.")
+
+
+def ensure_sender():
     if containers() or occupied(18000):
         wait_for(smart, 15, "Vorhandenen Sender auf Port 18000 pruefen. Kein Neustart.")
         print("Smart-Stream laeuft bereits.")
@@ -223,6 +278,9 @@ def start(check, tabs=False):
             # pilot.py may have restored a test signal after a failed startup.
             (HOME / "containers").write_text(" ".join(containers()), encoding="ascii")
         wait_for(smart, 30, "Smart-Stream nicht bereit.")
+
+
+def start_services(check, tabs):
     spawn = launch_tab if tabs else launch
     for name in PORTS:
         spawn(name)
@@ -233,10 +291,16 @@ def start(check, tabs=False):
         except OSError as error:
             print("Standardbrowser konnte nicht gestartet werden:", error)
     if check:
-        import live_check
-        wait_for(live_check.sample, 60, "Noch kein messbarer Smart-Stream.")
+        checks = ("live_check", "stream_probe") if tabs else ("live_check",)
+        missing = [name for name in checks if not running(name) and not running("manual-" + name)]
+        for name in checks:
+            if name not in missing:
+                print(TITLES[name], "laeuft bereits.")
+        if missing:
+            import live_check
+            wait_for(live_check.sample, 60, "Noch kein messbarer Smart-Stream.")
         errors = []
-        for name in (("live_check", "stream_probe") if tabs else ("live_check",)):
+        for name in missing:
             try:
                 spawn(name)
             except (OSError, RuntimeError) as error:
@@ -251,7 +315,7 @@ def start(check, tabs=False):
 
 def stop():
     pending = []
-    for name in reversed(SERVICES):
+    for name in (*reversed(SERVICES), "tab-dashboard", "tab-player"):
         if running(name):
             (HOME / (name + ".stop")).touch()
             pending.append(name)
@@ -273,23 +337,37 @@ def stop():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", *PORTS, "live_check"))
+    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", "status", *PORTS, "live_check"))
+    parser.add_argument("--watch", action="store_true")
     parser.add_argument("--live-check", action="store_true")
     args = parser.parse_args()
-    if args.action == "tabs":
-        open_tab("pilot")
-        return
     if args.action in SERVICES:
+        if args.watch and args.action in PORTS:
+            return watch(args.action)
         return worker(args.action)
     with lock("launcher") as acquired:
         if not acquired:
             raise RuntimeError("Ein Start oder Stopp laeuft bereits.")
-        if args.action == "pilot":
+        if args.action == "tabs":
+            if smart():
+                start(True, tabs=True, reuse=True)
+                return
+            if occupied(18000):
+                wait_for(smart, 15, "Vorhandenen Sender auf Port 18000 pruefen. Kein Neustart.")
+                start(True, tabs=True, reuse=True)
+                return
+            # Release the launcher lock before handing off to the new sender tab.
+        elif args.action == "status":
+            for name in PORTS:
+                attach(name)
+        elif args.action == "pilot":
             start(True, tabs=True)
         elif args.action == "start":
             start(args.live_check)
-        else:
+        elif args.action == "stop":
             stop()
+    if args.action == "tabs":
+        open_tab("pilot")
 
 
 if __name__ == "__main__":

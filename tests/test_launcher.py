@@ -74,6 +74,66 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(events, ["dashboard", "player", app.DASHBOARD, "live_check", "stream_probe"])
         self.run_command.assert_not_called()
 
+    def test_existing_servers_get_only_status_tabs(self):
+        with patch.object(app, "ready", return_value=True), \
+             patch.object(app, "open_tab") as spawn, patch.object(app, "wait_for"):
+            for name in app.PORTS:
+                app.launch_tab(name)
+                with app.lock("tab-" + name):
+                    app.launch_tab(name)
+            self.assertEqual(spawn.call_args_list, [call(n, status=True) for n in app.PORTS])
+        self.run_command.assert_not_called()
+
+    def test_repeat_from_three_tabs_then_five(self):
+        with patch.object(app.sys, "argv", ["musicx_launcher.py", "tabs"]), \
+             patch.object(app, "ready", return_value=True), \
+             patch.object(app, "open_tab") as spawn, \
+             patch.object(app.os, "startfile", create=True) as browser, \
+             patch("live_check.sample", side_effect=AssertionError("already measuring")), \
+             app.lock("live_check"), app.lock("stream_probe"):
+            with patch.object(app, "wait_for"):
+                app.main()
+            self.assertEqual(spawn.call_args_list, [call(n, status=True) for n in app.PORTS])
+            spawn.reset_mock()
+            with app.lock("tab-dashboard"), app.lock("tab-player"):
+                app.main()
+            spawn.assert_not_called()
+            self.assertEqual(browser.call_count, 2)
+            self.ids.assert_not_called()
+            self.run_command.assert_not_called()
+
+    def test_only_missing_probe_is_started(self):
+        with patch.object(app.sys, "argv", ["musicx_launcher.py", "tabs"]), \
+             patch.object(app, "ready", return_value=True), \
+             patch.object(app.os, "startfile", create=True), \
+             patch.object(app, "open_tab") as spawn, patch.object(app, "wait_for"), \
+             app.lock("manual-live_check"), app.lock("tab-dashboard"), app.lock("tab-player"):
+            app.main()
+            spawn.assert_called_once_with("stream_probe")
+
+    def test_cold_start_hands_off_once(self):
+        with patch.object(app.sys, "argv", ["musicx_launcher.py", "tabs"]), \
+             patch.object(app, "smart", return_value=False), patch.object(app, "open_tab") as spawn:
+            app.main()
+            spawn.assert_called_once_with("pilot")
+            self.assertFalse(app.running("launcher"))
+
+    def test_status_without_launching_any_service(self):
+        with patch.object(app.sys, "argv", ["musicx_launcher.py", "status"]), \
+             patch.object(app, "attach") as attach:
+            app.main()
+            self.assertEqual(attach.call_args_list, [call("dashboard"), call("player")])
+        self.run_command.assert_not_called()
+        self.launch.assert_not_called()
+
+    def test_status_stops_without_stopping_server(self):
+        with app.lock("manual-player"), patch.object(app, "ready", return_value=True), \
+             patch.object(app.time, "sleep", side_effect=lambda _: (app.HOME / "tab-player.stop").touch()):
+            app.watch("player")
+            self.assertTrue(app.running("manual-player"))
+            self.assertFalse(app.running("tab-player"))
+            self.assertFalse((app.HOME / "player.stop").exists())
+
     def test_manual_and_managed_checks(self):
         for managed in (False, True):
             name = "stream_probe"
