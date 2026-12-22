@@ -145,9 +145,7 @@ class Listener(BaseHTTPRequestHandler):
 
 
 if __name__=="__main__":
+    from musicx_launcher import serve
     with ThreadingHTTPServer(("127.0.0.1",PORT), Listener) as server:
         print(f"MusiCX Player · http://127.0.0.1:{PORT}/",flush=True)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+        serve(server, "player")

@@ -301,10 +301,8 @@ def monitor():
 
 
 if __name__ == "__main__":
+    from musicx_launcher import serve
     with ThreadingHTTPServer((HOST, PORT), Monitor) as server:
         threading.Thread(target=monitor, daemon=True).start()
         print(f"MusiCX: http://{HOST}:{PORT}/", flush=True)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+        serve(server, "dashboard")

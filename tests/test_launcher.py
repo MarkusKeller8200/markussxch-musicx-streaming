@@ -48,3 +48,40 @@ class LauncherTest(unittest.TestCase):
         with app.lock("launcher"):
             self.assertTrue(app.running("launcher"))
         self.assertFalse(app.running("launcher"))
+
+    def test_terminal_and_fallback(self):
+        with patch.object(app.shutil, "which", return_value="wt.exe"), \
+             patch.object(app.subprocess, "Popen") as spawn, \
+             patch.object(app.subprocess, "CREATE_NEW_CONSOLE", 16, create=True):
+            spawn.return_value.wait.return_value = 0
+            for name in app.TITLES:
+                app.open_tab(name)
+                args = spawn.call_args.args[0]
+                self.assertEqual(args[:4], ["wt.exe", "-w", "MusiCX", "new-tab"])
+                self.assertEqual(args[-4:], ["/d", "/c", "MusiCX-Tab.cmd", name])
+                self.assertIn(str(app.ROOT), args)
+            spawn.return_value.wait.return_value = 1
+            app.open_tab("player")
+            self.assertEqual(spawn.call_args.kwargs["creationflags"], 16)
+
+    def test_tabs_and_browser_order(self):
+        events = []
+        self.ids.return_value = ["active"]
+        with patch.object(app, "launch_tab", side_effect=events.append), \
+             patch.object(app.os, "startfile", side_effect=events.append, create=True), \
+             patch("live_check.sample", return_value=True):
+            app.start(True, tabs=True)
+        self.assertEqual(events, ["dashboard", "player", app.DASHBOARD, "live_check", "stream_probe"])
+        self.run_command.assert_not_called()
+
+    def test_manual_and_managed_checks(self):
+        for managed in (False, True):
+            name = "stream_probe"
+            (app.HOME / "stream_probe.stop").unlink(missing_ok=True)
+            with patch.dict(app.os.environ, MUSICX_TAB=name if managed else ""), \
+                 app.service(name) as stopped, patch.object(app, "open_tab") as spawn:
+                app.launch_tab(name)
+                spawn.assert_not_called()
+                self.assertFalse(stopped())
+                (app.HOME / "stream_probe.stop").touch()
+                self.assertEqual(stopped(), managed)

@@ -3,6 +3,7 @@ import argparse
 from contextlib import contextmanager
 import os
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -13,7 +14,10 @@ from urllib.request import build_opener, ProxyHandler
 ROOT = Path(__file__).resolve().parent
 HOME = Path(os.getenv("LOCALAPPDATA", Path.home())) / "MusiCX" / "pilot"
 PORTS = {"dashboard": 18081, "player": 18082}
-SERVICES = (*PORTS, "live_check")
+SERVICES = (*PORTS, "live_check", "stream_probe")
+TITLES = {"pilot": "01 Sender", "dashboard": "02 Dashboard", "player": "03 Player",
+          "live_check": "04 Dauertest 48h", "stream_probe": "05 Beatmatching x10"}
+DASHBOARD = "http://127.0.0.1:18081/#dashboard"
 
 
 @contextmanager
@@ -38,6 +42,59 @@ def lock(name):
 def running(name):
     with lock(name) as acquired:
         return not acquired
+
+
+def open_tab(name):
+    # Pass only fixed identifiers to cmd. Paths with spaces stay separate arguments.
+    cmd = [os.environ.get("ComSpec", "cmd.exe"), "/d", "/c", "MusiCX-Tab.cmd", name]
+    wt = shutil.which("wt.exe")
+    if wt:
+        try:
+            proc = subprocess.Popen([wt, "-w", "MusiCX", "new-tab", "--title", TITLES[name],
+                                     "--suppressApplicationTitle", "-d", str(ROOT), *cmd], cwd=ROOT)
+            try:
+                if proc.wait(timeout=2) == 0:
+                    return
+            except subprocess.TimeoutExpired:
+                return  # The first terminal can remain open for its entire lifetime.
+        except OSError:
+            pass
+    subprocess.Popen(cmd, cwd=ROOT, creationflags=subprocess.CREATE_NEW_CONSOLE)
+
+
+@contextmanager
+def service(name):
+    # Manual sessions are detected separately and never stopped by Stop-MusiCX.
+    managed = os.environ.get("MUSICX_TAB") == name
+    with lock(name if managed else "manual-" + name) as acquired:
+        if not acquired or running("manual-" + name if managed else name):
+            raise SystemExit(f"{name} laeuft bereits.")
+        stop = HOME / (name + ".stop")
+        yield stop.exists if managed else lambda: False
+
+
+def serve(server, name):
+    with service(name) as stopped:
+        server.timeout = .5
+        try:
+            while not stopped():
+                server.handle_request()
+        except KeyboardInterrupt:
+            pass
+
+
+def launch_tab(name):
+    if name in PORTS and ready(name):
+        print(name, "laeuft bereits.")
+        return
+    if running(name) or running("manual-" + name):
+        print(name, "bereits gestartet.")
+        return
+    (HOME / (name + ".stop")).unlink(missing_ok=True)
+    print("Oeffne", TITLES[name], flush=True)
+    open_tab(name)
+    wait_for(lambda: ready(name) if name in PORTS else running(name),
+             20, f"{name} nicht bereit. Bitte CMD-Tab pruefen.")
 
 
 def wait_for(check, seconds, message):
@@ -145,7 +202,7 @@ def smart():
         return False
 
 
-def start(check):
+def start(check, tabs=False):
     if not docker_ready():
         desktop = Path(os.environ["ProgramFiles"]) / "Docker/Docker/Docker Desktop.exe"
         print("Warte auf Docker Desktop ...")
@@ -159,19 +216,33 @@ def start(check):
         wait_for(smart, 15, "Vorhandenen Sender auf Port 18000 pruefen. Kein Neustart.")
         print("Smart-Stream laeuft bereits.")
     else:
-        print("Starte Smart-Stream ...")
+        print("python pilot.py smart", flush=True)
         try:
             subprocess.run([sys.executable, "pilot.py", "smart"], cwd=ROOT, check=True)
         finally:
             # pilot.py may have restored a test signal after a failed startup.
             (HOME / "containers").write_text(" ".join(containers()), encoding="ascii")
         wait_for(smart, 30, "Smart-Stream nicht bereit.")
+    spawn = launch_tab if tabs else launch
     for name in PORTS:
-        launch(name)
+        spawn(name)
+    if tabs:
+        print("Dashboard:", DASHBOARD)
+        try:
+            os.startfile(DASHBOARD)
+        except OSError as error:
+            print("Standardbrowser konnte nicht gestartet werden:", error)
     if check:
         import live_check
         wait_for(live_check.sample, 60, "Noch kein messbarer Smart-Stream.")
-        launch("live_check")
+        errors = []
+        for name in (("live_check", "stream_probe") if tabs else ("live_check",)):
+            try:
+                spawn(name)
+            except (OSError, RuntimeError) as error:
+                errors.append(str(error))
+        if errors:
+            raise RuntimeError(" / ".join(errors))
     print("Dashboard  http://127.0.0.1:18081/#dashboard")
     print("Player     http://127.0.0.1:18082/")
     print("Kompakt    http://127.0.0.1:18082/embed")
@@ -179,11 +250,15 @@ def start(check):
 
 
 def stop():
+    pending = []
     for name in reversed(SERVICES):
         if running(name):
             (HOME / (name + ".stop")).touch()
-            wait_for(lambda: not running(name), 20, f"{name} reagiert nicht.")
-            print(name, "beendet.")
+            pending.append(name)
+    for name in pending:
+        wait_for(lambda: not running(name), 105 if name == "stream_probe" else 20,
+                 f"{name} reagiert nicht.")
+        print(name, "beendet.")
     marker = HOME / "containers"
     if marker.exists():
         ids = marker.read_text(encoding="ascii").split()
@@ -198,15 +273,20 @@ def stop():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("start", "stop", *SERVICES))
+    parser.add_argument("action", choices=("start", "stop", "tabs", "pilot", *PORTS, "live_check"))
     parser.add_argument("--live-check", action="store_true")
     args = parser.parse_args()
+    if args.action == "tabs":
+        open_tab("pilot")
+        return
     if args.action in SERVICES:
         return worker(args.action)
     with lock("launcher") as acquired:
         if not acquired:
             raise RuntimeError("Ein Start oder Stopp laeuft bereits.")
-        if args.action == "start":
+        if args.action == "pilot":
+            start(True, tabs=True)
+        elif args.action == "start":
             start(args.live_check)
         else:
             stop()

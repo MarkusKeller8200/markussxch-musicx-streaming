@@ -47,6 +47,9 @@ def main(interrupted=None):
             row = dict(first if not rows else sample(), time=int(time.time()))
             rows.append(row)
             print(json.dumps(row), file=log, flush=True)
+            if __name__ == "__main__":
+                print(f"{time.strftime('%H:%M:%S')} | {len(rows)} Messpunkte | "
+                      + ("Stream OK" if row.get("source") else "Signal fehlt"), flush=True)
             if time.monotonic() - start >= DURATION:
                 break
             if interrupted is None:
@@ -60,4 +63,14 @@ def main(interrupted=None):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    from musicx_launcher import service
+    with service("live_check") as stopped:
+        def interrupted():
+            for _ in range(60):
+                if stopped():
+                    return True
+                time.sleep(1)
+            return stopped()
+
+        result = main(interrupted)
+        raise SystemExit(0 if stopped() else result)

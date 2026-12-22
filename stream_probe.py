@@ -21,6 +21,11 @@ RATE = 2000
 WINDOW = 2 * RATE
 
 
+def check_stop():
+    if __name__ == "__main__" and stopped():
+        raise SystemExit(0)
+
+
 def decoder():
     explicit = os.environ.get("MUSICX_FFMPEG")
     if explicit:
@@ -146,6 +151,7 @@ def capture(info=None):
     count = 0
     with stage("Icecast-Stream"), dashboard.upstream(dashboard.MOUNT) as stream:
         while time.monotonic() < deadline:
+            check_stop()
             chunk = stream.read(24000)
             if len(chunk) != 24000:
                 raise ValueError("Stream abgebrochen")
@@ -158,7 +164,11 @@ def capture(info=None):
             if current.get("stream_start_iso8601") != info.get("stream_start_iso8601") or uid not in (a,b):
                 raise ValueError("Quelle oder Reihenfolge geändert")
             if uid == b:
-                tail = stream.read(32*24000)
+                blocks = []
+                for _ in range(32):
+                    check_stop()
+                    blocks.append(stream.read(24000))
+                tail = b"".join(blocks)
                 if len(tail) != 32*24000:
                     raise ValueError("Nachlauf unvollständig")
                 if dashboard.live_info().get("stream_start_iso8601") != info["stream_start_iso8601"]:
@@ -178,6 +188,7 @@ def series(count):
     with stage("Messprotokoll"), path.open("x",encoding="utf8") as log:
         print(path.name,flush=True)
         while seen != count and time.monotonic()<deadline:
+            check_stop()
             with stage("Icecast-Status"):
                 info = dashboard.live_info()
             stamp = info.get("stream_start_iso8601")
@@ -205,16 +216,18 @@ def series(count):
 
 
 if __name__ == "__main__":
+    from musicx_launcher import service
     parser = argparse.ArgumentParser()
     parser.add_argument("--count",type=int,default=1)
     count = parser.parse_args().count
     if not 1 <= count <= 100:
         parser.error("1 bis 100 Messungen")
-    try:
-        if count == 1:
-            offset = capture()
-            print(json.dumps(dict(deck_b_ms=offset, reliable=offset is not None)))
-        else:
-            series(count)
-    except (ValueError, KeyError) as exc:
-        raise SystemExit(str(exc)) from None
+    with service("stream_probe") as stopped:
+        try:
+            if count == 1:
+                offset = capture()
+                print(json.dumps(dict(deck_b_ms=offset, reliable=offset is not None)))
+            else:
+                series(count)
+        except (ValueError, KeyError) as exc:
+            raise SystemExit(str(exc)) from None
