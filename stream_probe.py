@@ -74,6 +74,38 @@ def decode(data):
     return pcm
 
 
+def level_reading(pcm, rate, fade):
+    """Stereo RMS of complete two-second windows on the encoded output."""
+    width = 4*rate
+    positions = (0,round((1+fade/2)*rate)*2,round((2+fade)*rate)*2)
+    levels = []
+    for pos in positions:
+        window = pcm[pos:pos+width]
+        if len(window)!=width:
+            return None
+        power = sum(v*v for v in window)/width
+        if power < 1:
+            return None
+        levels.append(round(10*math.log10(power/32768**2),1))
+    return levels
+
+
+def stream_levels(data, start, fade):
+    if start<2 or not 2<=fade<=16.01:
+        return None
+    exe = decoder()
+    if not exe:
+        return None
+    raw = subprocess.run([exe,"-nostdin","-v","error","-threads","1","-protocol_whitelist","pipe",
+                          "-f","mp3","-i","pipe:0","-ss",str(start-2),"-t",str(fade+4.05),
+                          "-ac","2","-ar","44100","-f","s16le","pipe:1"],
+                         input=data,capture_output=True,check=True,timeout=20).stdout
+    pcm = array.array("h",raw)
+    if sys.byteorder!="little":
+        pcm.byteswap()
+    return level_reading(pcm,44100,fade)
+
+
 def signature(samples):
     # Bit order follows playback order. A common stream delay cancels between decks.
     return int("".join("1" if v > 0 else "0" for v in samples), 2)
@@ -101,7 +133,7 @@ def locate(output, reference):
     return at
 
 
-def measure(output, left, right, pair, details=None):
+def measure(output, left, right, pair, details=None, *, encoded=None):
     # Replace missing anchors only. Never discard a contradictory match.
     if details is None:
         details = {}
@@ -146,7 +178,15 @@ def measure(output, left, right, pair, details=None):
             details["reason"] = f"Deck {deck}: Messpunkte weichen um mehr als 5 ms ab"
             return None
         starts.append(sum(anchors)/2)
-    return round((starts[1]-starts[0])*1000/RATE, 1)
+    offset = round((starts[1]-starts[0])*1000/RATE, 1)
+    if encoded is not None and abs(offset)<=60:
+        try:
+            levels = stream_levels(encoded,starts[0]/RATE,pair["fade"])
+            if levels:
+                details["streamDbfs"] = levels
+        except (ValueError,OSError,subprocess.SubprocessError):
+            pass  # The optional level reading must not discard a timing measurement.
+    return offset
 
 
 def source_audio(folder, uid, deck):
@@ -235,7 +275,8 @@ def capture(info=None, details=None):
                 if dashboard.live_info().get("stream_start_iso8601") != info["stream_start_iso8601"]:
                     raise ValueError("Quelle im Nachlauf gewechselt")
                 with stage("FFmpeg Sendesignal"):
-                    return measure(decode(b"".join(chunks)+tail),left,right,pair,details)
+                    data = b"".join(chunks)+tail
+                    return measure(decode(data),left,right,pair,details,encoded=data if details is not None else None)
             if not info.get("adaptive") and current.get("mix", {}).get("pair") != pair:
                 raise PlanChanged("Übergang neu geplant")
     raise ValueError("Kein Wechsel innerhalb des Messfensters")

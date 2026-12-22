@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Phrasen über 8, 16 und 32 Takte für den Auto-DJ schätzen und Pegelsprünge am dekodierten Stream im Messverlauf kennzeichnen (#153, #28).
+
 - Auto-DJ nutzt stabile Bibliotheksanalysen und schätzt die Takt-Eins aus Bassakzenten und Abschnittswechseln (#152).
 
 - Audio beim MP3-Import und auf Wunsch in der Bibliothek lokal analysieren. Intro, Outro und Beatphase als Schätzungen anzeigen (#151).

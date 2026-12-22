@@ -10,6 +10,14 @@ import stream_probe as probe
 
 
 class ProbeTest(unittest.TestCase):
+    def test_stereo_stream_levels(self):
+        quiet = [8192,-8192]*20
+        loud = [16384,-16384]*20
+        self.assertEqual(probe.level_reading(quiet*3,10,2),[-12.0]*3)
+        self.assertEqual(probe.level_reading(quiet+loud*2+quiet,10,4),[-12.0,-6.0,-12.0])
+        self.assertIsNone(probe.level_reading(quiet*2,10,2))
+        self.assertIsNone(probe.level_reading([0]*120,10,2))
+
     def test_empty_series_is_distinct_from_corrupt_data(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(probe.rolling,"STATE",Path(tmp)/"rolling.json"):
             path = Path(tmp)/"mix-probe-123.jsonl"
@@ -190,6 +198,13 @@ class ProbeTest(unittest.TestCase):
             out = [0]*150 + a[:start] + b[rate//2:]
             self.assertEqual(probe.measure(out,a,b,pair), ms)
         self.assertIsNone(probe.measure(out[:11*rate],a,b,pair))
+        details = {}
+        with patch.object(probe,"stream_levels",return_value=[-12,-6,-12]) as levels:
+            self.assertEqual(probe.measure(out,a,b,pair,details,encoded=b"mp3"),40)
+            levels.assert_called_once_with(b"mp3",10.075,6)
+            self.assertEqual(details["streamDbfs"],[-12,-6,-12])
+        with patch.object(probe,"stream_levels",side_effect=OSError):
+            self.assertEqual(probe.measure(out,a,b,pair,{},encoded=b"mp3"),40)
 
     def test_backup_anchors_outside_fade(self):
         rng = random.Random(100)

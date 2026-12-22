@@ -2,6 +2,12 @@
 
 Der Pilot (#7) nutzt eine lokale WAV-Schleife mit zwei sanft ein- und ausgeblendeten Sinustönen. Alle zwei Sekunden wechselt die Frequenz zwischen 440 und 660 Hz. Vor dem Abhören die Lautstärke reduzieren. Es werden keine Musikdateien oder Zugangsdaten benötigt.
 
+## Pegel am Streamausgang
+
+Bei einer neuen Messreihe mit `python stream_probe.py --count 10` liest die Probe zusätzlich den bereits empfangenen MP3-Ausschnitt aus. Bei eindeutigen Zeitankern und höchstens 60 ms Startabweichung misst sie den Stereo-Effektivwert über je zwei Sekunden vor, mittig in und nach der Blende. Der Messverlauf zeigt die drei Werte in dBFS RMS und markiert eine Spannweite über 4 dB zum Gegenhören. Stille, fehlende Zeitfenster und unsichere Messungen liefern keinen Pegelvergleich.
+
+Das ist der dekodierte Stream inklusive der Verarbeitung des Senders. Die Quelldateien prüft separat `mix_audit.py`. Die Anzeige liefert keine integrierte Lautheit in LUFS und ändert die Verstärkung nicht. Die Messreihe speichert Zahlen, kein Audio.
+
 ## Start
 
 Voraussetzungen sind Python ab 3.10 und Docker mit Compose v2 oder neuer und Linux-Containern. Im Stammordner des Streaming-Repos ausführen. Der erste Build lädt Debian-Pakete aus dem Netz.

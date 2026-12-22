@@ -950,7 +950,9 @@ function explainMix(s,mix){
  const rows=[
   ["Tempo",tempo],
   ["Länge",s.testSource?p.fade.toFixed(2)+" s · "+p.reason:lengthReason(p,mix)],
- ["Mixpunkte",s.historyNumber?"Aus Messprotokoll":p?.cue?"Cue berücksichtigt":"Automatisch gewählt"],
+  ["Mixpunkte",s.historyNumber?"Aus Messprotokoll":p?.cue?"Cue berücksichtigt":
+   p?.phraseBars?"Geschätzter Phrasenbeginn · A "+p.phraseBars[0]+" / B "+p.phraseBars[1]+" Takte":
+   p?.barEstimated?"Geschätzte Takt-Eins":"Automatisch gewählt"],
   ["Outro A",delta===null?"Keine sichere Marke":delta===0?"Start am Outro":(Math.abs(delta)/1000).toFixed(3)+" s "+(delta>0?"nach dem Outro":"vor dem Outro")],
   ["Camelot · ergänzender Hinweis",harmony(a.key,b.key)],
   ["Gesang","Überlagerung ungeprüft"]
@@ -1099,6 +1101,14 @@ function probePhase(row){
   ?"A "+bpm[0].toLocaleString("de-CH")+" · B "+bpm[1].toLocaleString("de-CH")+" BPM":"";
  return {points,peak,tempo,count:valid.length,check:valid.length<5||peak>20};
 }
+function probeLevels(row){
+ const v=row.streamDbfs;
+ if(row.reliable!==true||!Number.isFinite(row.deck_b_ms)||Math.abs(row.deck_b_ms)>60||
+    !Array.isArray(v)||v.length!==3||!v.every(x=>Number.isFinite(x)&&x>=-91&&x<=0))return null;
+ const check=Math.max(...v)-Math.min(...v)>4;
+ const text="Stream vor / Mitte / nach · "+v.map(x=>x.toFixed(1)).join(" / ")+" dBFS RMS"+(check?" · Pegel prüfen":"");
+ return {text,check};
+}
 function phaseReadings(phase){
  const panel=document.createElement("details"),summary=document.createElement("summary");
  panel.className="probePhase";
@@ -1162,7 +1172,8 @@ function renderProbes(rows,manual,reset=false){
   if(selected!=="all"&&probeMode(row)!==selected)continue;
   const reading=probeReading(row);
   const phase=probePhase(row);
-  if($("probeFilter").checked&&reading.grade==="good"&&!phase?.check)continue;
+  const levels=probeLevels(row);
+  if($("probeFilter").checked&&reading.grade==="good"&&!phase?.check&&!levels?.check)continue;
   const line=document.createElement("div"),label=document.createElement("span");
   label.className="ampel";label.dataset.grade=reading.grade;
   label.textContent=reading.text;
@@ -1178,7 +1189,7 @@ function renderProbes(rows,manual,reset=false){
   const info=document.createElement("span");
   info.className="probeDetails";
   const p=probePoints(row);
-  info.textContent=[probeDetails(row),p?p.fade.toLocaleString("de-CH",{maximumFractionDigits:1})+" s":"Ohne Mixpunkte",
+  info.textContent=[probeDetails(row),levels?.text,p?p.fade.toLocaleString("de-CH",{maximumFractionDigits:1})+" s":"Ohne Mixpunkte",
     row.resumed||row.resumed_from?"Fortsetzung":""].filter(Boolean).join(" · ");
   line.append(meter,info);
   if(p){

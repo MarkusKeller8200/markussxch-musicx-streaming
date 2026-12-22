@@ -109,7 +109,7 @@ def library_info(track, estimate):
             (track["bpm"] and abs(estimate["bpm"]-track["bpm"])>=.01)):
         return None
     info = dict(estimate["structure"],seconds=estimate["seconds"],bpm=estimate["bpm"],
-                source="MusiCX Audio",downbeat=estimate["downbeat"])
+                source="MusiCX Audio",downbeat=estimate["downbeat"],phrase=estimate.get("phrase"))
     for i,(edge,key) in enumerate((("in","first"),("out","last"))):
         info[edge] = dict(phase=estimate["grid"][key],quality=estimate["strength"][i])
     return info
@@ -150,6 +150,7 @@ def verify_grid(path,t,info):
         good.append(abs((beat-tag["first"]+period/2)%period-period/2)<=.045)
     if all(good):
         result.pop("downbeat",None)
+        result.pop("phrase",None)
         for edge in ("in","out"):
             result[edge] = dict(info[edge],phase=tag["first"]%period)
         result.update(source=tag["source"],bpm=tag["bpm"])
@@ -215,6 +216,7 @@ def decision(a,b,x,y):
         end -= math.ceil((end-duration-latest)/pa)*pa
     # Keep the original beat-only plan if either bar origin is uncertain.
     aligned = False
+    phrase_bars = None
     if x.get("downbeat") and y.get("downbeat"):
         origin_a, origin_b = x["downbeat"]["last"], y["downbeat"]["first"]
         out = origin_a + 4*pa*math.floor((end-duration-origin_a+1e-6)/(4*pa))
@@ -222,10 +224,22 @@ def decision(a,b,x,y):
         entry = snap(start-offset,origin_b,4*pb)+offset
         if entry < 0:
             entry += 4*pb
-        if (12 <= out and entry <= 8
-                and entry+duration <= y["seconds"]-12 and (limit-out-duration<=8 or capped)
-                and not any(r>out and l<out+duration for l,r in x["breaks"])
-                and not any(r>entry and l<entry+duration for l,r in y["breaks"])):
+        def safe(out,entry):
+            return (12 <= out and 0 <= entry <= 8
+                    and entry+duration <= y["seconds"]-12 and (limit-out-duration<=8 or capped)
+                    and not any(r>out and l<out+duration for l,r in x["breaks"])
+                    and not any(r>entry and l<entry+duration for l,r in y["breaks"]))
+        if x.get("phrase") and y.get("phrase") and not (starts or ends):
+            # Never cut a long outro or skip the opening to chase a distant phrase.
+            xa,yb = x["phrase"],y["phrase"]
+            span = 4*pa*xa["bars"]
+            boundary = xa["last"]+span*math.floor((out-xa["last"]+1e-6)/span)
+            opening = yb["first"]+offset
+            if (0 <= out-boundary+1e-6 <= 8*pa+.00001 and abs(opening-entry)<=8*pb+.00001
+                    and safe(boundary,opening)):
+                out,entry = boundary,opening
+                phrase_bars = [xa["bars"],yb["bars"]]
+        if safe(out,entry):
             end,start,aligned = out+duration,entry,True
     if ((limit-end>8 and not capped)
         or start>8 or end-duration<12 or start+duration>y["seconds"]-12):
@@ -239,7 +253,7 @@ def decision(a,b,x,y):
         exit_time = min(exit_time,round(latest+round(duration,5),5))
     return dict(start=round(start,5),end=exit_time,fade=round(duration,5),
                 startFade=round(duration,5),beats=beats,drift=round(500*beats*abs(pa-pb)),
-                cue=bool(ends or starts),barEstimated=aligned), None
+                cue=bool(ends or starts),barEstimated=aligned,phraseBars=phrase_bars), None
 
 
 def media(t):
@@ -338,6 +352,10 @@ def probe_history(*, recover=True):
                 if type(n) is int and 0 < n < 10**9:
                     ok = row["reliable"] is True and type(ms) in (float, int) and math.isfinite(ms)
                     result = dict(number=n, reliable=ok, deck_b_ms=ms if ok else None)
+                    levels = row.get("streamDbfs")
+                    if (ok and abs(ms)<=60 and isinstance(levels,list) and len(levels)==3 and
+                            all(type(v) in (int,float) and -91<=v<=0 for v in levels)):
+                        result["streamDbfs"] = levels
                     if row.get("mode") in ("swap", "blend", "none"):
                         result["mode"] = row["mode"]
                     if type(row.get("bpm")) in (float, int) and 0 < row["bpm"] <= 400:

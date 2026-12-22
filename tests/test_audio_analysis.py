@@ -21,6 +21,31 @@ class AnalysisTest(unittest.TestCase):
         for strong in (lambda n: True,lambda n:n%2==0,lambda n:n%4==(0 if n<120 else 2)):
             self.assertIsNone(accents(strong)["downbeat"])
 
+    def test_phrase_length_and_pickup(self):
+        for bars in (8,16,32):
+            beats = 4*bars
+            bass = [0]*(beats*8*50)
+            for n in range(beats*8):
+                bass[50*n+4] = 100
+            level = [100 if (i-5)//beats%2 else 400 for i in range(beats*8) for _ in range(50)]
+            a = audio.analyse_signal(bass,level,120)
+            self.assertEqual(a["phrase"],dict(first=2.5,last=2.5,bars=bars))
+        self.assertIsNone(audio.phrase_grid([[0,32,64],[100,132,164]],.5,0,0))
+        self.assertIsNone(audio.phrase_grid([[0,32,64],[96,132,192]],.5,0,0))
+
+    def test_phrase_planning_safe_window(self):
+        t = dict(ms=120000,bpm=120,cues=[],outro_ms=100000)
+        x = smartmix.library_info(t,accents(lambda n:n%4==0))
+        y = dict(x,phrase=dict(bars=16,first=2.06))
+        x["phrase"] = dict(bars=8,last=.06)
+        pair = smartmix.planned(t,t,x,y)
+        self.assertEqual(pair["phraseBars"],[8,16])
+        self.assertAlmostEqual(pair["end"]-pair["fade"],96.06)
+        self.assertAlmostEqual(pair["start"],2.06)
+        for unsafe in (dict(x,breaks=[[96,97]]),dict(x,phrase=dict(bars=8,last=10.06))):
+            self.assertIsNone(smartmix.planned(t,t,unsafe,y)["phraseBars"])
+        self.assertIsNone(smartmix.planned(t,dict(t,cues=[0]),x,y)["phraseBars"])
+
     def test_section_changes_and_conflicting_bass(self):
         for k in range(4):
             level = [100 if (i-k)//32%2 else 400 for i in range(512) for _ in range(50)]

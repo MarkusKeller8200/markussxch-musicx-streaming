@@ -552,7 +552,12 @@ test("history renders old and new data, retaining context when filtered",()=>{
  assert.equal(list.children[0].children[2].textContent,"Weicher Basswechsel · 16 s");
  assert.equal(list.children[1].children[1].dataset.grade,undefined);
  assert.equal(list.children[2].children[1].style["--pos"],"50%");
+ assert.equal(ctx.probeLevels({...rows[1],streamDbfs:[-15,-15,-9]}),null);
+ assert.equal(ctx.probeLevels({...rows[0],streamDbfs:[-15,0,1]}),null);
+ assert.equal(ctx.probeLevels({...rows[0],streamDbfs:[-15,-11,-15]}).check,false);
  $("probeFilter").checked=true;
+ ctx.renderProbes([{...rows[0],streamDbfs:[-15,-9,-15]}],true);
+ assert.match(list.children[0].children[2].textContent,/Pegel prüfen/);
  ctx.renderProbes(rows,true);
  assert.equal(list.childElementCount,2);
  assert.match($("probeCount").textContent,/Max. Abweichung 82 ms/);

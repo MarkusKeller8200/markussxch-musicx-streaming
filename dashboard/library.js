@@ -144,6 +144,7 @@
    "Takt-Eins geschätzt · "+(a.downbeat.method==="bass"?"Bassakzente":"Abschnittswechsel")+
    " · Rasterbeginn "+stamp(a.downbeat.first)+" · unbestätigt":
    "Aus dem Audiosignal geschätzt · Takt-Eins unklar"));
+  if(a.phrase)box.append(cell("p","","Phrase geschätzt · "+a.phrase.bars+" Takte · Rasterbeginn "+stamp(a.phrase.first)));
   return box;
  }
  function quality(t){

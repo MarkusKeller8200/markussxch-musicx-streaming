@@ -57,7 +57,27 @@ def accented_beat(bass, info, period, first, last):
                 last=round((last+a*period)%(4*period),5),confirmed=False)
 
 
-def section_beat(level, info, period, first, last):
+def phrase_grid(boundaries, period, first, last):
+    """Require the same recurring interval and origin in both halves."""
+    from collections import Counter
+    for bars in (32,16,8):
+        span = bars*4
+        origins = []
+        for half in boundaries:
+            if len(half)<3:
+                return None
+            origin, hits = Counter(n%span for n in half).most_common(1)[0]
+            matches = [n for n in half if n%span==origin]
+            if hits*3 < len(half)*2 or sum(b-a==span for a,b in zip(matches,matches[1:]))<2:
+                break
+            origins.append(origin)
+        if len(origins)==2 and origins[0]==origins[1]:
+            return dict(bars=bars,first=round((first+origin*period)%(span*period),5),
+                        last=round((last+origin*period)%(span*period),5))
+    return None
+
+
+def section_beat(level, info, period, first, last, boundaries=None):
     """Vote on repeated changes between bars, comparing like beats one bar apart."""
     start = math.ceil((info["sound"]-first)/period)
     end = math.floor((info["tail"]-last)/period)
@@ -80,7 +100,12 @@ def section_beat(level, info, period, first, last):
             continue
         if value-max(scores[i-1],scores[i+1]) < .06*value:
             continue
-        votes[int(i>=len(scores)//2)][(start+i)%4] += 1
+        half = int(i>=len(scores)//2)
+        # changes[i] compares beat i with i+4, the first beat after the boundary.
+        boundary = start+i+4
+        votes[half][boundary%4] += 1
+        if boundaries is not None:
+            boundaries[half].append(boundary)
     a,b = (v.index(max(v)) for v in votes)
     if a!=b or any(v[a]<3 or v[a]*3<sum(v)*2 for v in votes):
         return None
@@ -120,11 +145,14 @@ def analyse_signal(bass, level, bpm, info=None):
     if result["grid"]["stable"]:
         # Unwrap a phase crossing zero so the beat indices still match.
         accent = accented_beat(bass,info,period,first,first+delta)
-        section = section_beat(level,info,period,first,first+delta)
+        boundaries = [[],[]]
+        section = section_beat(level,info,period,first,first+delta,boundaries)
         if not accent or not section or accent == section:
             result["downbeat"] = accent or section
             if result["downbeat"]:
                 result["downbeat"]["method"] = "bass" if accent else "sections"
+                if section:
+                    result["phrase"] = phrase_grid(boundaries,period,first,first+delta)
     # Round the energy boundaries down to a local beat. Never push an outro later.
     for name, phase in (("intro",first),("outro",last)):
         if result[name] is not None:
@@ -149,11 +177,11 @@ def attach(cache, tracks, rows):
     if not cache.is_file():
         return
     with closing(sqlite3.connect(cache,timeout=2)) as db:
-        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='audio_bars_v1'").fetchone():
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='audio_bars_v2'").fetchone():
             return
         if not tracks:
             return
-        query = "SELECT uid,size,stamp,data FROM audio_bars_v1"
+        query = "SELECT uid,size,stamp,data FROM audio_bars_v2"
         records = (db.execute(query+" WHERE uid=?", (tracks[0]["id"],))
                    if len(tracks)==1 else db.execute(query))
         entries = {uid:(size,stamp,data) for uid,size,stamp,data in records}
@@ -177,7 +205,7 @@ def cached(cache, track, path):
     unchanged()
     cache.parent.mkdir(parents=True,exist_ok=True)
     with closing(sqlite3.connect(cache,timeout=2)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS audio_bars_v1 (uid TEXT PRIMARY KEY,size INTEGER,stamp INTEGER,data TEXT)")
-        db.execute("INSERT OR REPLACE INTO audio_bars_v1 VALUES (?,?,?,?)",
+        db.execute("CREATE TABLE IF NOT EXISTS audio_bars_v2 (uid TEXT PRIMARY KEY,size INTEGER,stamp INTEGER,data TEXT)")
+        db.execute("INSERT OR REPLACE INTO audio_bars_v2 VALUES (?,?,?,?)",
                    (track["id"],track["size"],track["stamp"],json.dumps(result)))
     return result
