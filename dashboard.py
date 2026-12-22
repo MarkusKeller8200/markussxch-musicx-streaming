@@ -126,6 +126,51 @@ REASONS = ("sync", "bass", "vocals", "early", "late", "level", "selection")
 shadow_lock = threading.Lock()
 
 
+class MonitorPlayback:
+    """One local dashboard listener. Other radio clients and probes stay independent."""
+    def __init__(self):
+        self.changed = threading.Condition()
+        self.owner = self.pending = None
+        self.expires = 0
+
+    def command(self, action, token):
+        with self.changed:
+            if time.monotonic() >= self.expires:
+                self.owner = None
+            if action == "release":
+                if self.owner == token:
+                    self.owner = None
+                if self.pending == token:
+                    self.pending = None
+                self.changed.notify_all()
+                return False
+            if action == "watch":
+                if self.owner != token:
+                    return False
+                self.expires = time.monotonic()+45
+                self.changed.wait_for(lambda: self.owner != token or self.pending is not None, timeout=15)
+                return self.owner == token and self.pending is None
+            if self.pending:
+                return False
+            if self.owner and self.owner != token:
+                if action != "take":
+                    return False
+                self.pending = token
+                self.changed.notify_all()
+                self.changed.wait_for(lambda: not self.owner or self.pending != token, timeout=4)
+                if self.pending != token:
+                    return False
+                self.pending = None
+                if self.owner:
+                    return False
+            self.owner = token
+            self.expires = time.monotonic()+45
+            return True
+
+
+playback = MonitorPlayback()
+
+
 def mix_policy(entry=None):
     """Pilot only. Liquidsoap continues using the current on-air plan."""
     with telemetry.database() as db:
@@ -249,6 +294,17 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        monitor = re.fullmatch(r"/api/playback/(claim|take|watch|release)", self.path)
+        if monitor:
+            token = self.headers.get("X-MusiCX-Player","")
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
+                    or self.client_address[0] != HOST or not re.fullmatch("[a-f0-9-]{36}",token)):
+                self.send_error(403)
+                return
+            body = json.dumps(playback.command(monitor[1],token)).encode()
+            self.headers_for("application/json",len(body))
+            self.wfile.write(body)
+            return
         action = re.fullmatch(r"/api/test-channel/(start|stop|like|dislike|a|b)", self.path)
         if action:
             import subprocess

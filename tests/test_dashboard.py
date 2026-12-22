@@ -102,6 +102,23 @@ class ReviewTest(unittest.TestCase):
 
 
 class DashboardTest(unittest.TestCase):
+    def test_playback_handoff(self):
+        gate = d.MonitorPlayback()
+        self.assertTrue(gate.command("claim","a"))
+        self.assertFalse(gate.command("claim","b"))
+        result = []
+        t = threading.Thread(target=lambda: result.append(gate.command("take","b")))
+        t.start()
+        self.assertFalse(gate.command("watch","a"))
+        self.assertEqual(result,[])
+        gate.command("release","a")
+        t.join(2)
+        self.assertEqual(result,[True])
+        gate.command("release","a")
+        self.assertFalse(gate.command("claim","c"))
+        gate.expires = 0
+        self.assertTrue(gate.command("claim","c"))
+
     def test_test_channel_is_local_and_votes_bind_to_recording(self):
         import channel_control as channel
         port = self.server.server_port

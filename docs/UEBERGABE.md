@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #129 Der Dashboard-Dienst koordiniert das automatische Live-Vorhören über Browsergrenzen hinweg. Ein zweites Dashboard bleibt stumm. Play fordert die Übernahme an, der alte Player bestätigt den Stopp. Offene Dashboards einmal neu laden. Separate Hörerplayer und Messungen bleiben unabhängig.
+
 22.12.2026 · #127 Lokaler Testkanal unter http://127.0.0.1:18081/musicx-test.mp3. Im Live-Studio starten/stoppen. Der Test beginnt etwa 24 s vor der nächsten Blende, folgt der Titelreihenfolge eigenständig und endet beim Dashboard-Neustart. MP3-Vergleich nach der ersten Blende. Messung vor EQ, keine Messung am Icecast-Ausgang. Unter Windows CPU in Prozent eines logischen Kerns und Spitzenwert des zugesicherten Speichers des Worker-Jobs. 48h und VPS-Test noch offen.
 
 22.12.2026 · #126 Admin → Auto-DJ → «MP3-Test vorhören» rendert das aktuelle Sendepaar separat mit Node.js und FFmpeg. Stereo 44,1 kHz / 192 kbit/s. Vier Paare mit 124 ↔ 125 BPM dekodiert, klassische Ersatzblende bei fehlender Analyse geprüft. Keine Änderung an Liquidsoap. Nächster Schritt ist ein kontinuierlicher Teststream mit nahtloser Fortsetzung von Deck B.

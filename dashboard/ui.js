@@ -222,23 +222,47 @@ async function playLive(automatic,mount="/musicx.mp3"){
 function otherPreview(){
  return !!audition||!$("trackaudio").paused;
 }
-function requestLive(automatic,mount="/musicx.mp3"){
- const request=++liveRequest;
- liveEntry=false;
- function start(lock){
-  if(request!==liveRequest||active||!live)return;
-  if(automatic&&(document.hidden||otherPreview()))return;
-  if(!lock){liveNotice("Live läuft in anderem Tab");return}
-  // Keep the cross-tab lock only for the lifetime of this player.
-  return new Promise(resolve=>{
-   releaseLive=resolve;
-   playLive(automatic,mount).catch(()=>{if(request===liveRequest)stop("Vorhören fehlgeschlagen")});
-  });
+async function playbackCommand(action,token){
+ const release=action==="release";
+ const res=await fetch("/api/playback/"+action,{method:"POST",keepalive:release,
+  headers:{"X-MusiCX-Player":token},signal:AbortSignal.timeout(action==="watch"?30000:7000)});
+ if(!res.ok)throw Error();
+ return await res.json()===true;
+}
+async function watchLive(token,request){
+ try{
+  while(request===liveRequest&&active){
+   if(!await playbackCommand("watch",token)){
+    if(request===liveRequest){stop();liveNotice("Wiedergabe übernommen · Play zum Zurückholen")}
+    return;
+   }
+  }
+ }catch{
+  if(request===liveRequest){stop();liveNotice("Verbindung verloren · Play zum erneuten Start")}
  }
- if(navigator.locks){
-  navigator.locks.request("musicx-live-monitor",{ifAvailable:true},start)
-   .catch(()=>{if(request===liveRequest&&!active)start(true)});
- }else start(true);
+}
+async function requestLive(automatic,mount="/musicx.mp3"){
+ const request=++liveRequest,token=crypto.randomUUID();
+ liveEntry=false;
+ const release=()=>playbackCommand("release",token).catch(()=>{});
+ try{
+  const granted=await playbackCommand(automatic?"claim":"take",token);
+  if(request!==liveRequest||active||!live||(automatic&&(document.hidden||otherPreview()))){
+   if(granted)release();
+   return;
+  }
+  if(!granted){
+   liveNotice(automatic?"Läuft in anderem Tab oder Browser · Play zum Übernehmen":"Übernahme noch nicht möglich · erneut versuchen");
+   return;
+  }
+  releaseLive=release;
+  const started=playLive(automatic,mount);
+  watchLive(token,request);
+  await started;
+ }catch{
+  release();
+  if(request===liveRequest){stop();liveNotice("Wiedergabe nicht verfügbar · erneut versuchen")}
+ }
 }
 function autoLive(){
  if(!liveEntry)return;

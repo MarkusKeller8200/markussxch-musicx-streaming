@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Doppelte automatische Live-Wiedergabe in verschiedenen Dashboard-Browsern verhindern und manuelle Übernahme ermöglichen (#129).
+
 - Lokaler paralleler Teststream mit A/B-Hörproben, Bewertungen, Beatmessung und Ressourcenanzeige im Live-Studio (#127).
 
 - MP3-Hörprobe aus dem Sendepuffer mit Stereo-Basswechsel, Tempoanpassung und klassischer Ersatzblende unter Admin (#126).
