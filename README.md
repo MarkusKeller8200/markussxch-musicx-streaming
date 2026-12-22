@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Vorhören** beginnt bei jedem neuen Start mit 50 % am MusiCX-Regler. Die Lautstärke im gesendeten Stream bleibt unverändert.
+
 **Mix Inspector** verwendet für Vorschau und Sync-Vorschau die lokale Audiozeit. Normalansicht mit je acht Sekunden Vor- und Nachlauf, Zoom mit 1,5 Sekunden, bei Sync inklusive der Rückführung. Während der Hörprobe bleibt der Zoom fest. Die ungefähre Live-Position berücksichtigt nach Möglichkeit den Playerpuffer. Das nächste Paar erscheint nach dem sichtbaren Nachlauf.
 
 **Live Studio → Sync vorhören** richtet Deck B im 4/4-Raster an A aus. Falls nötig unter «Eins auf B» korrigieren. Bei eigenen Mixpunkten gelten beide Einsätze als Taktanfang. Lokale Drift wird bei ausreichenden Bassimpulsen taktweise berücksichtigt, sonst gilt das konstante Raster. Bis 12 % Tempoanpassung, danach Rückkehr über rund acht Takte. Nur Studio, keine Änderung am Sender.

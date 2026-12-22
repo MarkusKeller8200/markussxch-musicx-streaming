@@ -172,7 +172,11 @@ function stop(message=""){
 setInterval(()=>{
  if(active&&audio&&!audio.paused)$("elapsed").textContent="Vorhören "+clockText(audio.currentTime);
 },500);
-let previous=12;
+let previous=50;
+function startVolume(){
+ $("volume").value=50;
+ volume();
+}
 function volume(){
  const value=Number($("volume").value);
  $("dsVolume").value=value;
@@ -190,7 +194,7 @@ $("play").onclick=async()=>{
  if(audition){stopMix();if(scene)set("mixMessage",scene.summary)}
  const player=new Audio();
  $("trackaudio").pause();
- audio=player;active=true;volume();miniControl();
+ audio=player;active=true;startVolume();miniControl();
  $("play").innerHTML=icon("stop")+"Stoppen";
  $("elapsed").hidden=false;$("elapsed").textContent="Verbinde …";
  try{
@@ -1330,6 +1334,7 @@ async function playTransition(s,queue=null){
  const lead=s.lead??Math.min(side,s.end-s.fade);
  const tail=s.tail??Math.max(0,Math.min(side,s.tracks[1].ms/1000-s.start-s.fade));
  const run=audition={queue,ctx:new AudioContext(),abort:new AbortController(),lead};
+ startVolume();
  if(!queue){
   run.view={...s,frame:timeline(s.fade,closeUp,lead,tail)};
   $("zoomMix").disabled=true;
@@ -1632,6 +1637,7 @@ function djSeconds(rows){
   if(audition)stopMix();if(active)stop();
   const rows=copy().rows,layout=djLayout(rows),total=djSeconds(rows);
   const ctx=new AudioContext(),run=audition={whole:true,ctx,abort:new AbortController()};
+  startVolume();
   $("dsPlayAll").textContent="■ Stopp";set("dsPosition","Lade Set …");
   try{
    await ctx.resume();

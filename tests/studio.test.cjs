@@ -401,6 +401,20 @@ test("local drafts belong to an ordered pair and track lengths",()=>{
   assert.notEqual(studio.mixKey(a,b),studio.mixKey(a,{...b,ms:25001}));
 });
 
+test("new auditions reset both monitor sliders and output while manual changes still work",()=>{
+ const controls={volume:{value:96},dsVolume:{},mute:{}};
+ const ctx={$:id=>controls[id],icon:()=>"",audio:{},audition:{output:{gain:{}}}};
+ vm.runInNewContext(source.slice(source.indexOf("let previous="),source.indexOf('$("volume").oninput')),ctx);
+ for(const before of [0,12,90]){
+  controls.volume.value=before;ctx.volume();
+  assert.equal(ctx.audio.volume,before/100);
+  ctx.startVolume();
+  assert.equal(controls.volume.value,50);
+  assert.equal(controls.dsVolume.value,50);
+  assert.equal(ctx.audio.volume,.5);
+  assert.equal(ctx.audition.output.gain.value,.5);
+ }
+});
 test("stereo meter uses source samples independently of monitor volume",()=>{
   const channels=[new Float32Array(44100).fill(.5),new Float32Array(44100).fill(.25)];
   const pcm={length:44100,sampleRate:44100,numberOfChannels:2,getChannelData:i=>channels[i]};

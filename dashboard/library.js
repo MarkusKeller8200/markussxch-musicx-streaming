@@ -4,7 +4,7 @@
  const fmt=n=>n.toLocaleString("de-CH");
  const compare=new Intl.Collator("de-CH",{numeric:true,sensitivity:"base"}).compare;
  const player=el("trackaudio");
- player.volume=.12;
+ player.volume=.5;
  let all=[], matches=[], page=0, loaded=false;
  const size=30;
  const controls=["search","genre","key","minbpm","maxbpm"];
@@ -19,6 +19,7 @@
   el("previewtitle").textContent=track.artist+" · "+track.title;
   el("previewstatus").textContent="Nur lokal · keine Ausstrahlung";
   player.src="/api/audio/"+track.id;
+  player.volume=.5;
   player.play().catch(err=>{
    if(err.name!=="AbortError")el("previewstatus").textContent="Datei nicht verfügbar · Katalog neu einlesen";
   });
