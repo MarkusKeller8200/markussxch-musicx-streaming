@@ -53,7 +53,27 @@
 <div class="libline pages"><button id="previous">‹ Zurück</button><div id="page"></div><button id="forward">Weiter ›</button></div>
 </section></div>
 <section id="queue" hidden aria-labelledby="queueTitle">
-<div class="qBar"><h2 id="queueTitle">Warteschlange</h2><span id="qBadge">Lokaler Entwurf</span><span id="qTotal"></span></div>
+<div class="qBar" id="plan"><h2 id="queueTitle">Warteschlange</h2><span id="qBadge">Lokaler Entwurf</span><a id="qSwitch" href="#plan">Zeitachse →</a><span id="qTotal"></span></div>
+<div id="schedule" hidden>
+<div class="qBar" id="axisTools">
+<button id="axisLive">● Live</button>
+<span id="axisClock"></span>
+<div id="axisZoom" role="group" aria-label="Sichtbarer Zeitraum">
+<button data-min="2">2 min</button><button data-min="15">15 min</button><button data-min="30" aria-pressed="true">30 min</button><button data-min="60">60 min</button>
+</div>
+</div>
+<div id="axisViewport" tabindex="0" role="region" aria-label="Sendeplan mit zwei Decks, horizontal scrollbar">
+<div id="axisCanvas">
+<div id="axisTicks"></div><div id="axisBlocks"></div><div id="axisNeedle" hidden></div>
+</div>
+</div>
+<div class="qBar" id="axisLegend"><span>Deck A</span><span>Deck B</span><span>Überblendung</span><span>▧ Fixiert</span></div>
+<div class="qBar" id="axisSelection">
+<button id="axisBack" aria-label="Vorheriger Titel">‹</button><button id="axisForward" aria-label="Nächster Titel">›</button>
+<div id="axisInfo"><b id="axisTitle"></b><div id="axisMeta"></div></div>
+<button id="axisHear">▶ Mix</button><button id="axisEarlier">Früher</button><button id="axisLater">Später</button>
+</div>
+</div>
 <p class="caption">Live und die nächsten drei Titel bleiben fest. Änderungen gelten nur in diesem Browser. Zeiten und Hörproben ab dem zweiten Übergang sind Schätzungen mit 4 s Blende.</p>
 <div class="qBar">
 <input type="search" id="qSearch" aria-label="Titel aus der Bibliothek einfügen" placeholder="Titel oder Interpret suchen …" maxlength="120">
@@ -197,7 +217,7 @@
 <section><h2><i data-icon="radio"></i>Stream</h2><div class="value" id="bitrate">—</div><a href="http://127.0.0.1:18000/musicx.mp3" target="_blank" rel="noopener noreferrer">/musicx.mp3 ↗</a></section>
 </div>
 <div class="bottom">
-<section id="plan"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
+<section id="upNext"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
 <section id="system"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">—</output></div><div class="row">Audioquelle <output id="source">—</output></div><div class="row">Sendestart <output id="start">—</output></div></section>
 </div>
 <section id="autodj">

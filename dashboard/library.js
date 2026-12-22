@@ -89,7 +89,7 @@
   const visible=location.hash==="#library";
   document.body.classList.toggle("library",visible);
   el("library").hidden=!visible;
-  el("heading").textContent=visible?"Musikbibliothek":location.hash==="#studio"?"Live Studio":"Dashboard";
+  el("heading").textContent=visible?"Musikbibliothek":({"#studio":"Live Studio","#plan":"Sendeplan","#queue":"Warteschlange"}[location.hash]||"Dashboard");
   if(visible){if(active)stop();if(!loaded)reload();window.scrollTo(0,0)}
   else{end();if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()}
  }

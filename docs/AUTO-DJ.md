@@ -1,5 +1,11 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Visueller Sendeplan
+
+Der [Sendeplan](http://127.0.0.1:18081/#plan) zeigt die Warteschlange auf zwei abwechselnden Spuren. Orange Flächen markieren den gemeinsamen Mixbereich. Wähle einen Block, um Einsatz, Ende und eingehende Blende zu prüfen. Mit «Früher» oder «Später» oder durch Ziehen auf einen freien Block änderst du die Reihenfolge. Die ersten vier Blöcke bleiben geschützt. «Rückgängig» gilt in beiden Ansichten bis zur nächsten Aktualisierung des Plans oder zum Neuladen.
+
+Die Zoomstufen zeigen 2, 15, 30 oder 60 Minuten. «Live» führt zur aktuellen Position zurück. Bis zum Signalabgleich ist die Skala relativ zum Titelbeginn. Danach zeigt sie Schweizer Ortszeit und nach Mitternacht das neue Datum. Eine aus dem Titelwechsel geschätzte Position ist mit ≈ gekennzeichnet. Die folgenden Zeiten bleiben vorläufig, da nur der erste Übergang mit den vorliegenden Mixpunkten berechnet wird.
+
 ## Warteschlange
 
 Die [Warteschlange](http://127.0.0.1:18081/#queue) startet mit der Programmvorschau von bis zu zwölf Titeln. Aktueller Titel und drei angekündigte Titel bleiben fest. Verschiebe weitere Titel per Ziehen oder Pfeiltasten. «Zuerst» setzt einen Titel an die erste freie Stelle. Die Suche fügt Bibliothekstitel dort oder am Ende ein. Der lokale Entwurf fasst bis zu 40 Titel. «Rückgängig» nimmt den letzten Schritt zurück, «Zum Live-Plan» verwirft die Abweichungen. Der Browser speichert die Reihenfolge für die aktuelle Sendesitzung. Bei einem Planwechsel haben die frisch fixierten Titel Vorrang.

@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
-for (const name of ["queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
+for (const name of ["axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
   assert.notEqual(start,-1);
@@ -14,6 +14,29 @@ for (const name of ["queueChange","queueTimes","queueRestore","peaks","timeline"
 }
 
 const queue = Array.from("abcdef",id=>({id,title:id,ms:200000}));
+test("alternate lanes overlap by the outgoing fade at every zoom",()=>{
+  const times=studio.queueTimes(queue,{end:185,fade:8.0679,start:.1});
+  for(const minutes of [2,15,30,60]){
+    const boxes=studio.axisLayout(times,minutes,900);
+    for(let i=1;i<boxes.length;i++){
+      const prev=boxes[i-1],curr=boxes[i];
+      assert.notEqual(prev.lane,curr.lane);
+      assert.equal(prev.fade,curr.incoming);
+      assert.ok(Math.abs(prev.left+prev.width-curr.left-curr.incoming)<1e-8);
+    }
+    assert.equal(boxes.at(-1).fade,0);
+    assert.equal(boxes[0].incoming,0);
+  }
+});
+
+test("Zurich midnight shows the new date and unsynced times stay relative",()=>{
+  studio.time=d=>d.toLocaleTimeString("de-CH",{timeZone:"Europe/Zurich",hour12:false});
+  studio.clockText=()=> "01:00";
+  const start=Date.parse("2026-12-31T22:59:30Z");
+  assert.equal(studio.axisLabel(null,60),"+01:00");
+  assert.equal(studio.axisLabel(start,0),"23:59:30");
+  assert.match(studio.axisLabel(start,60),/^01\.01\.? 00:00:30$/);
+});
 test("studio drafts protect the live track and three announced slots",()=>{
   for(let i=0;i<4;i++){
     assert.equal(studio.queueChange(queue,i,5),queue);

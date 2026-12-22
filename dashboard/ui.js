@@ -935,6 +935,135 @@ function qClock(){
   el.textContent=origin==null?"+"+clockText(ms/1000):"≈ "+time(new Date(origin+ms));
  }
 }
+function axisLayout(times,minutes,width){
+ const scale=width/(minutes*60);
+ return times.map((t,i)=>({
+  left:t.at*scale,width:(t.until+t.fade-t.at)*scale,
+  fade:t.fade*scale,incoming:(times[i-1]?.fade||0)*scale,lane:i%2
+ }));
+}
+function axisLabel(origin,seconds){
+ if(origin==null)return "+"+clockText(seconds);
+ const date=new Date(origin+seconds*1000);
+ const day=d=>d.toLocaleDateString("de-CH",{timeZone:"Europe/Zurich",day:"2-digit",month:"2-digit"});
+ const prefix=day(date)===day(new Date(origin))?"":day(date)+" ";
+ return prefix+time(date);
+}
+const axis={minutes:30,index:0,origin:null,scale:0,follow:true};
+function axisPosition(){
+ return axis.origin==null?null:Math.max(0,(Date.now()-axis.origin)/1000);
+}
+function axisCenter(t){
+ const view=$("axisViewport");
+ view.scrollLeft=Math.max(0,t*axis.scale-view.clientWidth*.28);
+}
+function axisTick(){
+ if($("queue").hidden||$("schedule").hidden||!q.rows.length||!axis.scale)return;
+ const pos=axisPosition(),valid=pos!=null&&pos<=axis.times[0].until+axis.times[0].fade;
+ $("axisNeedle").hidden=!valid;
+ $("axisLive").setAttribute("aria-pressed",String(axis.follow));
+ if(valid){
+  const x=pos*axis.scale,view=$("axisViewport");
+  $("axisNeedle").style.left=x+"px";
+  if(axis.follow&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth*.85))axisCenter(pos);
+ }
+ set("axisClock",valid?(clockTrack?.matched?"Live · ":"≈ ")+time(new Date()):"Ab Titelbeginn · Live-Abgleich ausstehend");
+}
+function axisSelect(index,center=false){
+ const t=q.rows[index];
+ if(!t)return;
+ axis.index=index;axis.id=t.id;
+ const span=axis.times[index];
+ for(const [i,b] of Array.from($("axisBlocks").children).entries())b.setAttribute("aria-pressed",String(i===index));
+ set("axisTitle",t.artist+" – "+t.title);
+ const mix=index?axis.times[index-1].fade:0;
+ const start=axisLabel(axis.origin,span.at),end=axisLabel(axis.origin,span.until+span.fade);
+ set("axisMeta",(index?"≈ ":"")+start+" – "+end+" · "+(t.bpm||"–")+" BPM · "+(t.key||"–")+
+  (index?" · Mix hinein "+(index===1&&q.pair?"":"≈ ")+mix.toFixed(1)+" s":" · Live")+(index<4?" · fixiert":""));
+ $("axisEarlier").disabled=index<=4;
+ $("axisLater").disabled=index<4||index===q.rows.length-1;
+ $("axisBack").disabled=index===0;
+ $("axisForward").disabled=index===q.rows.length-1;
+ $("axisHear").disabled=!index||$("qRows").children[index].querySelector(".qListen")?.disabled;
+ $("axisHear").textContent=index&&audition?.queue===$("qRows").children[index].querySelector(".qListen")?"Stopp":"▶ Mix";
+ if(center){axis.follow=false;axisCenter(span.at);axisTick()}
+}
+function drawAxis(){
+ if($("queue").hidden||$("schedule").hidden)return;
+ const view=$("axisViewport"),w=view.clientWidth;
+ if(!w||!q.rows.length)return;
+ const times=axis.times=queueTimes(q.rows,q.pair);
+ const layout=axisLayout(times,axis.minutes,w);
+ axis.scale=w/(axis.minutes*60);
+ axis.origin=clockTrack?.id===q.rows[0].id?clockTrack.origin:null;
+ const total=times.at(-1).until;
+ $("axisCanvas").style.width=Math.max(w,total*axis.scale+15)+"px";
+ const step=[5,10,15,30,60,120,300,600,900,1800].find(n=>n*axis.scale>=110)||3600;
+ const ticks=[];
+ for(let t=0;t<total;t+=step){
+  const tick=qNode("div",axisLabel(axis.origin,t),"axisTick");
+  tick.style.left=t*axis.scale+"px";ticks.push(tick);
+ }
+ $("axisTicks").replaceChildren(...ticks);
+ $("axisBlocks").replaceChildren(...q.rows.map((t,i)=>{
+  const box=layout[i],title=t.artist+" – "+t.title;
+  const button=qButton("",(i?"Titel "+i:"Live")+" · "+title,()=>axisSelect(i,true));
+  button.className="axisTrack"+(box.lane?" deckB":"");
+  button.style.left=box.left+"px";button.style.width=box.width+"px";
+  button.append(qNode("span",(i===0?"● LIVE":i<4?"▧ "+i:"⠿ "+i)+" · "+(t.bpm||"–")+" BPM"),
+   qNode("b",t.title),qNode("span",t.artist));
+  if(i<4)button.classList.add("fixed");
+  else qDrag(button,i);
+  for(const [size,cls] of [[box.fade,"axisFade"],[box.incoming,"axisFade incomingFade"]]){
+   if(!size)continue;
+   const cross=qNode("i","",cls);
+   cross.style.width=size+"px";button.append(cross);
+  }
+  return button;
+ }));
+ const selected=q.rows.findIndex(t=>t.id===axis.id);
+ axisSelect(selected<0?0:selected);
+ if(axis.follow)axisCenter(axisPosition()||0);
+ else axisCenter(times[axis.index].at);
+ axisTick();
+}
+$("axisLive").onclick=()=>{
+ axis.follow=true;axisSelect(0);axisCenter(axisPosition()||0);axisTick();
+};
+$("axisBack").onclick=()=>axisSelect(axis.index-1,true);
+$("axisForward").onclick=()=>axisSelect(axis.index+1,true);
+$("axisHear").onclick=()=>{
+ const b=$("qRows").children[axis.index]?.querySelector(".qListen");
+ b?.click();axisSelect(axis.index);
+};
+function axisMove(by){
+ const i=axis.index;
+ qApply(queueChange(q.rows,i,i+by),"Titel im Entwurf verschoben");
+ axisSelect(axis.index,true);
+}
+$("axisEarlier").onclick=()=>axisMove(-1);
+$("axisLater").onclick=()=>axisMove(1);
+for(const b of $("axisZoom").children)b.onclick=()=>{
+ axis.minutes=Number(b.dataset.min);
+ for(const other of $("axisZoom").children)other.setAttribute("aria-pressed",String(other===b));
+ drawAxis();
+};
+for(const name of ["wheel","touchstart","pointerdown","keydown"])
+ $("axisViewport").addEventListener(name,()=>{axis.follow=false;axisTick()},{passive:true});
+new ResizeObserver(drawAxis).observe($("axisViewport"));
+setInterval(axisTick,500);
+function qDrag(row,i){
+   row.draggable=true;
+   row.ondragstart=e=>{q.drag=i;axis.id=q.rows[i].id;e.dataTransfer.setData("text/plain",String(i));e.dataTransfer.effectAllowed="move"};
+   row.ondragend=()=>{q.drag=null;row.classList.remove("over")};
+   row.ondragover=e=>{if(q.drag!=null){e.preventDefault();row.classList.add("over")}};
+   row.ondragleave=()=>row.classList.remove("over");
+   row.ondrop=e=>{
+    e.preventDefault();row.classList.remove("over");
+    if(q.drag!=null){qApply(queueChange(q.rows,q.drag,i),"Titel verschoben");if(!$("schedule").hidden)axisSelect(i,true)}
+    q.drag=null;
+   };
+}
 function qRender(){
  const times=queueTimes(q.rows,q.pair);
  $("qReset").disabled=!qDirty();$("qUndo").disabled=!q.undo.length;
@@ -953,16 +1082,7 @@ function qRender(){
   const move=to=>qApply(queueChange(q.rows,i,to),"Reihenfolge lokal angepasst");
   if(i<4)actions.append(qNode("em",i?"Fixiert":"Auf Sendung"));
   else{
-   row.draggable=true;
-   row.ondragstart=e=>{q.drag=i;e.dataTransfer.setData("text/plain",String(i));e.dataTransfer.effectAllowed="move"};
-   row.ondragend=()=>{q.drag=null;row.classList.remove("over")};
-   row.ondragover=e=>{if(q.drag!=null){e.preventDefault();row.classList.add("over")}};
-   row.ondragleave=()=>row.classList.remove("over");
-   row.ondrop=e=>{
-    e.preventDefault();row.classList.remove("over");
-    if(q.drag!=null)qApply(queueChange(q.rows,q.drag,i),"Titel verschoben");
-    q.drag=null;
-   };
+   qDrag(row,i);
    actions.append(qButton("Zuerst","Erster freier Platz · "+title,()=>move(4),i===4),
     qButton("↑","Nach oben · "+title,()=>move(i-1),i===4),
     qButton("↓","Nach unten · "+title,()=>move(i+1),i===q.rows.length-1),
@@ -977,28 +1097,40 @@ function qRender(){
     playTransition({tracks:[a,t],end,start,fade,style:"fade",bassMode:"none",summary:"Vorschau beendet"},button);
    },end<fade+4||t.ms/1000<start+fade+4);
    button.className="qListen";actions.prepend(button);
+   button.addEventListener("click",()=>{if(!$("schedule").hidden)axisSelect(i)});
   }
   row.append(qNode("strong",!i?"●":i<4?String(i):"⠿ "+i),stamp,art,info,actions);
   return row;
  });
- $("qRows").replaceChildren(...entries);qClock();
+ $("qRows").replaceChildren(...entries);qClock();drawAxis();
 }
 function syncQueue(data){
- const visible=location.hash==="#queue";
+ const planView=location.hash==="#plan",visible=location.hash==="#queue"||planView;
+ const opening=planView&&($("queue").hidden||$("schedule").hidden);
  $("queue").hidden=!visible;
+ $("schedule").hidden=!planView;
  if(!visible){if(audition?.queue)stopMix();return}
+ set("queueTitle",planView?"Sendeplan":"Warteschlange");
+ $("qSwitch").href=planView?"#queue":"#plan";
+ set("qSwitch",planView?"Zur Warteschlange →":"Zeitachse →");
  const base=data?.live?data.radio?.preview:null;
  if(!base?.length||base[0].id!==data.current?.id){
   if(audition?.queue)stopMix();
+  $("schedule").hidden=true;
   q.rows=[];q.base=[];q.signature="";q.undo=[];q.drag=null;
   qRender();$("qResults").replaceChildren();set("qStatus","Keine aktive Programmvorschau");return;
  }
  const key="musicx.queue.v1:"+data.stream_start_iso8601;
  const pair=data.mix?.pair;
  const signature=JSON.stringify([key,base.map(t=>t.id),pair?.end,pair?.start,pair?.fade]);
- if(q.signature===signature){qClock();return}
+ if(q.signature===signature){
+  qClock();
+  if(opening||axis.origin!==clockTrack?.origin)drawAxis();
+  return;
+ }
  if(audition?.queue)stopMix();
  const changed=q.key===key&&q.signature;
+ if(q.rows[0]?.id!==base[0].id){axis.follow=true;axis.id=base[0].id}
  q.base=base;q.key=key;q.signature=signature;q.pair=pair;q.undo=[];q.drag=null;
  let saved;
  try{saved=JSON.parse(localStorage.getItem(key))}catch{}
@@ -1039,7 +1171,7 @@ $("qUndo").onclick=()=>{if(q.undo.length)qApply(q.undo.pop(),"Änderung rückgä
 $("qReset").onclick=()=>qApply(q.base,"Live-Plan wiederhergestellt");
 function stopMix(){
  const run=audition;audition=null;
- if(run?.queue){run.queue.textContent="▶ Mix";set("qStatus","Vorschau beendet")}
+ if(run?.queue){$("axisHear").textContent="▶ Mix";run.queue.textContent="▶ Mix";set("qStatus","Vorschau beendet")}
  if(run){run.abort.abort();run.ctx.close().catch(()=>{})}
  $("listenMix").textContent="Mix vorhören";
 }

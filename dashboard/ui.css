@@ -43,6 +43,41 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 .qBar h2{margin:0 5px 0 0}
 #qBadge{color:var(--v);background:#362c51;padding:4px 9px;border-radius:8px;font-size:12px;font-weight:650}
 #qTotal{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums}
+#qSwitch{font-size:13px;color:#78dff9}
+#plan{scroll-margin-top:25px}
+#axisTools{margin:16px 0 10px}
+#axisZoom{margin-left:auto;display:flex;gap:4px}
+#queue #axisTools button{font-size:12px;padding:6px 9px}
+#queue #axisTools button[aria-pressed=true]{color:#fff;background:#533d80;border-color:#9077cc}
+#queue #axisTools #axisLive[aria-pressed=true]{background:#103e3b;border-color:#318d7c;color:var(--green)}
+#axisClock,#axisMeta,#axisLegend{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#axisViewport{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#0b1320;scrollbar-color:#506583 #111c2b}
+#axisCanvas{height:225px;position:relative;overflow:hidden;background:linear-gradient(transparent 56%,#28394f 56%,#28394f 56.5%,transparent 56.5%)}
+.axisTick{position:absolute;inset-block:0;border-left:1px solid #29354b;color:#a8bad5;font:12px/30px "Segoe UI",sans-serif;padding-left:6px;white-space:nowrap}
+#queue .axisTrack{position:absolute;top:35px;height:84px;display:flex;flex-direction:column;justify-content:center;text-align:left;gap:2px;overflow:hidden;background:linear-gradient(110deg,#4a3876,#30294c);border:1px solid #8468be;border-radius:8px;padding:0;cursor:grab}
+#queue .axisTrack.deckB{top:134px;background:linear-gradient(110deg,#11475b,#173044);border-color:#2b96ac}
+#queue .axisTrack.fixed{cursor:pointer}
+#queue .axisTrack:first-child{border-color:var(--green)}
+#queue .axisTrack:first-child span:first-child{color:var(--green)}
+#queue .axisTrack[aria-pressed=true],#queue .axisTrack:focus-visible{outline:2px solid #eff6ff;outline-offset:-3px}
+#queue .axisTrack.over{box-shadow:inset 0 0 0 4px var(--green)}
+#queue .axisTrack:hover{filter:brightness(1.22)}
+.axisTrack span,.axisTrack b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;width:100%;padding:0 9px;pointer-events:none}
+.axisTrack span{font-size:11px;color:#cedbf1}
+.axisTrack b{font-size:14px}
+.axisTrack .axisFade{position:absolute;inset:0 0 0 auto;height:auto;min-width:2px;background:linear-gradient(to bottom right,transparent 49%,#ffd692 50%,#ffa65b77 52%);pointer-events:none}
+.axisTrack .incomingFade{left:0;right:auto;transform:scaleX(-1)}
+#axisNeedle{position:absolute;z-index:1;top:25px;bottom:0;width:2px;background:var(--green);box-shadow:0 0 8px #52e5c586;pointer-events:none}
+#axisNeedle:before{content:"";position:absolute;left:-5px;border:6px solid transparent;border-top:9px solid var(--green)}
+#axisLegend{margin:8px 0 12px;gap:14px}
+#axisLegend span:before{content:"";display:inline-block;width:9px;height:9px;background:#a282ee;border-radius:2px;margin-right:5px}
+#axisLegend span:nth-child(2):before{background:#44bfd2}
+#axisLegend span:nth-child(3):before{background:#ffbe64}
+#axisLegend span:last-child:before{display:none}
+#axisSelection{border:1px solid var(--line);border-radius:10px;padding:10px;background:#111c2b}
+#axisInfo{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+#queue #axisHear{color:var(--green)}
+@media(max-width:650px){#axisZoom{margin:0;width:100%}#axisInfo{flex-basis:100%;order:-1}#queue #axisSelection button{font-size:12px;padding:7px 8px}}
 #queue button,#qSearch{font:inherit;color:white;border:1px solid var(--line);background:#202e42;border-radius:8px;padding:8px 11px;cursor:pointer}
 #qSearch{flex:1 1 260px;min-width:0;background:#0c1523;cursor:text}
 #queue button:hover:enabled{border-color:var(--v);background:#392f54}
