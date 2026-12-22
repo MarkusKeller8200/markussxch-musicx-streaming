@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
-for (const name of ["weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -15,6 +15,43 @@ for (const name of ["weekParts","weekConflict","weekValid","weekInstant","weekDu
 }
 
 const queue = Array.from("abcdef",id=>({id,title:id,ms:200000}));
+test("marked fixture yields the exact duration used for weekly scheduling",()=>{
+  const data=studio.parsePlaylist(fs.readFileSync(path.join(__dirname,"fixtures/set-marked.m3u8"),"utf8"));
+  assert.equal(studio.djSeconds(data.rows),362);
+  assert.equal(studio.djProblem(data.rows,0),"Titel fehlt");
+});
+test("M3U8 preserves order, duplicate items, numeric cues and VLC times",()=>{
+  const data=studio.parsePlaylist("\uFEFF#EXTM3U\r\n#EXTINF:123,Duo – Nacht\r\n#MUSICX:IN=0.125,OUT=111,FADE=8\r\nC:\\Music\\Song.mp3\r\n#EXTVLCOPT:start-time=3\n#EXTVLCOPT:stop-time=99\nSong.mp3\nSong.mp3");
+  assert.equal(data.rows.length,3);
+  assert.equal(data.rows[0].label,"Duo – Nacht");
+  assert.equal(data.rows[0].marks.in,.125);
+  assert.equal(data.rows[1].marks.out,99);
+  assert.equal(data.rows[2].marks.out,undefined);
+  assert.equal(data.rows[0].stem,"Song");
+  assert.equal(JSON.stringify(data).includes("Music\\"),false);
+});
+test("ambiguous titles and missing entries need manual matching",()=>{
+  const songs=[{artist:"Duo",title:"Nacht",id:"a"},{artist:"Trio",title:"Nacht",id:"b"}];
+  const index=studio.djIndex(songs);
+  const {rows}=studio.parsePlaylist("Duo_-_Nacht.mp3\nNacht.mp3\nFehlt.mp3\nb.mp3");
+  assert.equal(studio.djMatch(rows[0],index),songs[0]);
+  assert.equal(studio.djMatch(rows[1],index),null);
+  assert.equal(studio.djMatch(rows[2],index),undefined);
+  assert.equal(studio.djMatch(rows[3],index),songs[1]);
+  assert.equal(studio.djMatch({label:"Anderer Interpret - Nacht",stem:"b"},index),undefined);
+});
+test("playlist rejects URLs, traversal, unsupported media and invalid marks",()=>{
+  for(const input of ["https://example.org/file.mp3","//host/file.mp3","file:///test.mp3","../a.mp3","x\\..\\a.mp3","x.mp4","#EXT-X-STREAM-INF:1\nx.mp3","#MUSICX:IN=-2\nx.mp3","#MUSICX:FADE=18\nx.mp3","#MUSICX:IN=4,OUT=2\nx.mp3","#MUSICX:OUT=8"])
+    assert.throws(()=>studio.parsePlaylist(input));
+});
+test("effective set duration subtracts each overlap once and validates both decks",()=>{
+  const songs=queue.slice(0,2).map(t=>({...t,marks:{in:2,out:180,fade:8}}));
+  assert.equal(studio.djSeconds(songs),348);
+  assert.equal(studio.djSeconds(queue.slice(0,2)),396);
+  assert.equal(studio.djProblem(songs,0),"");
+  songs[1].marks.out=9;assert.ok(studio.djProblem(songs,1));
+  songs[0].marks.out=201;assert.ok(studio.djProblem(songs,0));
+});
 const sunday={id:"a",name:"Night",mode:"club",start:1380,end:60,days:[6],setName:"",songs:[]};
 test("Sunday overnight overlaps Monday but touching boundaries and self edits are allowed",()=>{
   const monday={...sunday,id:"b",start:30,end:120,days:[0,2]};

@@ -1,5 +1,28 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## DJ-Sets
+
+Im [Set-Editor](http://127.0.0.1:18081/#sets) startest du mit einer Titelsuche oder importierst eine M3U- oder M3U8-Datei mit höchstens 500 MP3-Einträgen und 1 MiB. M3U8 erfordert UTF-8. Für M3U ist zusätzlich Windows-1252 möglich. Die Datei wird im Browser gelesen. URLs, Netzwerkpfade, übergeordnete Verzeichnisse und HLS-Listen werden abgewiesen. MusiCX öffnet keine Dateipfade aus der Liste.
+
+Für die Zuordnung zählen eindeutige Treffer im lokalen Katalog anhand von Interpret und Titel, Titel oder Katalog-ID. Ohne EXTINF dient der Dateiname ohne Endung als Hinweis. Wähle bei fehlenden oder mehrdeutigen Einträgen die betroffene Zeile aus und suche den passenden Titel. Reihenfolge und Wiederholungen bleiben erhalten.
+
+Die eigene Erweiterung `#MUSICX` gilt für den folgenden Titel. In Sekunden bezeichnet IN den Einstieg, OUT das Ende inklusive Blende und FADE die Länge der ausgehenden Blende von 1 bis 16 Sekunden. Maximal drei Nachkommastellen mit Dezimalpunkt sind möglich. Ohne Marken gelten 0, Titellänge und 4 Sekunden. VLC-Optionen für Start und Stopp sind ebenfalls möglich. Andere Kommentare werden nicht als Mixdaten übernommen.
+
+```m3u
+#EXTM3U
+#EXTINF:180,Test Duo - Signal 38
+#MUSICX:IN=2,OUT=180,FADE=8
+Audio/Signal 38.mp3
+#EXTINF:210,Test Trio - Signal 39
+#EXTVLCOPT:start-time=3
+#EXTVLCOPT:stop-time=195
+Audio/Signal 39.mp3
+```
+
+Im Beispiel spielt der erste Titel von 2 bis 180 Sekunden. Ab Sekunde 172 beginnt der zweite Titel an seiner Marke 3 s. Er endet bei 195 s. Die acht Sekunden Überlappung werden einmal abgezogen, der letzte Titel hat keine ausgehende Blende. Das ergibt 6:02 Minuten.
+
+«Set speichern» sichert die Liste lokal im Browser. «Set aus Liste nehmen» belässt die aktuelle Fassung im Editor. Für «Im Wochenplan eintragen» müssen alle Titel und Zeiten gültig sein. Die Aktion speichert das Set und öffnet das Wochenformular mit einer Kopie der Reihenfolge und Mixmarken. Das vorgeschlagene Zeitfenster wird auf volle Minuten aufgerundet. Erst «Speichern» im Wochenplan legt die Wiederholung an. Die Planung steuert den Sender noch nicht.
+
 ## Wochenplan
 
 Im [Wochenplan](http://127.0.0.1:18081/#week) legt «+ Sendung» ein wiederkehrendes Zeitfenster an. Ein Klick ins Raster übernimmt Wochentag und Beginn im Halbstundenraster. Das Formular erlaubt minutengenaue Zeiten und mehrere Starttage. Ein früheres Ende liegt am Folgetag. Gleiche Anfangs- und Endzeiten sowie Überschneidungen sind gesperrt. Direkt angrenzende Sendungen sind zulässig. Änderungen gelten für die ganze Serie, auch wenn eine andere Woche angezeigt wird.

@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+**22.12.2026 · #37–39** — Lokale DJ-Sets mit M3U/M3U8, MusiCX- und VLC-Zeitmarken, manueller Katalogzuordnung, Wellenformen, Mixvorschau und Kopie in den Wochenplan. 27 Studio-Tests bestanden. Browser-Test mit synthetischer Playlist, fehlenden Einträgen, Zuordnung, Neuladen und Übergabe von 6:02 min erfolgreich. Vorschau stumm geprüft. Ausstrahlung und Rückkehr zum Auto-DJ noch offen. #67 unverändert.
+
 **22.12.2026 · #45** — Lokaler Wochenplan mit wiederkehrenden Profilen, DJ-Set-Kopien aus der Warteschlange, Konfliktprüfung und Schweizer Zeitumstellung. 22 Studio-Tests bestanden. Browser-Test mit Nachtfenster, Neuladen, Folgewoche, Konflikt, Set-Übernahme und mobiler Breite. Automatische Ausstrahlung offen. #67 unverändert.
 
 **22.12.2026 · #44** — Sendeplan und Warteschlange teilen einen lokalen Entwurf. Zwei Decks, Zeitachse mit vier Zoomstufen, Mixbereiche, Live-Position und geschützte Plätze. 18 Studio-Tests bestanden, inklusive Schweizer Tageswechsel. Browser-Test auf Desktop und 375 px, Titelwechsel, Verschieben per Schaltfläche und Rückgängig über beide Ansichten geprüft. Nach dem ersten Übergang weiterhin 4 s als Schätzung. Keine Live-Übernahme, #67 läuft unverändert.

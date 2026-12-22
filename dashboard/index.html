@@ -23,6 +23,7 @@
 <a href="#autodj"><i data-icon="repeat"></i>Auto-DJ</a>
 <a href="#plan"><i data-icon="calendar"></i>Sendeplan</a>
 <a href="#week"><i data-icon="calendar"></i>Wochenplan</a>
+<a href="#sets"><i data-icon="phones"></i>DJ-Sets</a>
 <a href="#stream"><i data-icon="radio"></i>Streaming</a>
 <a href="#system"><i data-icon="monitor"></i>Monitoring</a>
 </nav>
@@ -53,6 +54,47 @@
 <div id="songs"></div>
 <div class="libline pages"><button id="previous">‹ Zurück</button><div id="page"></div><button id="forward">Weiter ›</button></div>
 </section></div>
+<section id="sets" hidden aria-labelledby="dsHeading">
+<div class="qBar"><h2 id="dsHeading">DJ-Sets</h2><span id="dsStats"></span><a href="#week">Wochenplan →</a></div>
+<p class="caption">Lokaler Entwurf · Nur Titel aus der Musikbibliothek werden abgespielt.</p>
+<div class="qBar dsTools">
+<select id="dsSaved" aria-label="Gespeicherte DJ-Sets"></select>
+<button id="dsNew">+ Neues Set</button>
+<button id="dsForget" disabled>Set aus Liste nehmen</button>
+<label class="dsFile">M3U importieren<input id="dsFile" type="file" accept=".m3u,.m3u8" aria-label="M3U oder M3U8 importieren"></label>
+<button id="dsUndo" disabled>Rückgängig</button>
+</div>
+<div class="qBar dsTools">
+<input id="dsName" maxlength="70" placeholder="Set-Name" aria-label="Set-Name">
+<button id="dsSave">Set speichern</button><button id="dsPlan">Im Wochenplan eintragen</button>
+</div>
+<div id="dsStatus" role="status"></div>
+<div class="dsLayout">
+<div>
+<input type="search" id="dsSearch" aria-label="Set-Titel suchen" placeholder="Titel oder Interpret suchen …" maxlength="120">
+<div id="dsResults"></div>
+<div id="dsRows"></div>
+</div>
+<div id="dsEditor">
+<b id="dsTrack">Titel auswählen</b>
+<p class="caption" id="dsDetail"></p>
+<fieldset id="dsMarks" disabled><legend>Mixmarken in Sekunden</legend>
+<label>Einstieg<input type="number" id="dsIn" min="0" step="0.001"></label>
+<label>Ende<input type="number" id="dsOut" min="0" step="0.001"></label>
+<label>Blende<input type="number" id="dsFade" min="1" max="16" step="0.001"></label>
+</fieldset>
+<div class="qBar"><button id="dsUp">↑ Früher</button><button id="dsDown">↓ Später</button><button id="dsRemove">Entfernen</button></div>
+<p id="dsError" role="status"></p>
+<div id="dsPair" hidden>
+<div class="qBar"><b>Übergang zum Folgetitel</b><button id="dsListen" disabled>▶ Mix</button></div>
+<p id="dsA"></p><canvas id="dsWaves" aria-label="Wellenformen des ausgewählten Übergangs"></canvas><p id="dsB"></p>
+<div id="dsAudio" role="status"></div>
+</div>
+</div>
+</div>
+<details><summary>Welche Mixmarken werden übernommen?</summary>
+<p>Vor dem jeweiligen MP3-Eintrag kann eine Zeile wie <code>#MUSICX:IN=2,OUT=180,FADE=8</code> stehen. Die Blende beginnt acht Sekunden vor dem Ende bei Sekunde 172. Auch VLC-Start- und Stoppzeiten werden erkannt. Ohne Marken gelten Titelbeginn, Titelende und vier Sekunden Blende. Der letzte Titel endet ohne Überblendung.</p></details>
+</section>
 <section id="week" hidden aria-labelledby="weekTitle">
 <div class="qBar"><h2 id="weekTitle">Wochenplan</h2><span class="weekTag">Lokaler Entwurf</span><a href="#plan">Zum Sendeplan →</a></div>
 <p class="caption">Jede Woche · Schweizer Ortszeit · freie Zeiten folgen dem Tagesverlauf. Der Live-Sender bleibt unverändert.</p>

@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- DJ-Sets aus M3U und M3U8 importieren, lokal bearbeiten, vorhören und mit Mixmarken im Wochenplan eintragen (#37–39).
+
 - Lokaler Wochenplan mit Musikprofilen, DJ-Sets, Konfliktprüfung und Schweizer Zeitumstellung (#45).
 
 - Sendeplan mit zwei Decks, grafischen Überblendungen, Live-Position, Zoom und verschiebbaren Blöcken im lokalen Entwurf (#44).
