@@ -1,5 +1,7 @@
 # MusiCX Streaming
 
+**Mix Inspector** verwendet für Vorschau und Sync-Vorschau die lokale Audiozeit. Normalansicht mit je acht Sekunden Vor- und Nachlauf, Zoom mit 1,5 Sekunden, bei Sync inklusive der Rückführung. Während der Hörprobe bleibt der Zoom fest. Die ungefähre Live-Position berücksichtigt nach Möglichkeit den Playerpuffer. Das nächste Paar erscheint nach dem sichtbaren Nachlauf.
+
 **Live Studio → Sync vorhören** richtet Deck B im 4/4-Raster an A aus. Falls nötig unter «Eins auf B» korrigieren. Bei eigenen Mixpunkten gelten beide Einsätze als Taktanfang. Lokale Drift wird bei ausreichenden Bassimpulsen taktweise berücksichtigt, sonst gilt das konstante Raster. Bis 12 % Tempoanpassung, danach Rückkehr über rund acht Takte. Nur Studio, keine Änderung am Sender.
 
 **Übergangsmessung** mit python stream_probe.py --count 10 protokolliert die verwendeten Zeitpunkte in Sekunden relativ zum jeweiligen Mixstart und bei unzuverlässigen Ergebnissen einen Grund. Die Messung prüft die zeitliche Platzierung, keine musikalische Beatphase.

@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #103/#104 — Mix Inspector bindet die Hörprobe an die lokale Audioausgabe und hält beide Decks beim Live-Wechsel bis zum Fensterrand. Live-Zeit bleibt geschätzt. 44 Studio-Tests erfolgreich.
+
 22.12.2026 · #101/#102 — Studio mit separater Sync-Hörprobe. Taktursprung, Deck-B-Korrektur, lokale Bassimpulse und tonhöhenschonende Tempoanpassung mit sanfter Rückkehr. Hörvergleich und Übertragung auf den Sender offen, Dauertest unverändert.
 
 22.12.2026 · #68 — Ab der nächsten Messreihe deckweise Ersatzmesspunkte und Ablehnungsgrund im JSONL. Zwei eindeutige Treffer pro Deck und maximal 5 ms Abweichung bleiben Pflicht. Laufende Messung unverändert.

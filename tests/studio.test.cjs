@@ -137,7 +137,7 @@ test("meter numbers start hidden and remember the local preference",()=>{
  restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
 });
 for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
-                    "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
+                    "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","previewTime","liveTime","keepInspector","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
   assert.notEqual(start,-1);
@@ -423,7 +423,67 @@ test("zoom preserves the shared midpoint for adaptive and standard fades",()=>{
   }
 });
 
-test("preview plays the planned cue and keeps four seconds on either side",()=>{
+test("inspector preview uses speaker time even when live metadata changes during loading",()=>{
+ const run={view:{},lead:8,ctx:{currentTime:13.5,state:"running",getOutputTimestamp:()=>({contextTime:13.21,performanceTime:990})}};
+ assert.equal(studio.previewTime(run,1000),null);
+ assert.equal(studio.keepInspector({custom:true},run,null,2000,false),true);
+ run.started=5;
+ assert.ok(Math.abs(studio.previewTime(run,1000)-.22)<1e-8);
+ run.ctx={currentTime:13.5,baseLatency:.1,outputLatency:.2};
+ assert.ok(Math.abs(studio.previewTime(run,1000)-.2)<1e-8);
+});
+test("a 16 second live mix keeps both decks through metadata change and eight seconds of tail",()=>{
+ const scene={end:198,fade:16,clock:{origin:10000}};
+ assert.equal(studio.keepInspector(scene,null,null,183000,false),false);
+ assert.equal(studio.keepInspector(scene,null,null,184000,false),true);
+ assert.equal(studio.liveTime(scene,null,200000),8);
+ scene.clock.origin=200000;
+ assert.equal(studio.liveTime(scene,null,208000),16);
+ assert.equal(studio.keepInspector(scene,null,null,215999,false),true);
+ assert.equal(studio.keepInspector(scene,null,null,216000,false),false);
+ assert.equal(studio.keepInspector(scene,null,null,209499,true),true);
+ assert.equal(studio.keepInspector(scene,null,null,209500,true),false);
+});
+test("live listener follows buffered playback and pauses with the media clock",()=>{
+ const s={end:198,fade:16,clock:{origin:10000}};
+ const audio={readyState:4,currentTime:20,buffered:{length:1,start:()=>0,end:()=>23}};
+ assert.equal(studio.liveTime(s,audio,200000),5);
+ assert.equal(studio.liveTime(s,audio,203000),5);
+ audio.currentTime=23;
+ assert.equal(studio.liveTime(s,audio,206000),8);
+});
+test("metadata switches in the middle, but Inspector retains A until the frame ends",()=>{
+ const nodes={inspector:{},needle:{style:{}},mixClock:{textContent:""}};
+ const pair={end:198,fade:16,tracks:[{id:"a"},{id:"b"}],clock:{origin:10000},waves:[]};
+ let now=200000;
+ const ctx={...studio,scene:pair,audition:null,audio:null,closeUp:false,location:{hash:"#studio"},
+  Date:{now:()=>now},$:id=>nodes[id],syncQueue(){},studioData:null};
+ for(const name of ["inspect","drawNeedle"]){
+  const start=source.indexOf("function "+name+"(");
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ }
+ const next={live:true,current:{id:"b",ms:200000},queue:[{id:"c",ms:100000}]};
+ ctx.inspect(next);
+ assert.equal(ctx.scene,pair);
+ assert.equal(pair.pending,true);
+ let released=null;
+ ctx.inspect=data=>{released=data};
+ now=215999;ctx.drawNeedle();
+ assert.equal(nodes.needle.hidden,false);
+ assert.equal(released,null);
+ now=216001;ctx.drawNeedle();
+ assert.equal(released,next);
+});
+test("inspector audio and waveform use identical margins including the sync return",()=>{
+ for(const [lead,tail] of [[8,8],[1.5,1.5],[8,18],[4,6]]){
+  const frame=studio.timeline(16,false,lead,tail);
+  const [a,b]=studio.previewSchedule(198,.05,16,1,lead,tail);
+  assert.equal(frame.fraction(a.when-b.when),0);
+  assert.equal(frame.fraction(b.duration),1);
+  assert.equal(frame.fraction(a.duration-lead),frame.fraction(16));
+ }
+});
+test("queue preview plays the planned cue and keeps four seconds on either side",()=>{
   for(const fade of [4,8.0679,16]){
     const [a,b]=studio.previewSchedule(336,.57,fade,10,4);
     assert.equal(a.when+4,b.when);

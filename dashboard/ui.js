@@ -521,7 +521,7 @@ function prepareEditor(s){
  const [a,b]=s.tracks;
  s.storage=mixKey(a,b);
  s.plan={start:s.start,end:s.end,fade:s.fade,summary:s.summary,mode:$("inspectMode").textContent};
- s.bounds=mixBounds(a,b,studioData.mix?.analysis);
+ s.bounds=mixBounds(a,b,s.analysis);
  let draft;
  try{
   const saved=JSON.parse(localStorage.getItem(s.storage));
@@ -818,25 +818,24 @@ function wirePreview(ctx,src,output,s,i,at){
   }
  }
 }
-function timeline(fade,zoom){
- const side=zoom?1.5:8;
- const span=fade+2*side;
- return {side,span,fraction:t=>(t+side)/span};
+function timeline(fade,zoom,lead=zoom?1.5:8,tail=lead){
+ const span=lead+fade+tail;
+ return {side:lead,tail,span,fraction:t=>(t+lead)/span};
 }
-function previewSchedule(end,start,fade,begin,lead){
+function previewSchedule(end,start,fade,begin,lead,tail=4){
  const fadeAt=begin+lead;
  return [
   {when:begin,offset:end-fade-lead,duration:lead+fade,fadeAt},
-  {when:fadeAt,offset:start,duration:fade+4,fadeAt}
+  {when:fadeAt,offset:start,duration:fade+tail,fadeAt}
  ];
 }
 function drawMix(s=scene,canvas=$("mixWaves")){
- if(s===scene&&audition?.sync)s=audition.sync;
+ if(s===scene&&audition?.view)s=audition.view;
  if(!s?.waves||!canvas.clientWidth)return;
  const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(2,window.devicePixelRatio||1);
  canvas.width=w*scale;canvas.height=h*scale;
  const g=canvas.getContext("2d");g.scale(scale,scale);
- const {side,span,fraction}=timeline(s.fade,canvas===$("mixWaves")&&closeUp);
+ const {side,tail,span,fraction}=s.frame||timeline(s.fade,canvas===$("mixWaves")&&closeUp);
  const x=t=>w*fraction(t);
  const line=(a,b,c,d,color)=>{
   g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=color;g.stroke();
@@ -845,7 +844,7 @@ function drawMix(s=scene,canvas=$("mixWaves")){
  const lane=(h-30)/2;
  for(let i=0;i<2;i++){
   const y=15+lane*(i+.5),ref=s.waves[i],origin=i?s.start:s.end-s.fade;
-  const from=i?0:-side,to=i?s.fade+side:s.fade;
+  const from=i?0:-side,to=i?s.fade+tail:s.fade;
   const grid=s.grid[i];
   const elapsed=t=>i&&s.warp?s.warp.inverse(t):t;
   if(grid&&grid.bpm>0&&grid.bpm<=300&&Number.isFinite(grid.first)){
@@ -915,21 +914,70 @@ function drawMix(s=scene,canvas=$("mixWaves")){
   g.fillText(label,Math.max(28,Math.min(w-28,x(t))),12);
  }
  g.fillStyle="#afbed4";
- for(let t=-Math.floor(side);t<=s.fade+side;t+=Math.ceil(span*53/w)){
+ for(let t=-Math.floor(side);t<=s.fade+tail;t+=Math.ceil(span*53/w)){
   if(x(t)>19&&x(t)<w-19)g.fillText((t>0?"+":"")+t+" s",x(t),h-4);
  }
 }
 new ResizeObserver(()=>drawMix()).observe($("mixWaves"));
-function drawNeedle(){
- const s=audition?.sync||scene;
- if(!s||!s.waves)return;
- const t=audition?.started!=null?audition.ctx.currentTime-audition.started-audition.lead:
-  !s.custom&&clockTrack?.origin!=null?(Date.now()-clockTrack.origin)/1000-(s.end-s.fade):null;
- const pos=timeline(s.fade,closeUp).fraction(t);
- $("needle").hidden=t==null||pos<0||pos>1;
- $("needle").style.left=100*pos+"%";
+function previewTime(run,now){
+ if(run.started==null)return null;
+ const ctx=run.ctx,stamp=ctx.getOutputTimestamp?.();
+ // The audio render thread can be several buffers ahead of the speakers.
+ const audible=stamp?.performanceTime>0&&ctx.state==="running"?
+  Math.min(ctx.currentTime,stamp.contextTime+Math.max(0,now-stamp.performanceTime)/1000):
+  ctx.currentTime-(ctx.baseLatency||0)-(ctx.outputLatency||0);
+ return audible-run.started-run.lead;
 }
-setInterval(drawNeedle,100);
+function liveTime(s,player,now){
+ if(s.custom)return null;
+ const origin=s.liveZero??(s.clock?.origin==null?null:s.clock.origin+(s.end-s.fade)*1000);
+ if(origin==null)return null;
+ let t=(now-origin)/1000;
+ if(player&&player.readyState>=2){
+  // Estimate the audible live position once, then follow the media clock through stalls.
+  if(s.listener?.player!==player||s.listener.origin!==origin){
+   const ranges=player.buffered;
+   let ahead=0;
+   for(let i=0;i<ranges.length;i++){
+    if(ranges.start(i)<=player.currentTime&&ranges.end(i)>=player.currentTime)
+     ahead=ranges.end(i)-player.currentTime;
+   }
+   s.listener={player,origin,zero:player.currentTime+ahead-t};
+  }
+  t=player.currentTime-s.listener.zero;
+ }else s.listener=null;
+ if(t>=-8&&t<=s.fade+8)s.liveZero=origin;
+ return t;
+}
+function keepInspector(s,run,player,now,zoom){
+ if(run?.view)return true;
+ if(!s||s.custom)return false;
+ const t=liveTime(s,player,now);
+ return t!=null&&t>=-8&&t<s.fade+timeline(s.fade,zoom).tail;
+}
+function drawNeedle(){
+ const s=audition?.view||scene;
+ if(!s?.waves)return;
+ const frame=s.frame||timeline(s.fade,closeUp);
+ const t=audition?.view?previewTime(audition,performance.now()):liveTime(s,audio,Date.now());
+ const pos=t==null?-1:frame.fraction(t);
+ const needle=$("needle");
+ needle.hidden=pos<0||pos>1;
+ const mode=audition?.view?(s.warp?"Sync-Vorschau":"Vorschau"):needle.hidden?"":"≈ Live";
+ if($("mixClock").textContent!==mode)$("mixClock").textContent=mode;
+ if(!needle.hidden)needle.style.left="min("+100*pos+"%, calc(100% - 2px))";
+ if(scene.pending&&!audition?.view&&(t==null||t>=s.fade+frame.tail||t< -8)){
+  scene.pending=false;
+  inspect(studioData);
+ }
+}
+function animateInspector(){
+ if(!scene)return;
+ const current=scene;
+ drawNeedle();
+ if(scene===current)needleFrame=requestAnimationFrame(animateInspector);
+}
+let needleFrame;
 $("zoomMix").onclick=()=>{
  closeUp=!closeUp;$("zoomMix").setAttribute("aria-pressed",String(closeUp));drawMix();
 };
@@ -1249,7 +1297,11 @@ function stopMix(){
  if(run){run.abort.abort();run.ctx.close().catch(()=>{})}
  $("listenMix").textContent="Mix vorhören";
  $("syncListen").textContent="Sync vorhören";
- if(run?.sync)drawMix();
+ if(run?.view){
+  $("zoomMix").disabled=false;
+  $("needle").hidden=true;
+  drawMix();
+ }
 }
 $("syncBeat").onchange=()=>{
  if(!scene||scene.custom)return;
@@ -1274,8 +1326,16 @@ $("listenMix").onclick=async()=>{
 async function playTransition(s,queue=null){
  const outputId=queue===$("dsListen")?"dsAudio":queue?"qStatus":"mixMessage";
  if(active)stop();
- const run=audition={queue,ctx:new AudioContext(),abort:new AbortController(),lead:s.lead??Math.min(4,s.end-s.fade)};
- if(s.warp){run.sync=s;drawMix()}
+ const side=queue?4:timeline(s.fade,closeUp).side;
+ const lead=s.lead??Math.min(side,s.end-s.fade);
+ const tail=s.tail??Math.max(0,Math.min(side,s.tracks[1].ms/1000-s.start-s.fade));
+ const run=audition={queue,ctx:new AudioContext(),abort:new AbortController(),lead};
+ if(!queue){
+  run.view={...s,frame:timeline(s.fade,closeUp,lead,tail)};
+  $("zoomMix").disabled=true;
+  $("needle").hidden=true;
+  drawMix();
+ }
  (queue||$(s.warp?"syncListen":"listenMix")).textContent="Stopp";set(outputId,"Lade Stereovorschau …");
  try{
   const ctx=run.ctx;
@@ -1288,9 +1348,8 @@ async function playTransition(s,queue=null){
   if(audition!==run)return;
   if(s.warp)buffers[1]=stretchDeck(ctx,buffers[1],s.start,s.warp,s.fade+s.tail);
   const begin=run.started=ctx.currentTime+.1;
-  const plan=previewSchedule(s.end,s.start,s.fade,begin,run.lead);
+  const plan=previewSchedule(s.end,s.start,s.fade,begin,lead,tail);
   if(s.warp)plan[1].offset=0;
-  if(s.tail!=null)plan[1].duration=s.fade+s.tail;
   run.output=ctx.createGain();run.output.gain.value=Number($("volume").value)/100;
   const headroom=ctx.createGain();
   headroom.gain.value=.55;
@@ -1299,25 +1358,45 @@ async function playTransition(s,queue=null){
    const {when,offset,duration,fadeAt}=plan[i];
    const src=ctx.createBufferSource();
    src.buffer=buffer;wirePreview(ctx,src,run.output,s,i,fadeAt);
-   if(i)src.onended=()=>{if(audition===run){stopMix();set(outputId,s.summary)}};
+   if(i)src.onended=()=>{
+    if(audition!==run)return;
+    const left=run.view?s.fade+tail-previewTime(run,performance.now()):0;
+    setTimeout(()=>{
+     if(audition!==run)return;
+     stopMix();
+     set(outputId,s.summary);
+     if(run.view&&scene&&studioData?.current?.id===scene.tracks[1].id)
+      inspect(studioData,true);
+    },Math.max(0,left*1000));
+   };
    src.start(when,offset,duration);
   });
   set(outputId,s.warp?"Sync-Hörprobe · A unverändert · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
-function inspect(data){
+function inspect(data,previewFinished=false){
  studioData=data;syncQueue(data);
- if(data?.mix?.probe&&!$("probeFile").dataset.manual)showProbe(data.mix.probe);
  const a=data?.current,b=data?.queue?.[0],p=data?.mix?.pair;
  $("inspector").hidden=location.hash!=="#studio";
+ if(!$("inspector").hidden&&scene&&!previewFinished){
+  // Icecast can announce B halfway through A → B. Keep A's own clock and both decks.
+  if(!scene.custom&&scene.clock?.origin==null&&scene.liveZero==null&&a?.id===scene.tracks[1].id)
+   scene.liveZero=Date.now()-scene.fade*500;
+  if(keepInspector(scene,audition,audio,Date.now(),closeUp)){
+   scene.pending=true;
+   return;
+  }
+ }
+ if(data?.mix?.probe&&!$("probeFile").dataset.manual)showProbe(data.mix.probe);
  if($("inspector").hidden||!data?.live||!a?.ms||!b?.ms){
   if(audition&&!audition.queue&&!audition.whole)stopMix();
+  cancelAnimationFrame(needleFrame);
   scene=null;$("mixPanel").hidden=true;$("listenMix").disabled=true;$("editMix").disabled=true;
   set("mixMessage","Kein Titelpaar im Sendeplan");set("inspectMode","");return;
  }
  const end=p?.end??a.ms/1000,fade=p?.fade??4,start=p?.start??0;
- const key=JSON.stringify([a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
- if(scene?.key===key)return;
+ const key=JSON.stringify([data.stream_start_iso8601,a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
+ if(scene?.key===key){scene.clock=clockTrack;return}
  stopMix();
  const phase=data.mix?.analysis;
  const next=data.mix?.nextAnalysis;
@@ -1325,7 +1404,10 @@ function inspect(data){
  if(!grid[1]&&p?.beats&&b.bpm>0){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
- const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0};
+ const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase};
+ $("mixClock").textContent="";
+ cancelAnimationFrame(needleFrame);
+ needleFrame=requestAnimationFrame(animateInspector);
  $("syncBeat").value="0";$("syncBeat").disabled=true;
  $("syncListen").disabled=true;set("syncInfo","Taktposition wird geprüft …");
  explainMix(s,data.mix);$("feedback").hidden=true;$("voteStatus").textContent="";

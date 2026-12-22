@@ -235,6 +235,8 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 .incoming strong{color:var(--deckB);background:#52dfec18}
 .deckName b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .deckName span{margin-left:auto;white-space:nowrap}
+#mixClock{font-size:12px;color:var(--deckB);white-space:nowrap;grid-column:2}
+#mixClock:empty{display:none}
 .mixPlot{position:relative;border-radius:10px;overflow:hidden;background:#0b1320;border:1px solid #303e54}
 #mixWaves{height:216px;margin:0}
 #needle{position:absolute;top:0;bottom:0;background:white;width:2px;box-shadow:0 0 6px #fff9}
