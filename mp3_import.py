@@ -11,6 +11,8 @@ from functools import lru_cache
 from pathlib import Path
 
 import mp3_check
+import mp3_duration
+import audio_analysis
 import music_library as library
 
 ROOT = Path.home() / "Music" / "MusiCX" / "Import"
@@ -69,10 +71,27 @@ def listing():
     tracks, skipped = [], 0
     for path in sorted(ROOT.glob("*.mp3")):
         try:
-            tracks.append(public(find(path.stem)))
+            tracks.append(find(path.stem))
         except (OSError, ValueError, IndexError):
             skipped += 1
-    return dict(tracks=tracks, skipped=skipped)
+    rows = [public(t) for t in tracks]
+    audio_analysis.attach(QUALITY, tracks, rows)
+    return dict(tracks=rows, skipped=skipped)
+
+
+def analyse_track(uid, imported):
+    if imported:
+        track = find(uid)
+        path = Path(track["path"])
+    else:
+        catalog = library.load()
+        track = next(t for t in catalog["tracks"] if t["id"] == uid)
+        path = Path(track["path"]).resolve(strict=True)
+        if path.suffix.lower() != ".mp3" or not path.is_relative_to(Path(catalog["root"]).resolve(strict=True)):
+            raise ValueError("path")
+        duration, _ = mp3_duration.length_ms(path)
+        track = dict(track, ms=duration)
+    return audio_analysis.cached(QUALITY,track,path)
 
 
 def original_track(catalog, track):
@@ -90,6 +109,7 @@ def quality_catalog():
     result = library.public_catalog(catalog)
     if QUALITY.is_file():
         try:
+            audio_analysis.attach(QUALITY, catalog["tracks"], result["tracks"])
             with closing(sqlite3.connect(QUALITY, timeout=1)) as db:
                 cached = {uid:(size, stamp, payload) for uid, size, stamp, payload in
                           db.execute("SELECT uid,size,stamp,payload FROM quality")}

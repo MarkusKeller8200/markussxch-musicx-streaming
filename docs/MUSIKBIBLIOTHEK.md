@@ -14,6 +14,16 @@ Bei bestehenden Titeln «ID3 prüfen» wählen. Die Prüfung verwendet weder Dat
 - Gelb zeigt fehlendes Beatgrid oder einen fehlenden Outro-Cue an.
 - Grün bestätigt die unterstützten Basisdaten. Die Takt-Eins kann noch nicht bestätigt werden.
 
+## Audioanalyse
+
+Nach einem Upload in der Bibliothek startet die Analyse automatisch. Bei vorhandenen Titeln «Audio analysieren» am Titel oder für die gefilterte Auswahl wählen. «Stoppen» lässt den aktuellen Titel fertiglaufen. Beim nächsten Durchlauf überspringt MusiCX bereits analysierte Dateien. Das Browserfenster für die Sammelprüfung offen lassen.
+
+FFmpeg dekodiert jeweils eine MP3 von 30 Sekunden bis 30 Minuten. Zwischen zwei Titeln einer Sammelprüfung liegt eine halbe Sekunde Pause. Die Ergebnisse liegen lokal in der Tabelle `audio_v1` der Qualitätsdatenbank. Bei geänderter Grösse oder Änderungszeit den Katalog aktualisieren und erneut analysieren.
+
+MusiCX schätzt Intro und Outro aus dem Lautstärkeverlauf. Fehlt ein brauchbarer BPM-Wert, sucht die Analyse im Basssignal nach einem regelmässigen Puls. Die Beatphase am Anfang und Ende wird innerhalb einer Beatlänge verglichen. Mehr als 45 ms Unterschied markieren eine Abweichung. Das kann auch an einer ungenauen BPM-Angabe liegen. Schwache Impulse oder ein fehlender Pegelabfall bleiben als unsicher bzw. unklar sichtbar.
+
+Die Schätzung bestätigt keine Takt-Eins. Sie verändert weder MP3, ID3-Ampel noch laufende Übergänge und benötigt kein TagStudio-Projekt.
+
 ## Sammelprüfung und Korrekturliste
 
 1. Die Auswahl mit Suche, Genre, Tonart oder BPM eingrenzen. Die Zahlen in «ID3-Qualität» gelten für alle Treffer über sämtliche Seiten.

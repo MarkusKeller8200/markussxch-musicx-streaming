@@ -56,6 +56,11 @@
   const pending=matches.filter(t=>!t.imported&&(!t.check||t.check.grade==="error")).length;
   el("checkSelection").textContent="Offene prüfen ("+fmt(pending)+")";
   el("checkSelection").disabled=!available||checking||busy||!pending;
+  const open=matches.filter(t=>!t.analysis).length;
+  el("analyseSelection").textContent="Audio analysieren ("+fmt(open)+")";
+  el("analyseSelection").disabled=!available||checking||busy||!open;
+  el("analysisCount").textContent="Audioanalyse · "+fmt(matches.length-open)+" von "+fmt(matches.length)+
+   " Treffern · Schätzungen bleiben separat von ID3";
  }
  function resetQuality(){
   grade="all";el("qualityField").value="";
@@ -66,41 +71,78 @@
   stopRequested=true;el("stopChecks").disabled=true;
   el("qualityStatus").textContent="Aktueller Durchgang wird abgeschlossen …";
  };
- el("checkSelection").onclick=async()=>{
+ async function analyse(t){
+  const url="/api/library/analyse/"+(t.imported?"import/":"catalog/")+t.id;
+  const res=await fetch(url,{method:"POST",headers:{"X-MusiCX":"analyse"},signal:AbortSignal.timeout(60000)});
+  if(res.status===422)return null;
+  if(!res.ok)throw Error();
+  return res.json();
+ }
+ el("checkSelection").onclick=()=>runChecks(false);
+ el("analyseSelection").onclick=()=>runChecks(true);
+ async function runChecks(audio,rows=matches){
   if(checking||busy||!available)return;
-  const queue=matches.filter(t=>!t.imported&&(!t.check||t.check.grade==="error"));
+  const queue=rows.filter(t=>audio?!t.analysis:!t.imported&&(!t.check||t.check.grade==="error"));
   if(!queue.length)return;
   checking=true;stopRequested=false;
   const progress=el("qualityProgress"),status=el("qualityStatus");
   progress.max=queue.length;progress.value=0;progress.hidden=false;
+  progress.setAttribute("aria-label",audio?"Fortschritt der Audioanalyse":"Fortschritt der ID3-Prüfung");
   el("stopChecks").hidden=false;el("stopChecks").disabled=false;
   el("refresh").disabled=el("sendMP3").disabled=el("pickMP3").disabled=true;
   qualityActions();render();
   let done=0,failed=0;
-  status.textContent="Prüfe "+fmt(queue.length)+" Titel der aktuellen Auswahl …";
+  const operation=audio?"Audioanalyse":"ID3-Prüfung";
+  status.textContent=operation+" · "+fmt(queue.length)+" Titel der aktuellen Auswahl …";
   try{
    while(done<queue.length&&!stopRequested){
-    const group=queue.slice(done,done+8);
-    const res=await fetch("/api/library/quality?ids="+group.map(t=>t.id).join(","),{signal:AbortSignal.timeout(60000)});
-    if(!res.ok)throw Error();
-    const checks=await res.json();
-    for(const t of group){
-     if(!checks[t.id])throw Error();
-     t.check=checks[t.id];if(t.check.grade==="error")failed++;
+    const group=queue.slice(done,done+(audio?1:8));
+    if(audio){
+     const t=group[0];
+     t.analysis=await analyse(t);
+     t.audioError=!t.analysis;
+     if(!t.analysis)failed++;
+     if(rows.length===1)t.audioOpen=true;
+    }else{
+     const res=await fetch("/api/library/quality?ids="+group.map(t=>t.id).join(","),{signal:AbortSignal.timeout(60000)});
+     if(!res.ok)throw Error();
+     const checks=await res.json();
+     for(const t of group){
+      if(!checks[t.id])throw Error();
+      t.check=checks[t.id];if(t.check.grade==="error")failed++;
+     }
     }
     done+=group.length;progress.value=done;
-    status.textContent=fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Lesefehler";
-    if(done<queue.length&&!stopRequested)await new Promise(resolve=>setTimeout(resolve,100));
+    status.textContent=operation+" · "+fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Fehler";
+    if(done<queue.length&&!stopRequested)await new Promise(resolve=>setTimeout(resolve,audio?500:100));
    }
-   status.textContent=(done===queue.length?"Abgeschlossen":"Gestoppt")+" · "+fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Lesefehler";
+   status.textContent=(done===queue.length?"Abgeschlossen":"Gestoppt")+" · "+fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Fehler";
   }catch{
-   status.textContent="Prüfung unterbrochen · "+fmt(done)+" bearbeitet. Offene Titel erneut prüfen.";
+   status.textContent=operation+" unterbrochen · "+fmt(done)+" bearbeitet. Offene Titel erneut prüfen.";
   }finally{
    checking=false;progress.hidden=true;el("stopChecks").hidden=true;
    el("refresh").disabled=el("sendMP3").disabled=el("pickMP3").disabled=false;
-   filter();
+   filter(!audio);
   }
- };
+ }
+ function audioQuality(t){
+  const a=t.analysis;
+  if(!a){
+   const button=cell("button","quality audioCheck",t.audioError?"Audio prüfen · erneut versuchen":"Audio analysieren");
+   button.disabled=checking||!available;
+   button.onclick=()=>runChecks(true,[t]);
+   return button;
+  }
+  const stamp=sec=>sec==null?"unklar":Math.floor(sec/60)+":"+String(Math.floor(sec%60)).padStart(2,"0")+"."+String(Math.round(sec*1000)%1000).padStart(3,"0");
+  const box=document.createElement("details"),grid=a.grid;
+  box.className="quality audioEstimate";box.open=!!t.audioOpen;
+  box.ontoggle=()=>{t.audioOpen=box.open};
+  box.append(cell("summary","","Audio · "+(grid?(grid.stable?"Beatgrid geschätzt":"Beatphase weicht ab"):"Beat unsicher")));
+  box.append(cell("p","","Intro "+stamp(a.intro)+" · Outro "+stamp(a.outro)+" · "+(a.bpm?fmt(a.bpm)+" BPM ("+(a.tempoSource==="id3"?"ID3":"geschätzt")+")":"Tempo unklar")));
+  if(grid)box.append(cell("p","","Beatphase Anfang / Ende "+fmt(Math.round(grid.first*1000))+" / "+fmt(Math.round(grid.last*1000))+" ms · Differenz "+fmt(grid.driftMs)+" ms"));
+  box.append(cell("p","","Aus dem Audiosignal geschätzt · Takt-Eins unbestätigt"));
+  return box;
+ }
  function quality(t){
   if(t.check){
    const box=document.createElement("details"),q=t.check;
@@ -162,6 +204,11 @@
    try{
     const t=await upload(file);
     saved++;line.append("Importiert",quality(t));
+    status.textContent="Audioanalyse · "+file.name;
+    try{
+     t.analysis=await analyse(t);
+     line.append(t.analysis?audioQuality(t):"Audioanalyse nicht möglich");
+    }catch{line.append("Audioanalyse ausstehend · in der Bibliothek nachholen")}
    }catch(err){
     line.dataset.grade="red";
     line.append(err.name==="Error"?err.message:"Verbindung unterbrochen · Katalog prüfen");
@@ -213,7 +260,7 @@
    cover.onerror=()=>{cover.onerror=null;cover.src="/symbol.jpg"};
    cover.src=t.cover?"/api/cover/"+t.id:"/symbol.jpg";
    const label=document.createElement("div");
-   label.append(cell("b","",t.title||"Titel fehlt"),cell("div","caption",[t.artist,t.album].filter(Boolean).join(" · ")),quality(t));
+   label.append(cell("b","",t.title||"Titel fehlt"),cell("div","caption",[t.artist,t.album].filter(Boolean).join(" · ")),quality(t),audioQuality(t));
    const btn=cell("button","listen","");btn.innerHTML=icon("play");
    btn.title="Vorhören: "+(t.title||"Titel fehlt");btn.setAttribute("aria-label",btn.title);
    btn.onclick=()=>preview(t);

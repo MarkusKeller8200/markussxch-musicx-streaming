@@ -38,6 +38,10 @@ body.library footer{display:none}
 #exportIssues{margin-left:auto}
 #qualityProgress{width:100%;accent-color:var(--b);margin-top:10px}
 #qualityStatus:not(:empty){margin-top:8px}
+#analysisCount{margin-top:8px}
+#library .audioEstimate summary{color:#82dff2}
+#library .audioEstimate p{font-variant-numeric:tabular-nums}
+#library button.audioCheck{margin-left:6px}
 @media(max-width:600px){#qualityGrades button[data-grade]{flex-basis:45%}.qualityActions>*{flex:1 1 100%}}
 #library .quality p{margin:4px 0;color:#c3d2e4;overflow-wrap:anywhere}
 #coverage{margin-top:8px}

@@ -18,18 +18,20 @@ progress = {"message":"Analyse ausstehend"}
 guard = threading.Lock()
 
 
-def envelope(path):
+def envelope(path, *, decoder=None):
     # Stereo proxy: left = bass, right = original mono. 10 ms windows.
-    exe = os.environ.get("MUSICX_FFMPEG") or shutil.which("ffmpeg")
+    exe = decoder or os.environ.get("MUSICX_FFMPEG") or shutil.which("ffmpeg")
     if not exe:
         raise OSError("FFmpeg fehlt")
     filters = ("[0:a:0]aresample=4000,aformat=channel_layouts=mono,asplit=2[a][b];"
                "[a]lowpass=f=145,highpass=f=38,pan=mono|c0=c0[l];"
                "[l][b]join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR[out]")
-    result = subprocess.run([exe,"-nostdin","-v","error","-threads","1","-protocol_whitelist","file",
+    options = ["-filter_complex_threads","1","-f","mp3"] if decoder else []
+    result = subprocess.run([exe,"-nostdin","-v","error","-threads","1","-protocol_whitelist","file",*options,
                              "-i",str(path),"-filter_complex",filters,"-map","[out]","-t","1800",
                              "-f","s16le","-"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-                            check=True,timeout=45,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                            check=True,timeout=45,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0) |
+                            (getattr(subprocess,"BELOW_NORMAL_PRIORITY_CLASS",0) if decoder else 0))
     raw = result.stdout
     bass, level = [], []
     for block in struct.iter_unpack("<80h", raw[:len(raw)//160*160]):

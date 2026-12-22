@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Audio beim MP3-Import und auf Wunsch in der Bibliothek lokal analysieren. Intro, Outro und Beatphase als Schätzungen anzeigen (#151).
+
 - ID3-Qualität filtern, offene Titel in kleinen Gruppen prüfen und TagStudio-Korrekturlisten als CSV exportieren (#150).
 
 - Lokale MP3-Uploads mit Qualitätsampel, TagStudio-Hinweisen und Duplikatprüfung in der Bibliothek (#149).

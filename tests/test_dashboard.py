@@ -269,6 +269,33 @@ class DashboardTest(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_import_analysis(self):
+        from test_mp3_check import sample
+        import io
+        port = self.server.server_port
+        def post(origin):
+            with closing(HTTPConnection(d.HOST,port,timeout=6)) as conn:
+                conn.request("POST","/api/library/analyse/import/"+track["id"],b"",
+                             {"Origin":origin,"X-MusiCX":"analyse"})
+                response = conn.getresponse()
+                return response.status,response.read()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.inbox,"ROOT",Path(tmp)/"inbox"), \
+             patch.object(d.inbox,"QUALITY",Path(tmp)/"cache.db"), \
+             patch.object(d.audio_analysis,"analyse",return_value={"intro":5}) as run:
+            raw = sample(4)
+            track = d.inbox.receive(io.BytesIO(raw),len(raw))
+            origin = f"http://{d.HOST}:{port}"
+            self.assertEqual(post("https://outside.example")[0],403)
+            with d.audio_analysis.worker:
+                self.assertEqual(post(origin)[0],429)
+            self.assertEqual(post(origin)[0],200)
+            self.assertEqual(json.loads(post(origin)[1]),{"intro":5})
+            self.assertEqual(run.call_count,1)
+            row = d.inbox.listing()["tracks"][0]
+            self.assertEqual(row["analysis"],{"intro":5})
+            self.assertEqual(row["check"],track["check"])
+            self.assertEqual((d.inbox.ROOT/(track["id"]+".mp3")).read_bytes(),raw)
+
     def test_mp3_import_roundtrip_and_catalogue_isolation(self):
         from test_mp3_check import sample
         port = self.server.server_port

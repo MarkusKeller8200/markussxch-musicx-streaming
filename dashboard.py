@@ -12,6 +12,7 @@ import telemetry
 import re
 import music_library as library
 import mp3_import as inbox
+import audio_analysis
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -387,6 +388,30 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        analysis = re.fullmatch(r"/api/library/analyse/(catalog|import)/([a-f0-9]{24})",self.path)
+        if analysis:
+            import subprocess
+            if (self.client_address[0]!=HOST or self.headers.get("Host")!=host
+                    or self.headers.get("Origin")!="http://"+host or self.headers.get("X-MusiCX")!="analyse"):
+                self.send_error(403)
+                return
+            if not audio_analysis.worker.acquire(blocking=False):
+                self.send_error(429)
+                return
+            try:
+                result = inbox.analyse_track(analysis[2],analysis[1]=="import")
+                body = json.dumps(result,allow_nan=False).encode()
+            except (ValueError, StopIteration, IndexError, subprocess.SubprocessError):
+                self.send_error(422)
+                return
+            except (OSError, KeyError, sqlite3.Error):
+                self.send_error(503)
+                return
+            finally:
+                audio_analysis.worker.release()
+            self.headers_for("application/json",len(body))
+            self.wfile.write(body)
+            return
         if self.path == "/api/imports":
             self.upload_mp3(host)
             return
@@ -546,7 +571,7 @@ class Monitor(BaseHTTPRequestHandler):
         if path == "/api/imports":
             try:
                 body = json.dumps(inbox.listing()).encode()
-            except (OSError, StopIteration, ValueError, IndexError, KeyError):
+            except (OSError, StopIteration, ValueError, IndexError, KeyError, sqlite3.Error):
                 self.send_error(422)
                 return
             self.headers_for("application/json", len(body))

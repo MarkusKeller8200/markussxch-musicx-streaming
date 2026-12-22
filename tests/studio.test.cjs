@@ -1169,10 +1169,16 @@ test("library checks eight at a time, resumes, filters issues and quotes correct
   title:i===1?'=Test;"Lied"':"Titel "+i,artist:i===10?"Other":"DJ"}));
  const calls=[];
  let csv;
+ const audioCalls=[];
  const ctx={document:{getElementById:el,createElement:make,body:make()},Image:make,Option:make,
   AbortSignal,icon:()=>"",location:{hash:"#library"},window:{addEventListener(){}},
   Blob:class {constructor(parts){csv=parts[0]}},URL:{createObjectURL:()=>"blob:test",revokeObjectURL(){}},
   setTimeout:fn=>fn(),fetch:async url=>{
+   if(url.startsWith("/api/library/analyse/")){
+    audioCalls.push(url);
+    if(audioCalls.length===1)el("stopChecks").onclick();
+    return {ok:true,json:async()=>({intro:0,outro:55,bpm:120,grid:null})};
+   }
    if(url.includes("?ids=")){
     const ids=url.split("=")[1].split(",");
     calls.push(ids);
@@ -1193,6 +1199,13 @@ test("library checks eight at a time, resumes, filters issues and quotes correct
  assert.deepEqual(calls.map(c=>c.length),[8,2]);
  assert.equal(new Set(calls.flat()).size,10);
  assert.ok(!calls.flat().includes(tracks[10].id));
+ await el("analyseSelection").onclick();
+ assert.match(el("qualityStatus").textContent,/Gestoppt.*1 von 10/);
+ await el("analyseSelection").onclick();
+ assert.equal(audioCalls.length,10);
+ assert.equal(new Set(audioCalls).size,10);
+ assert.ok(audioCalls.every(url=>url.startsWith("/api/library/analyse/catalog/")));
+ assert.equal(el("analyseSelection").disabled,true);
  buttons[2].onclick();
  assert.equal(el("exportIssues").disabled,true);
  el("qualityField").value="outro";el("qualityField").onchange();

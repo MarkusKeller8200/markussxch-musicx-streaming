@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · #151 · Die Bibliothek analysiert neue MP3s beim Import und bestehende Titel einzeln oder als stoppbare Auswahl. Lokale Schätzungen für Intro, Outro und Beatphase bleiben von ID3 und Sendeplan getrennt. Nach dem nächsten regulären Dashboard-Neustart im Browser prüfen. Den laufenden Dauertest weiterführen.
+
 22.12.2026 · #150 · Qualitätsübersicht mit Filtern, stoppbarer Sammelprüfung und TagStudio-CSV. Erster lokaler Lauf ohne Lesefehler über 1’610 Titel. Bei allen fehlen für den aktuellen ID3-Leser ein verwertbares Beatgrid und ein expliziter Outro-Cue. 1’445 Titel mit allgemeinen Cues. Ergebnisse in quality-v1.sqlite3. Dashboard-API erst beim nächsten geplanten Start aktiv. Originale und Dauertest unverändert.
 
 22.12.2026 · #149 · Lokaler MP3-Import mit separatem Importordner, ID3-Prüfung, TagStudio-Hinweisen und Schutz gegen bytegleiche Kopien. Auf separatem Dashboard mit synthetischer MP3 getestet. Der laufende Dauertest ab 23:33 Uhr bleibt unberührt. Import-API erst beim nächsten Dashboard-Start verfügbar. Keine automatische Aufnahme in die Rotation.
