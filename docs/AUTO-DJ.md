@@ -2,6 +2,10 @@
 
 ## Live Studio
 
+Mit «Mix anpassen» stellst du den Blendenbeginn auf Deck A, die Blendenlänge von 1 bis 16 Sekunden und den Einstieg auf Deck B ein. Die Tasten für Deck B verschieben den Einstieg in 5-ms-Schritten. Die Blende beginnt spätestens am gültigen Outro-Cue. Für die Vorschau bleiben vier Sekunden vor und nach der Blende frei.
+
+Gültige Änderungen speichert der Browser für das Titelpaar in dieser Reihenfolge. Öffne «Mix anpassen» nach dem Neuladen erneut. Wechsle zwischen «Auto-DJ» und «Eigener Mix» und wähle jeweils «Mix vorhören». «Zurücksetzen» löscht die eigene Variante für dieses Paar. Der Sendeplan bleibt unverändert.
+
 Im [Live Studio](http://127.0.0.1:18081/#studio) zeigt der Mix Inspector die lokalen Wellenformen für den auslaufenden Titel A und den Folgetitel B. Die gemeinsame Achse beginnt den Mix bei 0 Sekunden. Die Linien zeigen die geplanten linearen Blenden, gelbe Markierungen die Cues. Beatlinien erscheinen nur bei vorliegendem Raster. Die Tempoabweichung ist eine Prognose. Zoom verkürzt den Kontext auf jeder Seite von acht auf anderthalb Sekunden.
 
 **Mix vorhören** lädt beide Originalspuren lokal in den Browser. Die Vorschau beginnt vier Sekunden vor dem Mix und endet vier Sekunden danach. Sie nutzt den Regler im Bereich Now Playing und stoppt beim Verlassen des Studios oder beim Wechsel des Titelpaars. Vorhören und Mixvorschau schliessen einander aus. Die lokale Mischung enthält weder die Normalisierung von Liquidsoap noch die MP3-Kodierung des Senders. Sie kann deshalb anders klingen als das Sendesignal.

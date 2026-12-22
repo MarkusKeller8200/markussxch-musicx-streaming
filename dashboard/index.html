@@ -80,12 +80,45 @@
 </div>
 <section id="inspector" hidden aria-labelledby="inspectTitle">
 <div class="inspectHead"><h2 id="inspectTitle">Mix Inspector</h2><span id="inspectMode"></span>
-<div class="inspectActions"><button id="zoomMix" aria-pressed="false">Zoom</button><button id="listenMix" disabled>Mix vorhören</button></div></div>
+<div class="inspectActions"><button id="editMix" aria-controls="mixEditor" aria-expanded="false" disabled>Mix anpassen</button><button id="zoomMix" aria-pressed="false">Zoom</button><button id="listenMix" disabled>Mix vorhören</button></div></div>
 <div id="mixMessage" role="status">Lade Übergang …</div>
 <div id="mixPanel" hidden>
 <div class="deckName"><strong>A</strong><b id="deckA"></b><span id="metaA"></span></div>
 <div class="mixPlot"><canvas id="mixWaves" aria-label="Gemeinsame Zeitachse der beiden Titel mit Mixbereich und Blendenkurven"></canvas><div id="needle" hidden></div></div>
 <div class="deckName incoming"><strong>B</strong><b id="deckB"></b><span id="metaB"></span></div>
+<div id="mixEditor" hidden>
+<div class="editHead">
+<div class="mixChoice" role="group" aria-label="Variante vorhören">
+<button id="usePlan" aria-pressed="true">Auto-DJ</button>
+<button id="useDraft" aria-pressed="false">Eigener Mix</button>
+</div>
+<span>Nur Vorschau · Sendung bleibt unverändert</span>
+</div>
+<div class="editGrid">
+<div>
+<label for="editOut">A · Blendenbeginn <span id="outStamp"></span></label>
+<div class="editStep"><button data-field="editOut" data-by="-0.1" aria-label="Blende 100 ms früher">−</button>
+<input id="editOut" type="number" min="0" step="any" inputmode="decimal" aria-describedby="outRule">
+<button data-field="editOut" data-by="0.1" aria-label="Blende 100 ms später">+</button></div>
+<div id="outRule"><button id="toOutro">Zum Outro</button></div>
+</div>
+<div>
+<label for="editFade">Blendenlänge <span>Sekunden</span></label>
+<div class="editStep"><button data-field="editFade" data-by="-0.1" aria-label="Blende 100 ms kürzer">−</button>
+<input id="editFade" type="number" min="1" max="16" step="any" inputmode="decimal">
+<button data-field="editFade" data-by="0.1" aria-label="Blende 100 ms länger">+</button></div>
+<div id="beatChoices" role="group" aria-label="Blende in Beats"><button data-beats="8">8</button><button data-beats="16">16</button><button data-beats="32">32</button> Beats</div>
+</div>
+<div>
+<label for="editIn">B · Einstieg <span id="inDelta"></span></label>
+<div class="editStep"><button data-field="editIn" data-by="-0.005" aria-label="Einstieg 5 ms früher im Titel">−</button>
+<input id="editIn" type="number" min="0" step="any" inputmode="decimal" aria-describedby="inRule">
+<button data-field="editIn" data-by="0.005" aria-label="Einstieg 5 ms später im Titel">+</button></div>
+<div id="inRule">Sekunden · ±5 ms pro Schritt</div>
+</div>
+</div>
+<div class="editFoot"><span id="editStatus" role="status"></span><button id="clearMix">Zurücksetzen</button></div>
+</div>
 <div class="mixFacts"><span id="exitA"></span><span id="enterB"></span><span id="difference"></span></div>
 <div id="mixLegend">Senkrechte Linien · Beats &nbsp; / &nbsp; Gelbe Marken · Cues &nbsp; / &nbsp; Kurven · Geplante Lautstärke</div>
 </div>

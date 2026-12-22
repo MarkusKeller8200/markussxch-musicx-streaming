@@ -83,6 +83,31 @@ input{accent-color:var(--v);width:30%;min-width:50px;margin:0}
 #elapsed{white-space:nowrap}
 #hint[data-state=quiet]{color:#ffc575}
 #hint[data-state=error]{color:#ff9892}
+#mixEditor{margin:15px 0;padding:15px 17px;border:1px solid #39495e;border-radius:12px;background:#101a29;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.editHead,.editFoot,.mixChoice,.editStep,#beatChoices,#mixEditor label{display:flex;align-items:center;gap:6px}
+.editHead,.editFoot,#mixEditor label{justify-content:space-between;flex-wrap:wrap}
+.mixChoice{background:#080f1c;border-radius:9px;padding:3px;gap:1px}
+#mixEditor button{color:#c4d3e9;font-size:13px;border-radius:6px;padding:5px 9px}
+#mixEditor button[aria-pressed=true]{background:#344961;color:white}
+#mixEditor button:hover:enabled{background:#344961}
+#editMix[aria-expanded=true]{border-color:var(--deckA);color:var(--deckA)}
+.editGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:15px 0 10px}
+#mixEditor label{font-weight:650;color:white}
+#mixEditor label span{color:var(--soft);font-weight:400}
+#mixEditor label[for=editOut]{color:var(--deckA)}
+#mixEditor label[for=editIn]{color:var(--deckB)}
+.editStep{background:#09121f;border:1px solid var(--line);border-radius:9px;margin:6px 0;overflow:hidden}
+.editStep:focus-within{outline:2px solid var(--deckB)}
+#mixEditor .editStep button{font-size:20px;background:#1e2b3d;border-radius:0;width:38px;flex:none;height:39px}
+.editStep input{min-width:0;width:100%;text-align:center;appearance:textfield;border:0;outline:none;background:transparent;font:600 17px/1.4 "Segoe UI",sans-serif;color:white}
+.editStep input::-webkit-inner-spin-button,.editStep input::-webkit-outer-spin-button{appearance:none;margin:0}
+#mixEditor #toOutro,#beatChoices button{background:#253349}
+#mixEditor #clearMix{border:1px solid var(--line)}
+.editFoot{border-top:1px solid var(--line);padding-top:10px}
+#editStatus{color:var(--green)}
+#editStatus[data-error=true]{color:#ffbe64}
+@media(max-width:850px){.editGrid{grid-template-columns:1fr;gap:14px}.editHead{gap:10px}}
+@media(max-width:480px){.inspectActions{gap:5px;flex-wrap:wrap}.inspectActions button{font-size:12px;padding:7px 8px}}
 @media(max-width:710px){
 .inspectActions{margin:0;width:100%;justify-content:space-between}
 .deckName{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 6px}

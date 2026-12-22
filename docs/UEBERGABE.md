@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+**22.12.2026 · #42** — Im Live Studio lassen sich Blendenbeginn, Länge und Einstieg pro Titelpaar lokal vergleichen. Sieben Studio-Tests bestanden. Im Browser Sperre bei ungültiger Blende, Speicherung nach Neuladen und Zurücksetzen geprüft. Hörvergleich offen. #67 und #74 laufen unverändert weiter. Vier zuverlässige Messungen von +12,5 bis +34 ms, keine automatische Korrektur.
+
 **22.12.2026 · #34, #40, #41** — Live Studio mit passiver Signalanzeige, zwei Wellenformen und lokaler Mixvorschau. Im Browser bei Lautstärke null geprüft. Hörvergleich noch offen. Laufende Messungen unverändert, die ersten zwei zuverlässigen Werte der Serie liegen bei +34 und +26,5 ms. Keine Korrektur im Sendebetrieb aktiviert.
 
 **22.12.2026 · #76** — Zeitangaben kompakt unter der Playersteuerung. Desktop, schmale Ansicht und iFrame im Browser geprüft. Neuladen genügt.

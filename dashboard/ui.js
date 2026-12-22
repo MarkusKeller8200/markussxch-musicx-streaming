@@ -380,6 +380,135 @@ function paintClock(){
  set("mixAt",(pos===null?"Ab "+clockText(mix):"Mix ≈ "+time(new Date(c.origin+mix*1000)))+" · "+c.fade.toFixed(1)+" s");
 }
 let studioData, scene, audition, closeUp=false;
+function mixBounds(a,b,analysis){
+ const length=a.ms/1000;
+ const named=a.outro_ms/1000;
+ const detected=analysis?.outro;
+ let limit=null;
+ if(named>=12&&named<length)limit=named;
+ else if(Math.abs(analysis?.seconds-length)<=1&&detected>=Math.max(12,length*2/3)&&detected<length)limit=detected;
+ return {length,second:b.ms/1000,limit};
+}
+function mixError(draft,bounds){
+ const {out,fade,start}=draft;
+ if(![out,fade,start].every(Number.isFinite))return "Alle drei Zeiten in Sekunden eingeben.";
+ if(fade<1||fade>16)return "Die Blende muss zwischen 1 und 16 Sekunden dauern.";
+ if(out<4||out+fade>bounds.length+.00001)return "Deck A braucht vier Sekunden Vorlauf und Platz für die Blende.";
+ if(bounds.limit!==null&&out>bounds.limit+.00001)return "Die Blende muss spätestens am Outro beginnen.";
+ if(start<0||start+fade+4>bounds.second+.00001)return "Einstieg auf Deck B prüfen. Vier Sekunden Nachlauf freihalten.";
+ return "";
+}
+function mixKey(a,b){
+ return ["musicx.mix.v1",a.id,a.ms,b.id,b.ms].join(":");
+}
+function defaultDraft(plan,bounds){
+ const fade=Math.round(Math.min(16,Math.max(1,plan.fade))*1000)/1000;
+ const out=Math.min(plan.end-fade,bounds.limit??bounds.length,bounds.length-fade);
+ return {out:Math.floor((out+1e-8)*1000)/1000,fade,
+  start:Math.round(plan.start*1000)/1000};
+}
+function mixStatus(text,error=false){
+ $("editStatus").textContent=text;
+ $("editStatus").dataset.error=String(error);
+}
+function fillDraft(draft){
+ $("editOut").value=draft.out.toFixed(3);
+ $("editFade").value=draft.fade.toFixed(3);
+ $("editIn").value=draft.start.toFixed(3);
+}
+function readDraft(){
+ return {out:$("editOut").valueAsNumber,fade:$("editFade").valueAsNumber,start:$("editIn").valueAsNumber};
+}
+function selectMix(custom,save=false){
+ const s=scene;
+ if(!s)return;
+ stopMix();
+ const d=readDraft(),error=mixError(d,s.bounds);
+ $("usePlan").setAttribute("aria-pressed",String(!custom));
+ $("useDraft").setAttribute("aria-pressed",String(custom));
+ $("outStamp").textContent=Number.isFinite(d.out)?clockText(d.out)+" · s":"–";
+ const delta=Math.round((d.start-s.plan.start)*1000);
+ $("inDelta").textContent=Number.isFinite(delta)?(delta>0?"+":"")+delta+" ms":"–";
+ s.custom=custom;
+ $("listenMix").disabled=!s.waves?.every(Boolean)||!!(custom&&error);
+ if(custom&&error){
+  mixStatus(error,true);set("mixMessage","Ungültige Eingabe · letzte gültige Darstellung");return;
+ }
+ if(custom&&save){
+  try{
+   localStorage.setItem(s.storage,JSON.stringify(d));s.saved=true;
+   mixStatus("Für dieses Titelpaar im Browser gespeichert");
+  }catch{mixStatus("Nur für diese Ansicht · Speicher nicht verfügbar",true)}
+ }else if(custom)mixStatus(s.saved?"Gespeicherte Variante":"Entwurf · Änderungen werden lokal gespeichert");
+ else mixStatus(s.saved?"Auto-DJ aktiv · Eigener Mix bleibt gespeichert":"Auto-DJ aktiv · Werte zum Anpassen ändern");
+ s.end=custom?d.out+d.fade:s.plan.end;
+ s.start=custom?d.start:s.plan.start;
+ s.fade=custom?d.fade:s.plan.fade;
+ s.summary=custom?"Eigener Mix · nur lokale Vorschau":s.plan.summary;
+ set("inspectMode",custom?"Eigener Mix · "+s.fade.toFixed(3)+" s":s.plan.mode);
+ set("exitA","A · Blende "+clockText(s.end-s.fade+.00001)+" → "+clockText(s.end));
+ set("enterB","B · Einstieg "+s.start.toFixed(3)+" s");
+ set("mixMessage",s.summary);drawMix();drawNeedle();
+}
+function prepareEditor(s){
+ const [a,b]=s.tracks;
+ s.storage=mixKey(a,b);
+ s.plan={start:s.start,end:s.end,fade:s.fade,summary:s.summary,mode:$("inspectMode").textContent};
+ s.bounds=mixBounds(a,b,studioData.mix?.analysis);
+ let draft;
+ try{
+  const saved=JSON.parse(localStorage.getItem(s.storage));
+  if(saved&&!mixError(saved,s.bounds)){draft=saved;s.saved=true}
+ }catch{}
+ fillDraft(draft||defaultDraft(s.plan,s.bounds));
+ $("toOutro").disabled=s.bounds.limit===null;
+ $("toOutro").textContent=s.bounds.limit===null?"Kein Outro erkannt":"Outro bei "+clockText(s.bounds.limit);
+ $("editOut").max=s.bounds.limit??s.bounds.length;
+ $("editIn").max=s.bounds.second;
+ s.bpm=s.grid[0]?.bpm||a.bpm;
+ for(const el of $("beatChoices").querySelectorAll("button")){
+  const seconds=60*Number(el.dataset.beats)/s.bpm;
+  el.disabled=!Number.isFinite(seconds)||seconds<1||seconds>16;
+ }
+ $("editMix").disabled=!s.waves.every(Boolean);
+ if($("editMix").disabled){$("mixEditor").hidden=true;$("editMix").setAttribute("aria-expanded","false");return}
+ selectMix(!!draft&&!$("mixEditor").hidden);
+}
+$("editMix").onclick=()=>{
+ const open=$("mixEditor").hidden;
+ $("mixEditor").hidden=!open;
+ $("editMix").setAttribute("aria-expanded",String(open));
+ if(open&&scene.saved)selectMix(true);
+ else if(!open)selectMix(false);
+};
+$("usePlan").onclick=()=>selectMix(false);
+$("useDraft").onclick=()=>selectMix(true);
+for(const id of ["editOut","editFade","editIn"])$(id).oninput=()=>selectMix(true,true);
+for(const el of $("mixEditor").querySelectorAll("[data-field]"))el.onclick=()=>{
+ const field=$(el.dataset.field);
+ const current=Number.isFinite(field.valueAsNumber)?field.valueAsNumber:0;
+ field.value=(current+Number(el.dataset.by)).toFixed(3);
+ selectMix(true,true);
+};
+for(const el of $("beatChoices").querySelectorAll("button"))el.onclick=()=>{
+ const fade=60*Number(el.dataset.beats)/scene.bpm;
+ $("editFade").value=fade.toFixed(3);
+ if($("editOut").valueAsNumber+fade>scene.bounds.length)
+  $("editOut").value=(scene.bounds.length-Number($("editFade").value)).toFixed(3);
+ selectMix(true,true);
+};
+$("toOutro").onclick=()=>{
+ $("editOut").value=scene.bounds.limit.toFixed(3);
+ const space=scene.bounds.length-scene.bounds.limit;
+ if($("editFade").valueAsNumber>space)$("editFade").value=space.toFixed(3);
+ selectMix(true,true);
+};
+$("clearMix").onclick=()=>{
+ try{localStorage.removeItem(scene.storage)}catch{mixStatus("Speicher nicht verfügbar",true);return}
+ scene.saved=false;
+ fillDraft(defaultDraft(scene.plan,scene.bounds));
+ selectMix(false);
+};
 function timeline(fade,zoom){
  const side=zoom?1.5:8;
  const span=fade+2*side;
@@ -455,7 +584,7 @@ function drawNeedle(){
  const s=scene;
  if(!s||!s.waves)return;
  const t=audition?.started!=null?audition.ctx.currentTime-audition.started-audition.lead:
-  clockTrack?.origin!=null?(Date.now()-clockTrack.origin)/1000-(s.end-s.fade):null;
+  !s.custom&&clockTrack?.origin!=null?(Date.now()-clockTrack.origin)/1000-(s.end-s.fade):null;
  const pos=timeline(s.fade,closeUp).fraction(t);
  $("needle").hidden=t==null||pos<0||pos>1;
  $("needle").style.left=100*pos+"%";
@@ -505,17 +634,18 @@ function inspect(data){
  $("inspector").hidden=location.hash!=="#studio";
  if($("inspector").hidden||!data?.live||!a?.ms||!b?.ms){
   if(audition)stopMix();
-  scene=null;$("mixPanel").hidden=true;$("listenMix").disabled=true;
+  scene=null;$("mixPanel").hidden=true;$("listenMix").disabled=true;$("editMix").disabled=true;
   set("mixMessage","Kein Titelpaar im Sendeplan");set("inspectMode","");return;
  }
  const end=p?.end??a.ms/1000,fade=p?.fade??4,start=p?.start??0;
- const key=JSON.stringify([a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason]);
+ const key=JSON.stringify([a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
  if(scene?.key===key)return;
  stopMix();
  const phase=data.mix?.analysis;
  const grid=[phase?.out?{bpm:phase.bpm,first:phase.out.phase}:a.grid,b.grid];
  const s=scene={key,end,fade,start,grid,tracks:[a,b]};
- $("mixPanel").hidden=false;$("listenMix").disabled=true;$("needle").hidden=true;
+ $("mixPanel").hidden=false;$("listenMix").disabled=true;$("editMix").disabled=true;$("needle").hidden=true;
+ $("mixEditor").inert=true;
  $("mixWaves").getContext("2d").clearRect(0,0,$("mixWaves").width,$("mixWaves").height);
  set("inspectMode",(p?.beats?p.beats+" Beats":"Standardblende")+" · "+fade.toFixed(1)+" s");
  [a,b].forEach((t,i)=>{
@@ -534,6 +664,7 @@ function inspect(data){
   s.waves=waves;
   const ready=waves.every(Boolean);
   $("listenMix").disabled=!ready;
+  prepareEditor(s);$("mixEditor").inert=false;
   set("mixMessage",ready?s.summary:"Wellenform unvollständig · Audioquelle prüfen");
   drawMix();
  });
