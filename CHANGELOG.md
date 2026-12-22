@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Veralteten Windows-Dauertest separat wiederherstellen, ohne den Sender zu unterbrechen (#142).
+
 - Beatmessung erkennt parallele Starts über verschiedene Windows-Profile im selben Messordner und zeigt das Warten auf den ersten Wert an (#141).
 
 - Der Windows-Watchdog kann den verwalteten Dauertest nach einem Prozessabbruch fortsetzen. Bei einem Quellenwechsel oder einer zu langen Lücke beginnt eine neue Reihe (#140).

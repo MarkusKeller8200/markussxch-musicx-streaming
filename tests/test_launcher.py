@@ -89,6 +89,51 @@ class LauncherTest(unittest.TestCase):
         self.launch = self.enterContext(patch.object(app, "launch"))
         self.guard = self.enterContext(patch.object(app, "ensure_watchdog"))
 
+    def test_repair_check_replaces_only_timestamp_writer(self):
+        import rolling
+        rolling.STATE.parent.mkdir()
+        log = rolling.STATE.with_name("live-check-100.jsonl")
+        stop = app.HOME/"live_check.stop"
+        def active(name):
+            return name == "live_check" and not stop.exists()
+        with patch.object(app, "running", side_effect=active), patch.object(app,"launch_tab") as launch, \
+             patch("live_check.sample", return_value={"source":"start"}) as sample, \
+             patch("live_check.latest", return_value={"state":"stale"}) as latest, \
+             patch.object(app.time,"time",return_value=180):
+            log.write_text('{"time":100}\n{"time":160,"source":"start","ms":123}\n')
+            with self.assertRaises(RuntimeError):
+                app.repair_check()
+            log.write_text('{"time":100}\n{"time":160}\n')
+            sample.return_value={}
+            with self.assertRaises(RuntimeError):
+                app.repair_check()
+            self.assertFalse(stop.exists())
+            sample.return_value={"source":"start"}
+            latest.side_effect=[{"state":"stale"},{"state":"running"}]
+            app.repair_check()
+            self.assertTrue(stop.exists())
+            launch.assert_called_once_with("live_check")
+
+    def test_repair_check_retracts_stop_on_timeout(self):
+        with patch.object(app,"running",side_effect=lambda name: name=="live_check"), \
+             patch("live_check.latest", return_value={"state":"missing","last":{"time":1}}), \
+             patch("live_check.sample",return_value={"source":"start"}), \
+             patch.object(app,"legacy_check_active",return_value=True), \
+             patch.object(app,"wait_for",side_effect=RuntimeError("timeout")), \
+             patch.object(app,"launch_tab") as launch:
+            with self.assertRaisesRegex(RuntimeError,"timeout"):
+                app.repair_check()
+            launch.assert_not_called()
+            self.assertFalse((app.HOME/"live_check.stop").exists())
+
+    def test_repair_check_preserves_manual_and_active_series(self):
+        with patch.object(app,"launch_tab") as launch, patch("live_check.latest",return_value={"state":"running"}):
+            with app.lock("manual-live_check"), self.assertRaises(RuntimeError):
+                app.repair_check()
+            app.repair_check()
+            launch.assert_not_called()
+            self.assertFalse((app.HOME/"live_check.stop").exists())
+
     def test_restart_only_dashboard(self):
         def active(name):
             return name == "dashboard" and not (app.HOME / "dashboard.stop").exists()

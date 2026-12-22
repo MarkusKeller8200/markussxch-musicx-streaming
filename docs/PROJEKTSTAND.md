@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #142 · Beatmessung über das Dashboard ab 3/10 fortgesetzt. Die separate 48-h-Messung endete nach 12 Werten. Der alte Tab 04 schreibt nur Zeitstempel. Repair-Dauertest.cmd im regulären Windows-Profil ausführen und danach python live_check.py --status prüfen. Live-Wiederanlauf und vollständige 48 Stunden stehen aus.
+
 22.12.2026 · #141 · Beatmessung verwendet eine gemeinsame Sperre im Messordner. Der Monitor zeigt bis zum ersten Eintrag den Wartezustand. Bereits laufende ältere Messprozesse zuerst fertig messen lassen, auch wenn der Monitor «unterbrochen» meldet.
 
 22.12.2026 · #140 Die erste separate Adaptive-Messreihe endete nach 127 gültigen Werten (2 h 6 min), ohne Wechsel der Quelle. Neue separate Messung ab 22:31 Uhr. Der Windows-Watchdog überwacht nach dem nächsten vollständigen Start auch den verwalteten Dauertest. Laufende manuelle Messungen bleiben eigenständig. Ein vollständiger 48-h-Nachweis steht aus.

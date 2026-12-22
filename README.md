@@ -2,6 +2,8 @@
 
 ### Windows-Start und Dauertest
 
+`Repair-Dauertest.cmd` prüft den Stream und öffnet bei veralteter oder fehlender Messung Tab 04. Nur ein verwalteter Altprozess, der zuletzt zweimal lediglich Zeitstempel schrieb, wird dafür beendet. Manuelle Tests bleiben aktiv. Mit `python live_check.py --status` nach einer Minute die Anzahl der Messpunkte und die Quelle kontrollieren. Nach einer Lücke über 90 Sekunden beginnt der 48-Stunden-Nachweis von vorn.
+
 `Start-MusiCX-Adaptive.cmd` startet bei Bedarf den Smart-Sender, das Dashboard und den Player. Tab 06 übernimmt den adaptiven Betrieb. Die Messungen starten nach der Umschaltung. Bei bereits aktiver Quelle bleibt die vorhandene Weiterleitung bestehen. Ihr Fenster muss offen bleiben. Der bisherige Starter `Start-MusiCX.cmd` bleibt verfügbar.
 
 Bei einem Ausfall des Testsenders versucht die neue Weiterleitung höchstens dreimal in fünf Minuten einen Wiederanlauf, mit mindestens 30 Sekunden Abstand. Ein bewusster Stopp im Studio bleibt auch nach einem Dashboard-Neustart wirksam. Mit «Testsender starten» wird die Pause aufgehoben. Bei geschlossenem Tab 06 endet die Überwachung der Quelle. Der bisherige Dashboard-Watchdog überwacht Dashboard und Player separat.

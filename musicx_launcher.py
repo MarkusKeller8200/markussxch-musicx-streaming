@@ -526,6 +526,49 @@ def watchdog():
             time.sleep(2)
 
 
+def legacy_check_active():
+    """Only replace a recent timestamp-only writer, never a valid series."""
+    import json
+    from rolling import STATE
+    path = max(STATE.parent.glob("live-check-*.jsonl"), key=lambda p: p.stat().st_mtime, default=None)
+    if not path or path.is_symlink() or not path.is_file() or path.stat().st_size > 2_000_000:
+        return False
+    lines = path.read_text(encoding="utf8").splitlines()
+    if len(lines) < 2:
+        return False
+    try:
+        a, b = map(json.loads, lines[-2:])
+    except ValueError:
+        return False
+    return (all(isinstance(row, dict) and set(row) == {"time"} and type(row["time"]) is int
+                for row in (a, b)) and 0 < b["time"]-a["time"] <= 90 and 0 <= time.time()-b["time"] <= 90)
+
+
+def repair_check():
+    import live_check
+    if running("manual-live_check"):
+        raise RuntimeError("Manueller Dauertest bleibt aktiv.")
+    status = live_check.latest()
+    legacy = status["state"] == "missing" and set(status.get("last", {})) == {"time"}
+    if status["state"] not in ("absent", "stale") and not legacy:
+        print("Keine veraltete Messreihe. Dauertest bleibt unveraendert.")
+        return
+    if not live_check.sample():
+        raise RuntimeError("Stream nicht messbar. Dauertest bleibt unveraendert.")
+    if running("live_check"):
+        if (HOME / "live_check.watch").exists() or not legacy_check_active():
+            raise RuntimeError("Laufender Dauertest nicht eindeutig veraltet.")
+        (HOME / "live_check.stop").touch()
+        try:
+            wait_for(lambda: not running("live_check"), 20, "Dauertest reagiert nicht.")
+        except RuntimeError:
+            (HOME / "live_check.stop").unlink(missing_ok=True)
+            raise
+    launch_tab("live_check")
+    wait_for(lambda: live_check.latest()["state"] in ("running", "fallback"),
+             20, "Neuer Messpunkt fehlt. Tab 04 pruefen.")
+
+
 def restart_dashboard():
     if running("manual-dashboard") or (occupied(PORTS["dashboard"]) and not running("dashboard")):
         raise RuntimeError("Dashboard separat gestartet. Bitte nur dort Strg+C und python dashboard.py ausfuehren.")
@@ -566,7 +609,7 @@ def stop():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("start", "stop", "tabs", "adaptive-tabs", "pilot", "status", "restart-dashboard", "watchdog", *PORTS, "live_check"))
+    parser.add_argument("action", choices=("start", "stop", "tabs", "adaptive-tabs", "pilot", "status", "restart-dashboard", "repair-check", "watchdog", *PORTS, "live_check"))
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--live-check", action="store_true")
     args = parser.parse_args()
@@ -590,6 +633,8 @@ def main():
                 start(True, tabs=True, reuse=True)
                 return
             # Release the launcher lock before handing off to the new sender tab.
+        elif args.action == "repair-check":
+            repair_check()
         elif args.action == "restart-dashboard":
             restart_dashboard()
         elif args.action == "status":
