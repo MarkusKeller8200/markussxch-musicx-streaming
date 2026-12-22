@@ -385,7 +385,7 @@ for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility",
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
 
-for(const name of ["probeSummary","probePoints","probeDetails","probePosition"]){
+for(const name of ["probeSummary","probePoints","probeDetails","probePosition","probeMode","probeModeStats"]){
  const start=source.indexOf("function "+name+"(");
  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
@@ -401,14 +401,32 @@ test("probe meter preserves direction, clips at 60 ms and leaves uncertain readi
  assert.equal(studio.probeDetails({mode:"blend"}),"Weicher Basswechsel");
  assert.equal(studio.probeDetails({mode:"constructor",beats:-4,bpm:"128"}),"");
 });
+test("mode comparison uses absolute offsets without cancelling early and late starts",()=>{
+ const stats=studio.probeModeStats([
+  {mode:"swap",reliable:true,deck_b_ms:-30},{mode:"swap",reliable:true,deck_b_ms:10},
+  {mode:"none",reliable:false,deck_b_ms:null},{mode:"swap",reliable:false,deck_b_ms:null},
+  {mode:"blend",reliable:true,deck_b_ms:0},{mode:"unexpected",reliable:true,deck_b_ms:8}
+ ]);
+ assert.deepEqual({...stats.get("swap")},{total:3,valid:2,median:20});
+ assert.equal(stats.get("none").median,null);
+ assert.equal(stats.get("blend").median,0);
+ assert.equal(stats.get("unknown").total,1);
+ assert.equal(stats.get("all").median,9);
+});
 test("history renders old and new data, retaining context when filtered",()=>{
  const element=()=>({dataset:{},style:{setProperty(k,v){this[k]=v}},children:[],
   setAttribute(k,v){this[k]=v},append(...nodes){this.children.push(...nodes)},
   replaceChildren(){this.children=[]},get childElementCount(){return this.children.length}});
  const els={},$=id=>els[id]??=element();
+ const buttons=["all","swap","blend","none","unknown"].map(mode=>{
+  const button=element(),span=element();
+  button.dataset.mode=mode;button.querySelector=()=>span;
+  return button;
+ });
+ $("probeModes").querySelectorAll=()=>buttons;
  const ctx={...studio,$,document:{createElement:element},set:(id,text)=>$(id).textContent=text,showProbe(){}};
- const start=source.indexOf("function renderProbes(");
- vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ const start=source.indexOf("function updateProbeModes(");
+ vm.runInNewContext(source.slice(start,source.indexOf("function probeStateText(",start)),ctx);
  const rows=[{number:1,reliable:true,deck_b_ms:0},{number:2,reliable:false,deck_b_ms:null},
   {number:3,reliable:true,deck_b_ms:-82,mode:"blend",transition:["a".repeat(24),"b".repeat(24),180,0,16]}];
  ctx.renderProbes(rows,true);
@@ -422,7 +440,21 @@ test("history renders old and new data, retaining context when filtered",()=>{
  ctx.renderProbes(rows,true);
  assert.equal(list.childElementCount,2);
  assert.match($("probeCount").textContent,/Max. Abweichung 82 ms/);
+ assert.equal(buttons[1].hidden,true);
+ assert.equal(buttons[2].querySelector().textContent,"1 / 1 · 82 ms");
+ $("probeModes").dataset.selected="unknown";
+ ctx.renderProbes(rows,true);
+ assert.equal(list.childElementCount,1);
+ assert.equal(buttons[4]["aria-pressed"],"true");
+ ctx.renderProbes(rows,true,true);
+ assert.equal(buttons[0]["aria-pressed"],"true");
+ assert.equal(list.childElementCount,2);
+ ctx.renderProbes(rows.slice(0,2),true);
+ assert.equal($("probeModes").hidden,true);
+ assert.equal($("probeModesHint").hidden,false);
+ assert.match($("probeModesHint").textContent,/Datei enthält/);
  ctx.renderProbes([],false);
+ assert.equal($("probeModesHint").hidden,true);
  assert.equal(list.childElementCount,0);
  assert.doesNotMatch($("probeCount").textContent,/Abweichung/);
 });

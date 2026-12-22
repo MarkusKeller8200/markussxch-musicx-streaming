@@ -432,6 +432,12 @@ main#dashboard select option:disabled{color:#8899ad}
 #probeRows [data-grade=poor]{color:#ff8d97}
 #probeHistory button{border:1px solid var(--line);border-radius:8px;background:#1b293e;color:var(--deckB);padding:6px 12px}
 #probeHistory button:hover{border-color:var(--deckB)}
+#probeModes:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:6px;margin:4px 0 10px}
+#probeModes small{grid-column:1/-1;color:var(--soft)}
+#probeHistory #probeModes button{padding:9px 12px;text-align:left;color:inherit;font-size:13px;font-weight:600}
+#probeModes button span{display:block;margin-top:4px;color:var(--soft);font-weight:400;font-variant-numeric:tabular-nums}
+#probeHistory #probeModes button[aria-pressed=true]{border-color:var(--deckB);color:var(--deckB);background:#133040}
+#probeModes button:focus-visible{outline:2px solid var(--deckB);outline-offset:2px}
 #probeHistory .probeFile{margin-left:auto}
 #probeNote{display:block;margin:6px 0 0}
 #phasePanel{background:#101a2a;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}

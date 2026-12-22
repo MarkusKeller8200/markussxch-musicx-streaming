@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #144 · Im Studio nach Blendenart filtern und den Median der absoluten Startabweichung vergleichen. Ohne Modus bleibt der Vergleich ausgeblendet. Vor dem Dashboard-Neustart über «Messreihe laden» mit der aktuellen JSONL-Datei testen.
+
 22.12.2026 · #143 · Live-Studio zeigt Startversatz mit Mittelmarke und maximaler absoluter Abweichung. Lokale Messdateien zeigen vorhandene Mixdaten direkt, der automatische Verlauf liefert Modus, BPM und Beats nach dem nächsten Dashboard-Start. Kein Neustart während der Messung.
 
 22.12.2026 · #142 · Beatmessung über das Dashboard ab 3/10 fortgesetzt. Die separate 48-h-Messung endete nach 12 Werten. Der alte Tab 04 schreibt nur Zeitstempel. Repair-Dauertest.cmd im regulären Windows-Profil ausführen und danach python live_check.py --status prüfen. Live-Wiederanlauf und vollständige 48 Stunden stehen aus.

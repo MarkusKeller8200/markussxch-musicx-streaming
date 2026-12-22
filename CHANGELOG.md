@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Im Studio Blendenarten nach absoluter Startabweichung vergleichen und gezielt filtern (#144).
+
 - Messverlauf im Studio mit grafischem Startversatz, grösster Abweichung und Übergangsart (#143).
 
 - Veralteten Windows-Dauertest separat wiederherstellen, ohne den Sender zu unterbrechen (#142).

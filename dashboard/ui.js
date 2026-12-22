@@ -1023,8 +1023,46 @@ async function openProbe(row){
   $("mixPanel").scrollIntoView({block:"nearest"});
  }catch{if(revision===probeRevision)set("probeNote","Titelpaar oder passende Mixpunkte nicht verfügbar.")}
 }
-function renderProbes(rows,manual){
+function probeMode(row){
+ return ["swap","blend","none"].includes(row.mode)?row.mode:"unknown";
+}
+function probeModeStats(rows){
+ const groups=new Map([["all",rows]]);
+ for(const row of rows){
+  const key=probeMode(row);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(row);
+ }
+ const stats=new Map();
+ for(const [mode,items] of groups){
+  const offsets=items.filter(r=>r.reliable===true&&Number.isFinite(r.deck_b_ms))
+   .map(r=>Math.abs(r.deck_b_ms)).sort((a,b)=>a-b);
+  const n=offsets.length;
+  const median=n?(offsets[Math.floor((n-1)/2)]+offsets[Math.floor(n/2)])/2:null;
+  stats.set(mode,{total:items.length,valid:n,median});
+ }
+ return stats;
+}
+function updateProbeModes(rows,reset){
+ const panel=$("probeModes"),stats=probeModeStats(rows);
+ panel.hidden=rows.length===(stats.get("unknown")?.total||0);
+ const selected=reset||panel.hidden||!stats.has(panel.dataset.selected)?"all":panel.dataset.selected;
+ panel.dataset.selected=selected;
+ for(const button of panel.querySelectorAll("button")){
+  const mode=button.dataset.mode,stat=stats.get(mode);
+  button.hidden=!stat;
+  button.setAttribute("aria-pressed",String(selected===mode));
+  if(stat)button.querySelector("span").textContent=stat.valid+" / "+stat.total+" · "+
+   (stat.median===null?"—":stat.median.toLocaleString("de-CH")+" ms");
+ }
+ return selected;
+}
+function renderProbes(rows,manual,reset=false){
  const {target,valid,median,worst}=probeSummary(rows);
+ const selected=updateProbeModes(rows,reset);
+ $("probeModesHint").hidden=!rows.length||!$("probeModes").hidden;
+ set("probeModesHint",manual?"Die Datei enthält keine Angaben zur Blendenart.":
+  "Blendenarten fehlen im Live-Verlauf. Über «Messreihe laden» kannst du eine JSONL-Datei mit Blendenarten vergleichen.");
  probeRows=rows;
  $("probeAuto").hidden=!manual;
  if(manual){
@@ -1046,6 +1084,7 @@ function renderProbes(rows,manual){
  const list=$("probeRows");
  list.replaceChildren();
  for(const row of [...rows].reverse()){
+  if(selected!=="all"&&probeMode(row)!==selected)continue;
   const reading=probeReading(row);
   if($("probeFilter").checked&&reading.grade==="good")continue;
   const line=document.createElement("div"),label=document.createElement("span");
@@ -1128,6 +1167,12 @@ async function refreshProbes(){
   if(revision===probeRevision){probeSignature=null;set("probeNote","Aktualisierung fehlgeschlagen. Messreihe als Datei laden.")}
  }
 }
+$("probeModes").onclick=e=>{
+ const button=e.target.closest("button[data-mode]");
+ if(!button)return;
+ $("probeModes").dataset.selected=button.dataset.mode;
+ renderProbes(probeRows,!!$("probeFile").dataset.manual);
+};
 $("probeFilter").onchange=()=>renderProbes(probeRows,!!$("probeFile").dataset.manual);
 $("probeAuto").onclick=()=>{
  probeRevision++;delete $("probeFile").dataset.manual;probeSignature=null;
@@ -1145,7 +1190,7 @@ $("probeFile").onchange=async e=>{
   if(file.size>1024*1024)throw Error();
   const rows=(await file.text()).trim().split(/\r?\n/).map(line=>JSON.parse(line));
   if(revision!==probeRevision)return;
-  renderProbes(rows,true);e.target.dataset.manual="1";
+  renderProbes(rows,true,true);e.target.dataset.manual="1";
  }catch{
   if(revision===probeRevision)set("probeNote","Keine gültige Messreihe. Bisherige Auswahl bleibt erhalten.");
  }

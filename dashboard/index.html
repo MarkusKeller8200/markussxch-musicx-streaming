@@ -245,6 +245,15 @@
 <label class="probeFile">Messreihe laden<input id="probeFile" type="file" accept=".jsonl" aria-label="Lokale Messreihe laden"></label>
 <button id="probeAuto" hidden>Aktuelle Reihe</button>
 </div>
+<div id="probeModes" hidden role="group" aria-label="Messungen nach Übergangsart filtern">
+<button type="button" data-mode="all" aria-pressed="true">Alle<span></span></button>
+<button type="button" data-mode="swap" aria-pressed="false">Basswechsel<span></span></button>
+<button type="button" data-mode="blend" aria-pressed="false">Weicher Basswechsel<span></span></button>
+<button type="button" data-mode="none" aria-pressed="false">Klassisch<span></span></button>
+<button type="button" data-mode="unknown" aria-pressed="false">Ohne Angabe<span></span></button>
+<small>Verwertbar / gesamt · Median der absoluten Startabweichung je Blendenart</small>
+</div>
+<p id="probeModesHint" class="caption" hidden></p>
 <small>Start von Deck B gegenüber dem Plan. Links zu früh, rechts zu spät. Die Beatphase wird separat in der Sync-Vorschau geschätzt.</small>
 <div id="probeRows"></div>
 <small id="probeNote" role="status"></small>
