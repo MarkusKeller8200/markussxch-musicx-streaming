@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Lokale Messung eines adaptiven Wechsels mit `python stream_probe.py` vergleicht beide Quellaufnahmen mit dem MP3-Ausgang (#68).
+
 - Vier MP3-Wechsel im isolierten Pilot-Test vergleichen den unveränderten Einstieg mit einer Cue-Verschiebung von 20 ms (#68).
 
 - Pilot-Test misst mit markierten WAV- und MP3-Quellen den zeitlichen Versatz beider Decks im Icecast-Ausgang (#68).

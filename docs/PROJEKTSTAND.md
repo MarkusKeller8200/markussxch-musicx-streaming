@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+**22.12.2026 · #68 und #67** — CI 7854eeb mit vier identischen MP3-Paaren, 127 BPM, 32 Beats. Referenzen jeweils +20 ms, bei Cue-In +20 ms jeweils −5 ms. Keine pauschale Korrektur aktiviert. Lokale Gegenprobe mit drei Paaren und FFmpeg ergab maximal 0,2 ms Abweichung vom künstlichen Versatz. Nächster Schritt ist die Messung am laufenden Sender mit `python stream_probe.py` in einer separaten lokalen Konsole. #67 läuft seit 01:38 MEZ. Bis zur Auswertung am 24.12. ab 01:39 MEZ den Sender und die Testprozesse weiterlaufen lassen.
+
 **22.12.2026 · #68** — `python pilot.py test` prüft den Deckversatz am Icecast-Ausgang mit WAV und MP3. Im CI-Protokoll nach `deck B minus A` suchen. Die Prüfung nutzt synthetische Quellen und berührt den laufenden Sender nicht.
 
 **22.12.2026 · #68** — Die Hörprobe zeigt unsynchrones Beatmatching. Im erweiterten Lauf (#27) lagen 16 von 48 Paaren über 60 ms. In einer späteren Momentaufnahme des rollenden Plans waren es 15 von 48. Für keines dieser 15 Paare fand der konservative Variantenvergleich einen sicheren Vorschlag. Keine Änderung der laufenden Mischung. Nächster Test mit zeitlich zugeordnetem Ausgangssignal und Quellvergleich.

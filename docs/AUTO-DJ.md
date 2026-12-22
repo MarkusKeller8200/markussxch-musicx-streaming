@@ -1,5 +1,11 @@
 # Auto-DJ im lokalen Pilotbetrieb
 
+## Einen echten Wechsel messen
+
+Im Projektordner während eines adaptiven Übergangsplans `python stream_probe.py` in einer separaten lokalen Konsole starten. Der Stream muss mit 192 kbit/s laufen, FFmpeg muss über PATH oder MUSICX_FFMPEG erreichbar sein. Mindestens sechs Sekunden vor Beginn der Blende starten. Die Prüfung zählt vorübergehend als zusätzlicher Hörer. Die Musik und die letzten 80 Sekunden des Streams plus 32 Sekunden Nachlauf werden nur im Arbeitsspeicher ausgewertet. Der Dauertest kann parallel weiterlaufen.
+
+Zwei jeweils zwei Sekunden lange Ausschnitte vor der Blende und zwei danach werden per Vorzeichenvergleich im dekodierten Ausgang gesucht. Bei mehrdeutigen Treffern, schwacher Übereinstimmung oder über 5 ms Abweichung der beiden Anker eines Decks erscheint `reliable: false`. Positive Werte von `deck_b_ms` bedeuten einen gegenüber dem Plan verspäteten Einsatz von B. Das ist der relative Versatz der Quellaufnahmen, keine Bewertung der musikalischen Beatphase. Ein Planwechsel, fehlender Zugriff oder ein ungeeigneter Titel kann eine erneute Messung erfordern.
+
 ## Timing am Ausgang prüfen (#68)
 
 Der MP3-Test spielt vier identische Paare in derselben Sitzung aus. Beim zweiten und vierten Paar beginnt Deck B 20 ms weiter in der Datei. Damit sollte die zugehörige Markierung früher eintreffen. Das Protokoll `Cue +20 ms` enthält alle drei Messwerte je Wechsel. `improved` setzt voraus, dass beide korrigierten Wechsel an allen Messpunkten einen kleineren absoluten Versatz als alle Messpunkte des vorangehenden Referenzwechsels zeigen. Ein negatives Ergebnis ist zulässig. Eine Korrektur wird nicht automatisch in die Rotation übernommen.

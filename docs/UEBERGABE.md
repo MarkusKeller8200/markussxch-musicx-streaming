@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+**22.12.2026 · #68 und #67** — CI 7854eeb mit vier identischen MP3-Paaren, 127 BPM, 32 Beats. Referenzen jeweils +20 ms, bei Cue-In +20 ms jeweils −5 ms. Keine pauschale Korrektur aktiviert. Lokale Gegenprobe mit drei Paaren und FFmpeg ergab maximal 0,2 ms Abweichung vom künstlichen Versatz. Nächster Schritt ist die Messung am laufenden Sender mit `python stream_probe.py` in einer separaten lokalen Konsole. #67 läuft seit 01:38 MEZ. Bis zur Auswertung am 24.12. ab 01:39 MEZ den Sender und die Testprozesse weiterlaufen lassen.
+
 **22.12.2026 · #68** — `python pilot.py test` prüft den Deckversatz am Icecast-Ausgang mit WAV und MP3. Im CI-Protokoll nach `deck B minus A` suchen. Die Prüfung nutzt synthetische Quellen und berührt den laufenden Sender nicht.
 
 **Einstieg für den nächsten Chat** — Im Projekt MusiCX – AI Musikstreaming auf Deutsch mit Schweizer Rechtschreibung weiterarbeiten. Zuerst `AGENTS.md` und diese Datei im Branch `feature/musicx-pilot` lesen. Weitere Dokumente nur nach Bedarf laden. [PR #8](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/8) ist offen. Vor Änderungen den aktuellen Branchstand und die lokalen Dateien vergleichen. Der lokale Projektordner ist kein vollständiger Git-Checkout.
@@ -10,7 +12,7 @@ Der lokale Sender lief bei der Übergabe im Modus **MusiCX Smart**. Dashboard un
 
 **Priorität #68** — Markus hört bei mehreren Wechseln unsynchrones Beatmatching. Die Offline-Prüfung vergleicht jetzt Varianten. Als Nächstes die konkreten Wechsel im Sendesignal zeitlich mit den beiden Quellen abgleichen. Keine automatische Verschiebung auf Basis unsicherer Impulse.
 
-**Phase 1 · 22.12.2026** — #26–28, #67 sind auf dem Pilotbranch umgesetzt bzw. in Prüfung. Die Auswertung der Quellkopien mit `python mix_audit.py --samples 12` ist im Projektstand zusammengefasst. Der bestehende Dashboard-Prozess muss für die neuen Begründungen neu geladen werden. Den Sender weiterlaufen lassen. `python live_check.py` benötigt Zugriff auf lokales Icecast. In der isolierten Sitzung war der Socket gesperrt, der 48-Stunden-Lauf hat nicht begonnen. #29 bleibt offen. Neue Planung #30–66 im GitHub-Backlog, darunter Titelzeiten, Lyrics, Live-Signal und DJ-Sets.
+**Phase 1 · 22.12.2026** — #26–28, #67 sind auf dem Pilotbranch umgesetzt bzw. in Prüfung. Die Auswertung der Quellkopien mit `python mix_audit.py --samples 12` ist im Projektstand zusammengefasst. Der bestehende Dashboard-Prozess muss für die neuen Begründungen neu geladen werden. Den Sender weiterlaufen lassen. `python live_check.py` benötigt Zugriff auf lokales Icecast. Markus hat den Lauf in der lokalen PowerShell gestartet. #29 bleibt offen. Neue Planung #30–66 und #69–72 im GitHub-Backlog, darunter Titelzeiten, Lyrics, Live-Signal und DJ-Sets.
 
 **Empfohlener Wiedereinstieg** — Zuerst den laufenden Sender prüfen. Den Hörvergleich für mehrere intelligente Übergänge und den Puffer im Dauerbetrieb fortsetzen. Die 50-Stunden-Simulation ersetzt keinen 48-Stunden-Livetest. Bei einer Blende wurden nach der Korrektur 14,98 von 15 Sekunden gemessen. Damit ist die Länge für diesen Wechsel bestätigt. Die tatsächliche Beatphase bleibt gesondert zu prüfen.
 
