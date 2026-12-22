@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #116–118 — Messverlauf mit Filter, Median und Ziel bei neuen Reihen. Gespeicherte Mixpunkte lassen sich aus lokalen Titeln im Inspector rekonstruieren. Filter, Laden von Messung 3 und Rückkehr zu Live im Browser geprüft. Sync-Basswechsel folgt den korrigierten Takten von A. Noch keine Live-Freigabe. Vorher Taktanfänge anhand portabler ID3-Daten bestätigen, unsichere Paare zurückstellen, Sender-Rendering mit Hörprobe und Stream vergleichen sowie lückenlosen Dauertest nachweisen.
+
 22.12.2026 · #115/#68 — Unterbrochene Live-Messung mit --resume fortsetzen. Drei gültige Werte (−24,5 / +3,5 / +36,5 ms) nach Abgleich der Icecast-Startzeit in eine neue Reihe übernommen. Keine automatische Korrektur. Bei unklarer Reihenfolge Übergang überspringen, bei Wechsel der Streamquelle abbrechen.
 
 22.12.2026 · #114 — Studio schätzt die Beatphase vor dem Vorhören an fünf Stellen. 24 lokale Übergänge, 99 von 120 Messpunkten beidseitig auswertbar, davon 98 innerhalb von 20 ms zum Offline-Renderer. Fünf von sechs Stellen über 60 ms erkannt, eine unklar. Stichprobe zur Entwicklung, keine unabhängige Validierung. Keine Änderung am Sender.

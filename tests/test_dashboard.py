@@ -15,6 +15,21 @@ REVIEW = dict(key="musicx.mix.v1:aa:180000:bb:200000:vote:fade:none:0:0:8:0:0:0:
 
 
 class ReviewTest(unittest.TestCase):
+    def test_history_pair_uses_timings_and_excludes_private_paths(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling, "TIMINGS", Path(tmp)/"timings"), \
+             patch("smartmix.CACHE", Path(tmp)/"cache") as cache:
+            tracks = [dict(id=x, ms=181000, path="private", stamp=1, size=7) for x in ("a","b")]
+            d.rolling.TIMINGS.write_text(json.dumps(tracks))
+            cache.write_text(json.dumps({"a":dict(stamp=1,size=7,bpm=120,path="private"),
+                                         "b":dict(stamp=2,size=7,bpm=121)}))
+            pair = d.probe_pair(("b","a"))
+            self.assertEqual([t["id"] for t in pair], ["b","a"])
+            self.assertNotIn("analysis",pair[0])
+            self.assertEqual(pair[1]["analysis"]["bpm"],120)
+            self.assertNotIn("private",json.dumps(pair))
+            with self.assertRaises(KeyError):
+                d.probe_pair(("a","c"))
+
     def test_local_restart_only(self):
         handler = Mock(path="/api/services/player/restart", client_address=(d.HOST, 1234))
         handler.server.server_port = d.PORT

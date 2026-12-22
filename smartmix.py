@@ -204,15 +204,16 @@ def update(state,cache):
     return pairs
 
 
-def last_probe():
+def probe_history():
     """Only expose timing, never local paths or track metadata."""
     try:
-        path = max(rolling.STATE.parent.glob("mix-probe-*.jsonl"))
-        if path.is_symlink():
-            return None
+        paths = sorted(rolling.STATE.parent.glob("mix-probe-*.jsonl"), reverse=True)
+        path = next((p for p in paths if not p.is_symlink() and p.is_file() and 0 < p.stat().st_size <= 1048576), None)
+        if not path:
+            return []
         with path.open("rb") as f:
-            f.seek(max(0, f.seek(0, 2) - 4096))
-            lines = f.read().splitlines()
+            lines = f.read(1048576).splitlines()[-101:]
+        history = []
         for line in reversed(lines):
             try:
                 row = json.loads(line)
@@ -220,17 +221,28 @@ def last_probe():
                 if type(n) is int and 0 < n < 10**9:
                     ok = row["reliable"] is True and type(ms) in (float, int) and math.isfinite(ms)
                     result = dict(number=n, reliable=ok, deck_b_ms=ms if ok else None)
+                    if type(row.get("target")) is int and n <= row["target"] <= 100:
+                        result["target"] = row["target"]
+                    if row.get("resumed_from"):
+                        result["resumed"] = True
                     key = row.get("transition")
                     if (isinstance(key, list) and len(key)==5
                             and all(isinstance(v,str) and re.fullmatch("[a-f0-9]{1,24}",v) for v in key[:2])
                             and all(type(v) in (int,float) and 0<=v<=86400 for v in key[2:])):
                         result["transition"] = key
-                    return result
-            except (ValueError, KeyError, TypeError, OverflowError):
+                    history.append(result)
+                    if len(history) == 100:
+                        break
+            except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
                 continue
+        return history[::-1]
     except (OSError, ValueError):
-        pass
-    return None
+        return []
+
+
+def last_probe():
+    history = probe_history()
+    return history[-1] if history else None
 
 
 def metrics(plan, index):

@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Messverlauf mit Fortschritt und Filter, lokale Rekonstruktion von Übergängen und driftkorrigierter Basswechsel in der Sync-Hörprobe (#116, #117, #118).
+
 - Live-Messreihen mit geprüftem Quellstart fortsetzen und unklare Titelwechsel überspringen (#115).
 
 - Mix Inspector schätzt den Versatz vor der Sync-Hörprobe an fünf Stellen und weist auf unklare Bereiche hin (#114).

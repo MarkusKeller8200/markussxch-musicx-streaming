@@ -70,6 +70,22 @@ def snapshot(payload):
     return info
 
 
+def probe_pair(ids):
+    import smartmix
+    tracks = {t["id"]: t for t in json.loads(rolling.TIMINGS.read_text(encoding="utf8")) if t["id"] in ids}
+    cache = json.loads(smartmix.CACHE.read_text()) if smartmix.CACHE.exists() else {}
+    pair = []
+    for uid in ids:
+        track = tracks[uid]
+        fields = ("id", "title", "artist", "ms", "bpm", "key", "outro_ms", "grid")
+        public = {key: track.get(key) for key in fields}
+        analysis = cache.get(uid, {})
+        if analysis.get("stamp") == track["stamp"] and analysis.get("size") == track["size"]:
+            public["analysis"] = {k: analysis.get(k) for k in ("seconds", "bpm", "intro", "outro", "in", "out", "studio")}
+        pair.append(public)
+    return pair
+
+
 def upstream(path):
     return build_opener(ProxyHandler({})).open(ICECAST + path, timeout=4)
 
@@ -276,7 +292,16 @@ class Monitor(BaseHTTPRequestHandler):
                 except OSError:
                     pass
             return
-        if path == "/api/reviews":
+        probe = re.fullmatch(r"/api/probes/([a-f0-9]{24})/([a-f0-9]{24})", path)
+        if path == "/api/probes" or probe:
+            import smartmix
+            try:
+                result = probe_pair(probe.groups()) if probe else smartmix.probe_history()
+                body, mime = json.dumps(result, allow_nan=False).encode(), "application/json"
+            except (ValueError, KeyError, OSError, TypeError):
+                self.send_error(404)
+                return
+        elif path == "/api/reviews":
             try:
                 body, mime = json.dumps(review_summary()).encode(), "application/json"
             except (OSError, sqlite3.Error):

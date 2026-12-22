@@ -216,6 +216,26 @@ for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility",
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
 }
 
+for(const name of ["probeSummary","probePoints"]){
+ const start=source.indexOf("function "+name+"(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),studio);
+}
+test("history counts unreliable rows but excludes them from the median",()=>{
+ const rows=[-24.5,null,3.5,36.5,16.5].map((v,i)=>({number:i+1,reliable:v!=null,deck_b_ms:v}));
+ assert.equal(studio.probeSummary(rows).target,null);
+ rows[4].target=10;
+ const result=studio.probeSummary(rows);
+ assert.equal(result.valid,4);assert.equal(result.median,10);assert.equal(result.target,10);
+ assert.throws(()=>studio.probeSummary(rows.slice(1)));
+ assert.throws(()=>studio.probeSummary([{number:1,reliable:true,deck_b_ms:null}]));
+});
+test("only complete historical mix points can open an audition",()=>{
+ const a="a".repeat(24),b="b".repeat(24);
+ const points=studio.probePoints({transition:[a,b,180,.05,16]});
+ assert.equal(points.start,.05);assert.equal(points.a,a);
+ for(const transition of [null,["../",b,180,0,8],[a,b,3,0,8],[a,b,180,-1,8],[a,b,180,0,19]])
+  assert.equal(studio.probePoints({transition}),null);
+});
 const queue = Array.from("abcdef",id=>({id,title:id,ms:200000}));
 const mixRows=()=>queue.slice(0,3).map((t,i)=>({...t,bpm:120,key:"8A",marks:{in:2,out:22,fade:i===0?8:4}}));
 test("each set source starts once and middle decks overlap at both ends",()=>{
@@ -391,6 +411,33 @@ test("bass envelopes keep the incoming and outgoing controls independent",()=>{
   assert.ok(Math.abs(studio.levelAt(1,.5,true)**2-.5)<1e-8);
 });
 
+test("sync bass swap and blend follow A's drifting bars with faster and slower B",()=>{
+ for(const bpm of [116,124]){
+  const s=syncScene(bpm);
+  s.grid[1]={bpm,first:.2};
+  s.start=.2;
+  for(let k=0;k<=16;k++){
+   s.waves[0].kicks[33404+k*100+Math.min(k,10)]=1;
+   s.waves[1].kicks[Math.round((.2+k*60/bpm)*200)]=1;
+  }
+  const plan=sync.syncPlan(s);
+  assert.equal(plan.local,true);
+  assert.ok(Math.abs(plan.barTimes[2]-4)>.01);
+  for(const shift of [-1,0,1]){
+   const swap=studio.bassTiming({...s,...plan,shift});
+   // The initial median is 10 ms. Relative bar anchors are 2.010, 4.030 and 6.040.
+   assert.ok(Math.abs(swap.point-[3.525,4.03,4.5325][shift+1])<1e-6);
+   assert.ok(Math.abs(plan.warp.at(swap.point)-(8+shift)*60/bpm)<.015);
+   for(const bassMode of ["swap","blend"]){
+    const mix={...s,...plan,bassMode,swap};
+    const [a,b]=[0,1].map(i=>studio.bassEnvelope(mix,i));
+    assert.deepEqual(a.map(x=>x[0]),b.map(x=>x[0]));
+    assert.ok(Math.abs((a[0][0]+a[1][0])/2-swap.point)<1e-7);
+    assert.equal(a[1][1],-24);assert.equal(b[1][1],0);
+   }
+  }
+ }
+});
 test("preview sends both bass ramps to the same beat and chains filters and echoes",()=>{
   const events=[];
   const parameter=()=>({

@@ -260,7 +260,7 @@ def series(count, resume=None, legacy_source=None):
                 time.sleep(10)
                 continue
             seen += 1
-            row = dict(number=seen,source=source,time=int(time.time()),deck_b_ms=offset,reliable=offset is not None,
+            row = dict(number=seen,target=count,source=source,time=int(time.time()),deck_b_ms=offset,reliable=offset is not None,
                        fade=pair["fade"],beats=pair["beats"],bpm=info["current"].get("bpm"),**details)
             if resume and seen == len(rows)+1:
                 row["resumed_from"] = resume

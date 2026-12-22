@@ -623,7 +623,7 @@ function explainMix(s,mix){
  const rows=[
   ["Tempo",tempo],
   ["Länge",lengthReason(p,mix)],
-  ["Mixpunkte",p?.cue?"Cue berücksichtigt":"Automatisch gewählt"],
+ ["Mixpunkte",s.historyNumber?"Aus Messprotokoll":p?.cue?"Cue berücksichtigt":"Automatisch gewählt"],
   ["Outro A",delta===null?"Keine sichere Marke":delta===0?"Start am Outro":(Math.abs(delta)/1000).toFixed(3)+" s "+(delta>0?"nach dem Outro":"vor dem Outro")],
   ["Camelot · ergänzender Hinweis",harmony(a.key,b.key)],
   ["Gesang","Überlagerung ungeprüft"]
@@ -649,21 +649,129 @@ function showProbe(row){
  $("probeResult").dataset.grade=result.grade;
  $("probeResult").textContent=result.text;
 }
+let probeRows=[],probeRevision=0,probeSignature=null;
+function probeSummary(rows){
+ if(!Array.isArray(rows)||rows.length>100)throw Error();
+ const values=[];
+ let target=null;
+ for(const [i,r] of rows.entries()){
+  probeReading(r);
+  if(r.number!==i+1||typeof r.reliable!=="boolean"||
+     (r.reliable?!Number.isFinite(r.deck_b_ms):r.deck_b_ms!==null))throw Error();
+  if(r.reliable)values.push(r.deck_b_ms);
+  if(Number.isInteger(r.target)&&r.target>=r.number&&r.target<=100)target=r.target;
+ }
+ values.sort((a,b)=>a-b);
+ const mid=Math.floor(values.length/2);
+ const median=values.length?(values[mid]+values[Math.floor((values.length-1)/2)])/2:null;
+ return {target:target>=rows.length?target:null,valid:values.length,median};
+}
+function probePoints(row){
+ const key=row.transition;
+ if(!Array.isArray(key)||key.length!==5||!key.slice(0,2).every(id=>typeof id==="string"&&/^[a-f0-9]{24}$/.test(id)))return null;
+ const [a,b,end,start,fade]=key;
+ if(![end,start,fade].every(Number.isFinite)||end<fade||start<0||fade<1||fade>16.001)return null;
+ return {a,b,end,start,fade};
+}
+async function openProbe(row){
+ const p=probePoints(row);
+ if(!p)return;
+ const revision=++probeRevision;
+ set("probeNote","Lade Titelpaar …");
+ try{
+  const response=await fetch("/api/probes/"+p.a+"/"+p.b,{signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error();
+  const [a,b]=await response.json();
+  if(revision!==probeRevision||location.hash!=="#studio")return;
+  if(a.id!==p.a||b.id!==p.b||!(p.end<=a.ms/1000+.001&&p.start+p.fade<=b.ms/1000+.001))throw Error();
+  const description="Messung #"+row.number+" · lokal rekonstruierte Blende";
+  inspect({current:a,queue:[b],live:true,mix:{pair:p,analysis:a.analysis,nextAnalysis:b.analysis,
+   reason:description}},true,row.number);
+  set("probeNote","Mix vorhören spielt die lokalen Dateien mit den gespeicherten Mixpunkten.");
+  $("mixPanel").scrollIntoView({block:"nearest"});
+ }catch{if(revision===probeRevision)set("probeNote","Titelpaar oder passende Mixpunkte nicht verfügbar.")}
+}
+function renderProbes(rows,manual){
+ const {target,valid,median}=probeSummary(rows);
+ probeRows=rows;
+ $("probeAuto").hidden=!manual;
+ $("probeProgress").hidden=!target;
+ if(target){$("probeProgress").max=target;$("probeProgress").value=rows.length}
+ set("probeCount",(manual?"Datei · ":"")+rows.length+(target?" von "+target:" Messungen")+
+  " · "+valid+" verwertbar"+(median==null?"":" · Median "+median.toLocaleString("de-CH")+" ms"));
+ if(rows.length){
+  showProbe(rows.at(-1));
+  if(manual)$("probeResult").textContent+=" · Datei";
+ }
+ else{
+  latestProbe=null;set("probeResult","Keine Messung");set("probeMatch","");$("probeResult").dataset.grade="";
+ }
+ const list=$("probeRows");
+ list.replaceChildren();
+ for(const row of [...rows].reverse()){
+  const reading=probeReading(row);
+  if($("probeFilter").checked&&reading.grade==="good")continue;
+  const line=document.createElement("div"),label=document.createElement("span");
+  label.className="ampel";label.dataset.grade=reading.grade;
+  label.textContent=reading.text;
+  line.append(label);
+  if(row.resumed||row.resumed_from)line.append("Fortsetzung");
+  const p=probePoints(row);
+  if(p){
+   line.append(p.fade.toFixed(1)+" s");
+   const button=document.createElement("button");
+   button.textContent="Im Inspector öffnen";
+   button.onclick=()=>openProbe(row);
+   line.append(button);
+  }else line.append("Ohne Mixpunkte");
+  list.append(line);
+ }
+ set("probeNote",!rows.length?"Keine Messungen vorhanden.":!list.childElementCount?"Keine passenden Messungen.":"");
+}
+async function refreshProbes(){
+ if(location.hash!=="#studio"||document.hidden||$("probeFile").dataset.manual)return;
+ const revision=probeRevision;
+ try{
+  const response=await fetch("/api/probes",{cache:"no-store",signal:AbortSignal.timeout(4000)});
+  if(!response.ok)throw Error();
+  const rows=await response.json(),signature=JSON.stringify(rows);
+  if(revision!==probeRevision||signature===probeSignature)return;
+  renderProbes(rows,false);probeSignature=signature;
+ }catch{
+  if(revision===probeRevision){probeSignature=null;set("probeNote","Aktualisierung fehlgeschlagen. Messreihe als Datei laden.")}
+ }
+}
+$("probeFilter").onchange=()=>renderProbes(probeRows,!!$("probeFile").dataset.manual);
+$("probeAuto").onclick=()=>{
+ probeRevision++;delete $("probeFile").dataset.manual;probeSignature=null;
+ renderProbes([],false);refreshProbes();
+};
+setInterval(refreshProbes,10000);
+window.addEventListener("hashchange",()=>{probeRevision++;refreshProbes()});
+refreshProbes();
 $("probeFile").onchange=async e=>{
  const file=e.target.files[0];
  if(!file)return;
  e.target.value="";
+ const revision=++probeRevision;
  try{
   if(file.size>1024*1024)throw Error();
-  const rows=(await file.text()).trim().split(/\r?\n/);
-  showProbe(JSON.parse(rows.at(-1)));e.target.dataset.manual="1";
-  $("probeResult").textContent+=" · Datei";
+  const rows=(await file.text()).trim().split(/\r?\n/).map(line=>JSON.parse(line));
+  if(revision!==probeRevision)return;
+  renderProbes(rows,true);e.target.dataset.manual="1";
  }catch{
-  latestProbe=null;$("probeMatch").textContent="";$("probeResult").dataset.grade="";
-  $("probeResult").textContent="Keine gültige Messreihe";
+  if(revision===probeRevision)set("probeNote","Keine gültige Messreihe. Bisherige Auswahl bleibt erhalten.");
  }
 };
 function bassTiming(s){
+ if(s.barTimes?.length>1){
+  // Both decks share A's output clock after stretching B.
+  const bars=s.barTimes.length-1,center=bars*2;
+  const min=1-center,max=center-1,shift=Math.max(min,Math.min(max,Math.round(s.shift||0)));
+  const index=center+shift,bar=Math.floor(index/4);
+  const beat=(s.barTimes[bar+1]-s.barTimes[bar])/4;
+  return {point:s.barTimes[bar]+index%4*beat,shift,min,max,beat};
+ }
  const bpm=s.grid[0]?.bpm||s.tracks[0].bpm;
  const beat=bpm>=40&&bpm<=300?60/bpm:null;
  const middle=s.fade/2,first=s.grid[0]?.first;
@@ -1398,11 +1506,11 @@ async function playTransition(s,queue=null){
   set(outputId,s.warp?"Sync-Hörprobe · A unverändert · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
-function inspect(data,previewFinished=false){
- studioData=data;syncQueue(data);
+function inspect(data,previewFinished=false,historyNumber=null){
+ if(!historyNumber){studioData=data;syncQueue(data)}
  const a=data?.current,b=data?.queue?.[0],p=data?.mix?.pair;
  $("inspector").hidden=location.hash!=="#studio";
- if(!$("inspector").hidden&&scene?.pinned)return;
+ if(!historyNumber&&!$("inspector").hidden&&scene?.pinned)return;
  if(!$("inspector").hidden&&scene&&!previewFinished){
   // Icecast can announce B halfway through A → B. Keep A's own clock and both decks.
   if(!scene.custom&&scene.clock?.origin==null&&scene.liveZero==null&&a?.id===scene.tracks[1].id)
@@ -1412,7 +1520,7 @@ function inspect(data,previewFinished=false){
    return;
   }
  }
- $("pinMix").textContent="Paar festhalten";
+ $("pinMix").textContent=historyNumber?"Zurück zu Live":"Paar festhalten";
  $("pinMix").disabled=!data?.live||!a?.ms||!b?.ms||$("inspector").hidden;
  if(data?.mix?.probe&&!$("probeFile").dataset.manual)showProbe(data.mix.probe);
  if($("inspector").hidden||!data?.live||!a?.ms||!b?.ms){
@@ -1431,7 +1539,11 @@ function inspect(data,previewFinished=false){
  if(!grid[1]&&p?.beats&&b.bpm>0){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
- const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase};
+ const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber};
+ set("planHeading",historyNumber?"Messverlauf · Hörprobe":"Auto-DJ · nächster Übergang");
+ if(historyNumber){
+  $("mixEditor").hidden=true;$("editMix").setAttribute("aria-expanded","false");
+ }
  $("mixClock").textContent="";
  cancelAnimationFrame(needleFrame);
  needleFrame=requestAnimationFrame(animateInspector);
@@ -1448,7 +1560,7 @@ function inspect(data,previewFinished=false){
  $("mixPanel").hidden=false;$("listenMix").disabled=true;$("editMix").disabled=true;$("needle").hidden=true;
  $("mixEditor").inert=true;
  $("mixWaves").getContext("2d").clearRect(0,0,$("mixWaves").width,$("mixWaves").height);
- set("inspectMode",(p?.beats?p.beats+" Beats":"Standardblende")+" · "+fade.toFixed(1)+" s");
+ set("inspectMode",(historyNumber?"Messung #"+historyNumber:p?.beats?p.beats+" Beats":"Standardblende")+" · "+fade.toFixed(1)+" s");
  [a,b].forEach((t,i)=>{
   const id=i?"B":"A";
   set("deck"+id,t.artist+" – "+t.title);
@@ -2359,7 +2471,7 @@ function syncPlan(s){
   return {error:"Kein Platz für den vollständigen Sync vor dem Titelende · Mixpunkt früher setzen."};
  const warp=tempoWarp(a,b,32*pb),tail=warp.ramp+2;
  if(start+warp.at(warp.fade+tail)+.1>s.bounds.second)return {error:"Deck B ist für die Rückführung zu kurz."};
- return {end:out+warp.fade,start,fade:warp.fade,warp,tail,bars,local,
+ return {end:out+warp.fade,start,fade:warp.fade,warp,tail,bars,local,barTimes:a,
   grid:[{...ga,first:out},{...gb,first:start}],estimated:ga.estimated||gb.estimated};
 }
 // Approximate the audit's 38–145 Hz band at 8 kHz, in 10 ms windows.

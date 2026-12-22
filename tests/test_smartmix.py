@@ -19,6 +19,16 @@ class SmartTest(unittest.TestCase):
             log.write_text('{"number":3,"deck_b_ms":null,"reliable":false}\n')
             self.assertEqual(m.last_probe(), dict(number=3, deck_b_ms=None, reliable=False))
 
+    def test_history_limits_fields_and_handles_partial_writes(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
+            log = Path(folder)/"mix-probe-124.jsonl"
+            log.write_text('{"number":1,"target":10,"deck_b_ms":0,"reliable":true,"title":"private"}\n'
+                           '{"number":2,"deck_b_ms":null,"reliable":false,"resumed_from":"private"}\n'
+                           '{"number":3')
+            self.assertEqual(m.probe_history(), [
+                dict(number=1, target=10, deck_b_ms=0, reliable=True),
+                dict(number=2, deck_b_ms=None, reliable=False, resumed=True)])
+
     def setUp(self):
         self.track = dict(cues=[1000,179000],bpm=120)
         self.info = dict(bpm=120,seconds=180,intro=12,outro=168,tail=180,

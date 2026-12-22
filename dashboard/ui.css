@@ -397,3 +397,18 @@ main#dashboard select option:disabled{color:#8899ad}
  main#dashboard select option:enabled:is(:hover,:focus-visible){background:#353453;color:#f3efff}
  main#dashboard select option::checkmark{order:1;margin-left:auto;color:#77e6f8}
 }
+#probeHistory{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#101928;font-size:14px}
+#probeHistory summary{cursor:pointer;font-weight:650}
+#probeCount,#probeNote{color:var(--soft);font-weight:400;margin-left:8px}
+#probeHistory progress{accent-color:var(--deckB);width:130px}
+.probeTools,#probeRows>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}
+#probeRows{max-height:230px;overflow:auto;font-variant-numeric:tabular-nums}
+#probeRows>div{border-top:1px solid var(--line)}
+#probeRows button{margin-left:auto}
+#probeRows [data-grade=good]{color:#61e8c2}
+#probeRows [data-grade=check]{color:#ffc36a}
+#probeRows [data-grade=poor]{color:#ff8d97}
+#probeHistory button{border:1px solid var(--line);border-radius:8px;background:#1b293e;color:var(--deckB);padding:6px 12px}
+#probeHistory button:hover{border-color:var(--deckB)}
+#probeHistory .probeFile{margin-left:auto}
+#probeNote{display:block;margin:6px 0 0}
