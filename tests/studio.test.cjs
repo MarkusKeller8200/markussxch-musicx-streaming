@@ -79,6 +79,48 @@ test("sync follows a measured tempo change and rejects sparse kicks",()=>{
  s.waves[0].kicks.fill(0);
  assert.equal(sync.syncPlan(s).local,false);
 });
+test("preview profile uses actual mix points and maps B to the tempo of A",()=>{
+ for(const bpm of [116,120,124]){
+  const s=syncScene(bpm),p=sync.syncPlan(s);
+  const [a,b]=s.waves.map(w=>w.kicks);
+  for(let n=-8;n<28;n++){
+   a[Math.round((p.end-p.fade+n*.5)*200)]=1;
+   if(n>=0)b[Math.round((p.start+p.warp.at(n*.5))*200)]=1;
+  }
+  const profile=sync.syncProfile(s.waves,p);
+  assert.ok(profile.every(v=>v!=null&&Math.abs(v)<=5),String(profile));
+  p.start+=.1;
+  assert.ok(sync.syncProfile(s.waves,p).every(v=>v<-85&&v>-115));
+  b.fill(0);
+  assert.ok(sync.syncProfile(s.waves,p).every(v=>v===null));
+ }
+});
+test("8 kHz bass analysis finds offset in audio, not a silent passage",()=>{
+ const samples=new Float32Array(8000*20);
+ for(let k=0;k<40;k++){
+  for(let n=0;n<640;n++)samples[k*4000+n]=.7*Math.sin(2*Math.PI*80*n/8000);
+ }
+ const bass=sync.bassAttacks(samples);
+ const plan={fade:8,end:12,start:.4,grid:[{bpm:120}],warp:{at:t=>t}};
+ const profile=sync.syncProfile([{bass},{bass}],plan);
+ assert.ok(profile.every(v=>v!=null&&Math.abs(v-100)<=10),String(profile));
+ const silence=sync.bassAttacks(new Float32Array(samples.length));
+ assert.ok(sync.syncProfile([{bass},{bass:silence}],plan).every(v=>v===null));
+});
+test("profile rejects isolated or equally strong alternating attacks",()=>{
+ const s=syncScene(120),p=sync.syncPlan(s);
+ const [a,b]=s.waves.map(w=>w.kicks);
+ for(let n=0;n<24;n++)a[33404+n*100]=1;
+ b[204]=1;
+ assert.ok(sync.syncProfile(s.waves,p).every(v=>v===null));
+ for(let n=0;n<48;n++)b[204+n*50]=1;
+ assert.ok(sync.syncProfile(s.waves,p).every(v=>v===null));
+});
+test("estimated warning identifies edges and uncertainty independently",()=>{
+ assert.match(sync.syncWarning([61,0,-62,null,100]),/Start, Mitte, Ende.*1 von 5 Stellen unklar/);
+ assert.match(sync.syncWarning([-60,10,0,0,5]),/maximal 60 ms/);
+ assert.doesNotMatch(sync.syncWarning([null,0,0,0,0]),/maximal/);
+});
 function makeBuffer(n,length,sampleRate){
  const channels=Array.from({length:n},()=>new Float32Array(length));
  return {numberOfChannels:n,length,sampleRate,getChannelData:i=>channels[i]};

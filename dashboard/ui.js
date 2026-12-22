@@ -369,7 +369,7 @@ function reference(id){
     const k=Math.floor(i/80);
     outline[k]=Math.max(outline[k],Math.abs(samples[i]));
    }
-   return {outline,levels:energy(samples),kicks:kickEnvelope(samples)};
+   return {outline,levels:energy(samples),kicks:kickEnvelope(samples),bass:bassAttacks(samples)};
   })();
   references.set(id,loading);
   loading.catch(()=>{if(references.get(id)===loading)references.delete(id)});
@@ -2362,6 +2362,72 @@ function syncPlan(s){
  return {end:out+warp.fade,start,fade:warp.fade,warp,tail,bars,local,
   grid:[{...ga,first:out},{...gb,first:start}],estimated:ga.estimated||gb.estimated};
 }
+// Approximate the audit's 38–145 Hz band at 8 kHz, in 10 ms windows.
+function bassAttacks(samples){
+ function filter(hz,high){
+  const w=2*Math.PI*hz/8000,c=Math.cos(w),alpha=Math.sin(w)/Math.SQRT2;
+  const b=(1+(high?c:-c))/2/(1+alpha),a1=-2*c/(1+alpha),a2=(1-alpha)/(1+alpha);
+  let x1=0,x2=0,y1=0,y2=0;
+  return x=>{
+   const y=b*(x+(high?-2:2)*x1+x2)-a1*y1-a2*y2;
+   x2=x1;x1=x;y2=y1;y1=y;
+   return y;
+  };
+ }
+ const low=filter(145,false),high=filter(38,true);
+ const values=new Float32Array(Math.ceil(samples.length/80));
+ for(let i=0;i<samples.length;i++)values[Math.floor(i/80)]+=Math.abs(high(low(samples[i])));
+ for(let i=values.length-1;i>=3;i--)values[i]=Math.max(0,values[i]-values[i-3]);
+ values.fill(0,0,3);
+ return values;
+}
+// Compare repeating bass attacks on the preview clock. No audio is rendered here.
+function syncProfile(waves,plan){
+ const period=60/plan.grid[0].bpm, bins=Math.round(period*200);
+ const origin=plan.end-plan.fade;
+ function phase(deck,t){
+  const kicks=waves[deck].bass||waves[deck].kicks;
+  const rate=waves[deck].bass?100:200;
+  const lo=deck?Math.max(0,t-4*period):t-4*period,hi=t+4*period;
+  const hist=new Float64Array(bins),cycles=new Map();
+  let mass=0;
+  // A rise spans 30 ms. Exclude the cut itself and the preceding source audio.
+  for(let j=Math.round(lo*200)+6;j<Math.round(hi*200);j++){
+   const time=j/200;
+   const pos=deck?plan.start+plan.warp.at(time):origin+time;
+   const rise=kicks[Math.round(pos*rate)];
+   if(!(rise>.025))continue;
+   const bin=(Math.round(time/period*bins)%bins+bins)%bins;
+   hist[bin]+=rise;mass+=rise;
+   cycles.set(j,bin);
+  }
+  if(!mass)return null;
+  const peaks=hist.map((_,i)=>{
+   let sum=0;
+   for(let d=-4;d<=4;d++)sum+=hist[(i+d+bins)%bins];
+   return sum;
+  });
+  const best=Math.max(...peaks),center=peaks.indexOf(best);
+  const distance=i=>(i-center+bins*1.5)%bins-bins*.5;
+  if(best<.26*mass||peaks.some((v,i)=>Math.abs(distance(i))>10&&v>=.75*best))return null;
+  const hits=new Set();
+  for(const [j,i] of cycles)if(Math.abs(distance(i))<=4)hits.add(Math.round(j/200/period-center/bins));
+  if(hits.size<3)return null;
+  return (center+hist.reduce((n,v,i)=>n+(Math.abs(distance(i))<=4?distance(i)*v:0),0)/best)/bins;
+ }
+ return [0,.25,.5,.75,1].map(f=>{
+  const a=phase(0,f*plan.fade),b=phase(1,f*plan.fade);
+  return a==null||b==null?null:Math.round((b-a-Math.round(b-a))*period*1000);
+ });
+}
+function syncWarning(points){
+ const labels=["Start","25 %","Mitte","75 %","Ende"];
+ const high=points.flatMap((v,i)=>v!=null&&Math.abs(v)>60?[labels[i]]:[]);
+ const missing=points.filter(v=>v==null).length;
+ if(!high.length&&!missing)return "Bassimpulse an 5 Stellen geschätzt · maximal "+Math.max(...points.map(Math.abs))+" ms Versatz";
+ return [high.length?"Versatz über 60 ms geschätzt bei "+high.join(", "):"",
+         missing?missing+" von 5 Stellen unklar":""].filter(Boolean).join(" · ");
+}
 function prepareSync(s){
  if(!s.detected)s.detected=s.grid.map((grid,i)=>downbeat(s.waves[i],grid,i?"in":s.plan.end));
  const plan=syncPlan(s);
@@ -2375,6 +2441,12 @@ function prepareSync(s){
  }).join(" · ");
  set("syncInfo","Hörprobe · B "+b.bpm+" → "+a.bpm+" BPM für "+plan.bars+(plan.bars===1?" Takt":" Takte")+" · zurück über 8 Takte · "+origin+
   (plan.local?" · lokale Drift berücksichtigt":" · konstantes Raster, Drift unklar"));
+ const profile=syncProfile(s.waves,plan);
+ const hint=document.createElement("strong");
+ hint.textContent="Sync-Schätzung · "+syncWarning(profile);
+ hint.style.display="block";
+ if(profile.some(v=>v==null||Math.abs(v)>60))hint.style.color="#ffc477";
+ $("syncInfo").append(hint);
 }
 function stretchDeck(ctx,buffer,start,warp,seconds){
  // Waveform similarity overlap-add. One shared displacement keeps stereo coherent.

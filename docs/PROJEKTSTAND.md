@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+22.12.2026 · #114 — Studio schätzt die Beatphase vor dem Vorhören an fünf Stellen. 24 lokale Übergänge, 99 von 120 Messpunkten beidseitig auswertbar, davon 98 innerhalb von 20 ms zum Offline-Renderer. Fünf von sechs Stellen über 60 ms erkannt, eine unklar. Stichprobe zur Entwicklung, keine unabhängige Validierung. Keine Änderung am Sender.
+
 22.12.2026 · #112/#113 — Icecast meldete während der fünf fehlenden Messwerte einen aktiven Mount mit reinem Interpretenfeld als Titel. Künftige Messungen unterscheiden fehlende Zuordnung, fehlenden Mount und Abfragefehler. Keine rückwirkende Wertung. Offline 24 Paare geprüft, 21 vergleichbar. Nach Sync fünf über 60 ms, davon drei nur an den Rändern, eines auch innen und ein unvollständiges Profil. Keine Live-Korrektur.
 
 22.12.2026 · #111 — Studio hält auf Wunsch das Paar samt Taktkorrekturen bis zur Rückkehr zu Live oder zum Menüwechsel. Wechsel zwischen Mix und Sync startet die jeweilige Vorschau neu. #112 — Fünf fehlende Statuswerte im laufenden Dauertest von 13:01 bis 13:05 MEZ, gleiche Quelle davor und danach. Ursache offen.

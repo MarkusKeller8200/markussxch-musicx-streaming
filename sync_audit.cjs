@@ -32,12 +32,15 @@ function render({files,analysis,bounds,pair}){
  }
  const a=decode(0,8000,1,pair.end-skip+4),b=decode(1,8000,1,Math.max(48,130*60/analysis[1].bpm));
  const grid=analysis.map((info,i)=>sync.studioGrid(info,{},i?"in":"out"));
- const waves=[a,b].map(samples=>({kicks:sync.kickEnvelope(samples),levels:sync.energy(samples)}));
+ const waves=[a,b].map(samples=>({kicks:sync.kickEnvelope(samples),levels:sync.energy(samples),bass:sync.bassAttacks(samples)}));
  const detected=grid.map((g,i)=>sync.downbeat(waves[i],g,i?"in":pair.end,i?0:skip));
  if(process.argv[3]==="--bars")return {detected};
  const kicks=new Float32Array(skip*200+waves[0].kicks.length);
  kicks.set(waves[0].kicks,skip*200);
  waves[0].kicks=kicks;
+ const bass=new Float32Array(skip*100+waves[0].bass.length);
+ bass.set(waves[0].bass,skip*100);
+ waves[0].bass=bass;
  const plan=sync.syncPlan({...pair,bounds,grid,waves,detected});
  if(plan.error)return {error:plan.error};
  const seconds=plan.fade+plan.tail;
@@ -50,7 +53,7 @@ function render({files,analysis,bounds,pair}){
  const output=sync.stretchDeck({createBuffer:buffer},input,plan.start,plan.warp,seconds);
  const mono=output.getChannelData(0),right=output.getChannelData(1);
  for(let i=0;i<mono.length;i++)mono[i]=(mono[i]+right[i])*.5;
- return {a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,detected,
+ return {forecast:sync.syncProfile(waves,plan),a:envelope(a,8000),b:envelope(b,8000),render:envelope(mono,hz),skip,detected,
   out:plan.end-plan.fade,fade:plan.fade,local:plan.local,estimated:!!plan.estimated};
 }
 process.stdout.write(JSON.stringify(render(JSON.parse(fs.readFileSync(0,"utf8")))));

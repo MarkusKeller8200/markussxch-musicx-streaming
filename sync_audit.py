@@ -58,7 +58,7 @@ def compare(row, p, x, y):
     before = offsets(row["a"], row["b"], a, b, p["end"]-p["fade"]-row["skip"], p["start"], p["fade"])
     points = offsets(row["a"], row["render"], a, a, row["out"]-row["skip"], 0, row["fade"],
                      (0, .25, .5, .75, 1))
-    return dict(before_ms=before, after_ms=points[::2], sync_profile_ms=points,
+    return dict(before_ms=before, after_ms=points[::2], sync_profile_ms=points, forecast_ms=row.get("forecast"),
                 deviation_location=deviation_location(points), local=row["local"], estimated=row["estimated"])
 
 
