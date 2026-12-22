@@ -244,6 +244,8 @@
 <option value="0">Nach Raster</option><option value="1">+1 Beat</option>
 <option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
 <span id="syncInfo" role="status">Taktposition wird geprüft …</span></div>
+<div class="syncPreview"><button id="pilotListen" disabled>Auto-DJ vorhören</button>
+<span id="pilotReason" role="status"></span></div>
 <section id="phasePanel" hidden aria-label="Bassphase und Mixpunkte der Sync-Vorschau">
 <div class="phaseHead"><strong>Bassphase zum Raster</strong><span id="phaseStatus" role="status"></span></div>
 <div id="phaseGrid"></div>
@@ -357,6 +359,12 @@
 <section data-pages="stream"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">-</output></div><div class="row">Audioquelle <output id="source">-</output></div><div class="row">Sendestart <output id="start">-</output></div></section>
 </div>
 <section id="admin" data-pages="admin" hidden>
+<h2>Auto-DJ · Pilotbetrieb</h2>
+<p class="caption">Gilt für «Auto-DJ vorhören» im Live-Studio. Der Sender bleibt unverändert. Bei unsicherem Beatgrid blendet der Pilot klassisch über.</p>
+<div class="syncPreview"><label>Übergang <select id="pilotMode" disabled>
+<option value="classic">Klassisch überblenden</option>
+<option value="adaptive">Basswechsel nach Beatqualität</option></select></label>
+<button id="pilotSave" disabled>Speichern</button><span id="pilotStatus" role="status"></span></div>
 <h2>Monitoring · Datenvolumen</h2>
 <p class="caption">Die Abrechnung gilt für den Kalendermonat in der Zeitzone des Servers. 1 GB entspricht 1’000 MB.</p>
 <form id="mtForm">

@@ -4,6 +4,7 @@ const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const {execFileSync}=require("node:child_process");
 const source=fs.readFileSync(path.join(__dirname,"dashboard/ui.js"),"utf8");
 const sync={};
+vm.runInNewContext(source.slice(source.indexOf("function bassTiming("),source.indexOf("const issueInputs=")),sync);
 vm.runInNewContext(source.slice(source.indexOf("function energy("),source.indexOf("function locateSong(")),sync);
 vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),sync);
 const hz=44100;
@@ -43,6 +44,12 @@ function render({files,analysis,bounds,pair}){
  waves[0].bass=bass;
  const scene={...pair,bounds,grid,waves,detected};
  let plan=sync.syncPlan(scene);
+ if(process.argv[3]==="--pilot"){
+  const ratings=plan.error?[]:sync.syncChoices(scene,plan).map(p=>sync.rateSyncChoice(scene,p));
+  const mix=sync.pilotChoice(scene,ratings,"adaptive");
+  return {mode:mix.bassMode,reason:mix.reason,end:mix.end,start:mix.start,fade:mix.fade,
+   bass:[sync.bassEnvelope(mix,0),sync.bassEnvelope(mix,1)],bars:mix.barTimes};
+ }
  if(plan.error)return {error:plan.error};
  if(process.argv[3]==="--phases")return sync.syncChoices(scene,plan).map(option=>({
   variant:option.variant,a:sync.deckPhases(scene,option,0),b:sync.deckPhases(scene,option,1)

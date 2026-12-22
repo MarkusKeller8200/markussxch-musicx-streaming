@@ -122,6 +122,17 @@ def probe_status():
 REASONS = ("sync", "bass", "vocals", "early", "late", "level", "selection")
 
 
+def mix_policy(entry=None):
+    """Pilot only. Liquidsoap continues using the current on-air plan."""
+    with telemetry.database() as db:
+        if entry is not None:
+            if entry not in ({"mode": "classic"}, {"mode": "adaptive"}):
+                raise ValueError()
+            db.execute("INSERT OR REPLACE INTO settings VALUES('mix_policy',?)", (entry["mode"],))
+        row = db.execute("SELECT value FROM settings WHERE name='mix_policy'").fetchone()
+        return {"mode": "adaptive" if row and row[0] == "adaptive" else "classic"}
+
+
 def review_summary(entry=None):
     """One studio opinion per ordered pair, cue settings and preview effect."""
     path = rolling.STATE.with_name("studio-reviews.sqlite3")
@@ -132,7 +143,7 @@ def review_summary(entry=None):
         if (not isinstance(key, str) or len(key)>420 or not re.fullmatch(
                 r"musicx\.mix\.v1:[a-f0-9]{1,24}:\d+:[a-f0-9]{1,24}:\d+:vote:"
                 r"(fade|bass|up|down|echo):(none|cross|in|out|swap|blend|manual)"
-                r"(:-?\d+(\.\d+)?(e[+-]?\d+)?){11}", key)
+                r"(:-?\d+(\.\d+)?(e[+-]?\d+)?){11}(:sync)?", key)
                 or vote not in ("likeMix", "dislikeMix") or not isinstance(reasons,list)
                 or not all(r in REASONS for r in reasons) or len(set(reasons))!=len(reasons)
                 or (vote=="likeMix" and reasons)):
@@ -250,10 +261,12 @@ class Monitor(BaseHTTPRequestHandler):
             self.headers_for("application/json", 2)
             self.wfile.write(b"{}")
             return
-        if self.path in ("/api/reviews", "/api/traffic"):
+        if self.path in ("/api/reviews", "/api/traffic", "/api/mix-policy"):
+            policy = self.path == "/api/mix-policy"
             traffic = self.path == "/api/traffic"
             if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
-                    or self.headers.get("X-MusiCX") != ("traffic" if traffic else "review") or self.headers.get_content_type()!="application/json"):
+                    or self.headers.get("X-MusiCX") != ("mix-policy" if policy else "traffic" if traffic else "review")
+                    or self.headers.get_content_type()!="application/json"):
                 self.send_error(403)
                 return
             try:
@@ -263,7 +276,9 @@ class Monitor(BaseHTTPRequestHandler):
                 entry = json.loads(self.rfile.read(size))
                 if not isinstance(entry, dict):
                     raise ValueError()
-                if traffic:
+                if policy:
+                    body = json.dumps(mix_policy(entry)).encode()
+                elif traffic:
                     with telemetry.database() as db:
                         body = json.dumps(telemetry.preferences(db, entry)).encode()
                 else:
@@ -336,6 +351,12 @@ class Monitor(BaseHTTPRequestHandler):
                 body, mime = json.dumps(result, allow_nan=False).encode(), "application/json"
             except (ValueError, KeyError, OSError, TypeError):
                 self.send_error(404)
+                return
+        elif path == "/api/mix-policy":
+            try:
+                body, mime = json.dumps(mix_policy()).encode(), "application/json"
+            except (OSError, sqlite3.Error):
+                self.send_error(503)
                 return
         elif path == "/api/reviews":
             try:

@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
 const studio = {};
 const sync={};
+vm.runInNewContext(source.slice(source.indexOf("function bassTiming("),source.indexOf("const issueInputs=")),sync);
 vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),sync);
 function accents(hit){
  const kicks=new Float32Array(128*100),levels=Array(128*25).fill(-2);
@@ -108,17 +109,38 @@ test("suggestions favour small cue moves within 5 ms and require a meaningful im
  assert.equal(sync.suggestSync([{...base,peak:1,gridPeak:236},near]).pick,undefined);
  assert.equal(sync.suggestSync([{...base,peak:1,gridPeak:null},near]).pick,undefined);
 });
+test("pilot defaults to classic and only exchanges bass with reliable evidence",()=>{
+ const s=syncScene(120),plan={...sync.syncPlan(s),variant:"Basis"};
+ const choose=(peak,gridPeak,mode="adaptive",vote)=>sync.pilotChoice(s,[{peak,gridPeak,plan}],mode,vote);
+ assert.equal(choose(0,0,"classic").bassMode,"none");
+ assert.equal(choose(20,40).bassMode,"swap");
+ assert.equal(choose(21,40).bassMode,"blend");
+ assert.equal(choose(40,60).bassMode,"blend");
+ for(const [a,b] of [[null,0],[1,null],[41,40],[20,61]]){
+  const fallback=choose(a,b);
+  assert.equal(fallback.bassMode,"none");assert.equal(fallback.warp,undefined);
+  assert.equal(fallback.start,s.start);
+ }
+ assert.equal(choose(1,2,"adaptive",m=>m.bassMode==="swap"?"dislikeMix":null).bassMode,"blend");
+ assert.equal(choose(1,2,"adaptive",m=>m.bassMode==="blend"?"likeMix":null).bassMode,"blend");
+ assert.equal(choose(1,2,"adaptive",()=>"dislikeMix").bassMode,"none");
+ assert.equal(choose(35,40,"adaptive",()=>"dislikeMix").bassMode,"none");
+ const mix=choose(1,2);
+ assert.notEqual(sync.voteKey(mix),sync.voteKey({...mix,warp:null}));
+ assert.equal(mix.warp,plan.warp);
+});
 test("inspector offers an opt-in comparison and restores both original mix points",()=>{
  const s=syncScene(120);
  s.detected=[null,null];
  const node=()=>({dataset:{},style:{},children:[],append(...xs){this.children.push(...xs)},
   replaceChildren(){this.children=[]},setAttribute(k,v){this[k]=v},
   querySelectorAll(){return this.children.flatMap(g=>g.children).filter(b=>b.dataset?.deck)}});
- const nodes={},ctx={scene:s,audition:null,document:{createElement:node},
+ const nodes={},ctx={scene:s,audition:null,pilotMode:"adaptive",bassTiming:sync.bassTiming,document:{createElement:node},
   $:id=>nodes[id]??=node(),set:(id,v)=>{ctx.$(id).textContent=v}};
  vm.runInNewContext(source.slice(source.indexOf("function studioGrid("),source.lastIndexOf("setInterval(paintClock")),ctx);
  ctx.rateSyncChoice=(_,plan)=>({plan,peak:plan.earlierA===4&&plan.laterB===1?10:80,gridPeak:15});
  ctx.prepareSync(s);
+ assert.match(nodes.pilotReason.textContent,/Basswechsel.*A −4 Takte.*B \+1 Takt/);
  const initial=s.syncPlan;
  const button=nodes.phaseChoices.children.at(-1).children.at(-1);
  assert.equal(initial.earlierA,0);assert.equal(initial.laterB,0);

@@ -494,6 +494,30 @@ function paintClock(){
  set("mixAt",(pos===null?"Ab "+clockText(mix):"Mix ≈ "+time(new Date(c.origin+mix*1000)))+" · "+c.fade.toFixed(1)+" s");
 }
 let studioData, scene, audition, closeUp=false;
+let pilotMode="classic";
+async function pilotSettings(save=false){
+ const select=$("pilotMode"),button=$("pilotSave");
+ select.disabled=button.disabled=true;
+ try{
+  const res=await fetch("/api/mix-policy",{cache:"no-store",signal:AbortSignal.timeout(5000),
+   ...(save?{method:"POST",headers:{"Content-Type":"application/json","X-MusiCX":"mix-policy"},
+    body:JSON.stringify({mode:select.value})}:{})});
+  if(!res.ok)throw Error();
+  pilotMode=(await res.json()).mode==="adaptive"?"adaptive":"classic";
+  set("pilotStatus",save?"Gespeichert · nur Vorhören":"");
+ }catch{
+  pilotMode="classic";
+  set("pilotStatus","Einstellung nicht bestätigt · lokal klassisch");
+ }
+ select.value=pilotMode;
+ select.disabled=button.disabled=false;
+ if(scene?.ratings)showPilot(scene);
+}
+$("pilotSave").onclick=()=>pilotSettings(true);
+window.addEventListener("focus",()=>{
+ if(location.hash==="#studio"&&!$("pilotSave").disabled&&!audition)pilotSettings();
+});
+pilotSettings();
 function mixBounds(a,b,analysis){
  const length=a.ms/1000;
  const named=a.outro_ms/1000;
@@ -549,6 +573,8 @@ function selectMix(custom,save=false){
  $("feedback").inert=locked;
  $("bassPoint").inert=locked;$("bassManual").inert=locked;$("bassMode").disabled=locked;
  $("listenMix").disabled=!s.waves?.every(Boolean)||!!(custom&&error);
+ $("pilotListen").disabled=locked;
+ if(locked){s.ratings=null;set("pilotReason","")}
  $("syncListen").disabled=true;
  $("syncBeatA").disabled=$("syncBeat").disabled=locked||custom;
  if(locked){
@@ -867,7 +893,7 @@ function bassTiming(s){
   const beat=(s.barTimes[bar+1]-s.barTimes[bar])/4;
   return {point:s.barTimes[bar]+index%4*beat,shift,min,max,beat};
  }
- const bpm=s.grid[0]?.bpm||s.tracks[0].bpm;
+ const bpm=s.grid[0]?.bpm||s.tracks?.[0]?.bpm;
  const beat=bpm>=40&&bpm<=300?60/bpm:null;
  const middle=s.fade/2,first=s.grid[0]?.first;
  let point=middle;
@@ -890,11 +916,12 @@ function bassEnvelope(s,i){
  return [[left,i?db:0],[right,i?0:db]];
 }
 function voteKey(s){
- return [s.storage,"vote",s.style,s.bassMode,...bassEnvelope(s,0).flat(),...bassEnvelope(s,1).flat(),s.end,s.start,s.fade].join(":");
+ return [s.storage,"vote",s.style,s.bassMode,...bassEnvelope(s,0).flat(),...bassEnvelope(s,1).flat(),s.end,s.start,s.fade].join(":")+(s.warp?":sync":"");
 }
+function reviewKey(){return scene.heardKey||voteKey(scene)}
 const issueInputs=Array.from($("issues").querySelectorAll("input"));
 function vote(value){
- const key=voteKey(scene);
+ const key=reviewKey();
  try{
   let v=localStorage.getItem(key);
   if(value){
@@ -905,7 +932,8 @@ function vote(value){
   const reasons=(localStorage.getItem(key+":issues")||"").split(",");
   for(const el of issueInputs)el.checked=reasons.includes(el.value);
   for(const id of ["likeMix","dislikeMix"])$(id).setAttribute("aria-pressed",String(v===id));
-  $("voteStatus").textContent=v?"Im Browser gespeichert":"";
+  $("voteStatus").textContent=[scene.heardLabel,v?"Im Browser gespeichert":""].filter(Boolean).join(" · ");
+  if(value&&scene.ratings&&!audition)showPilot(scene);
   $("feedback").hidden=!v;$("issues").hidden=v!=="dislikeMix";
   $("reviewStatus").textContent="Studio-Eintrag je Variante ersetzen";
  }catch{$("feedback").hidden=true;$("voteStatus").textContent="Speicher gesperrt"}
@@ -915,7 +943,7 @@ function selectedIssues(){
 }
 $("issues").onchange=()=>{
  try{
-  localStorage.setItem(voteKey(scene)+":issues",selectedIssues().join(","));
+  localStorage.setItem(reviewKey()+":issues",selectedIssues().join(","));
   $("reviewStatus").textContent="Auswahl im Browser gespeichert";
  }catch{$("reviewStatus").textContent="Speicher gesperrt"}
 };
@@ -932,7 +960,7 @@ $("reviewStats").ontoggle=async()=>{
  }catch{$("totals").textContent="Studio-Auswertung nicht erreichbar. Lokale Hörbewertungen bleiben im Browser."}
 };
 $("saveReview").onclick=async()=>{
- const key=voteKey(scene),target=scene;
+ const key=reviewKey(),target=scene;
  $("saveReview").disabled=true;
  try{
   const vote=localStorage.getItem(key);
@@ -941,15 +969,16 @@ $("saveReview").onclick=async()=>{
    headers:{"Content-Type":"application/json","X-MusiCX":"review"},body:JSON.stringify({key,vote,reasons})});
   if(!response.ok)throw Error();
   renderTotals(await response.json());
-  if(target===scene&&voteKey(scene)===key&&vote===localStorage.getItem(key)&&reasons.join()===selectedIssues().join())
+  if(target===scene&&reviewKey()===key&&vote===localStorage.getItem(key)&&reasons.join()===selectedIssues().join())
    $("reviewStatus").textContent="Im Studio gespeichert";
  }catch{
-  if(target===scene&&voteKey(scene)===key)$("reviewStatus").textContent="Studio nicht erreichbar · Bewertung bleibt im Browser";
+  if(target===scene&&reviewKey()===key)$("reviewStatus").textContent="Studio nicht erreichbar · Bewertung bleibt im Browser";
  }finally{$("saveReview").disabled=false}
 };
 $("likeMix").onclick=()=>vote("likeMix");
 $("dislikeMix").onclick=()=>vote("dislikeMix");
 function updateStyle(s){
+ s.heardKey=s.heardLabel=null;
  s.style=$("transition").value;
  s.swap=bassTiming(s);s.shift=s.swap.shift;
  s.bassMode=$("bassMode").value;
@@ -1504,6 +1533,8 @@ function stopMix(){
  if(run){run.abort.abort();run.ctx.close().catch(()=>{})}
  $("listenMix").textContent="Mix vorhören";
  $("syncListen").textContent="Sync vorhören";
+ $("pilotListen").textContent="Auto-DJ vorhören";
+ if(run?.view?.pilot&&scene?.ratings)showPilot(scene);
  for(const button of $("phaseChoices").querySelectorAll("button"))button.disabled=false;
  if(run?.view){
   $("zoomMix").disabled=false;
@@ -1532,11 +1563,15 @@ $("pinMix").onclick=()=>{
 };
 function beginComparison(sync){
  if(!audition)return true;
- const switchMode=!!audition.view&&!!audition.view.warp!==sync;
+ const switchMode=!!audition.view&&(audition.view.pilot?"pilot":!!audition.view.warp)!==sync;
  stopMix();
  set("mixMessage",scene.summary);
  return switchMode;
 }
+$("pilotListen").onclick=()=>{
+ if(!beginComparison("pilot")||!scene?.ratings)return;
+ playTransition(showPilot(scene));
+};
 $("syncListen").onclick=()=>{
  if(!beginComparison(true))return;
  if(scene?.syncPlan){
@@ -1565,7 +1600,7 @@ async function playTransition(s,queue=null){
   $("needle").hidden=true;
   drawMix();
  }
- (queue||$(s.warp?"syncListen":"listenMix")).textContent="Stopp";set(outputId,"Lade Stereovorschau …");
+ (queue||$(s.pilot?"pilotListen":s.warp?"syncListen":"listenMix")).textContent="Stopp";set(outputId,"Lade Stereovorschau …");
  try{
   const ctx=run.ctx;
   await ctx.resume();
@@ -1600,6 +1635,11 @@ async function playTransition(s,queue=null){
    };
    src.start(when,offset,duration);
   });
+  if(!queue&&scene){
+   scene.heardKey=voteKey(s);
+   scene.heardLabel=s.pilot?"Auto-DJ · "+s.pilot:s.warp?"Sync · "+s.variant:"Mix";
+   vote();
+  }
   set(outputId,s.warp?"Sync-Hörprobe · "+(s.variant||"Sync-Plan")+" · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
@@ -1647,6 +1687,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  $("syncBeatA").value=$("syncBeat").value="auto";
  $("syncBeatA").disabled=$("syncBeat").disabled=true;
  $("syncListen").disabled=true;set("syncInfo","Taktposition wird geprüft …");
+ $("pilotListen").disabled=true;set("pilotReason","");
  $("phasePanel").hidden=true;
  explainMix(s,data.mix);$("feedback").hidden=true;$("voteStatus").textContent="";
  $("transition").value="fade";$("bassMode").value="none";$("bassMode").disabled=true;$("bassManual").hidden=true;
@@ -2724,6 +2765,36 @@ function suggestSync(choices){
   .sort((a,b)=>shift(a)-shift(b)||a.peak-b.peak||a.gridPeak-b.gridPeak)[0];
  return {pick,reason:pick.plan.variant+" · geschätzt maximal "+pick.peak+" ms zwischen den Decks"};
 }
+function pilotChoice(s,ratings,mode,opinion=()=>null){
+ function make(plan,bassMode,pilot,reason){
+  const mix={...s,...plan,shift:0,style:bassMode==="none"?"fade":"bass",bassMode,pilot,reason};
+  mix.swap=bassTiming(mix);
+  return mix;
+ }
+ const fade=reason=>make({},"none","Klassisch",reason);
+ if(mode!=="adaptive")return fade("Vorgabe im Adminbereich");
+ if(!ratings.length)return fade("Kein sicherer Sync-Plan");
+ const {plan,peak,gridPeak}=suggestSync(ratings).pick||ratings[0];
+ if(!Number.isFinite(peak)||!Number.isFinite(gridPeak)||peak>40||gridPeak>60)
+  return fade("Beatphase unklar oder Abweichung zu gross");
+ const reason=plan.variant+" · geschätzt max. "+peak+" ms zwischen Decks / "+gridPeak+" ms zum Raster";
+ const soft=make(plan,"blend","Weicher Basswechsel",reason);
+ const softVote=opinion(soft);
+ if(peak<=20&&gridPeak<=40){
+  const hard=make(plan,"swap","Basswechsel",reason);
+  const hardVote=opinion(hard);
+  if(hardVote==="likeMix"||hardVote!=="dislikeMix"&&softVote!=="likeMix")return hard;
+  soft.reason+=" · nach Hörbewertung";
+ }
+ return softVote==="dislikeMix"?fade("Basswechsel laut Hörbewertung ungeeignet"):soft;
+}
+function showPilot(s){
+ const mix=pilotChoice(s,s.ratings,pilotMode,m=>{
+  try{return localStorage.getItem(voteKey(m))}catch{return null}
+ });
+ set("pilotReason",mix.pilot+" · "+mix.reason);
+ return mix;
+}
 function showPhases(s,plan){
  const table=$("phaseGrid"),decks=[0,1].map(i=>deckPhases(s,plan,i));
  const warnings=[];
@@ -2755,10 +2826,12 @@ function prepareSync(s){
  s.syncPlan=plan.error?null:plan;
  $("syncListen").disabled=!!plan.error;
  $("phasePanel").hidden=!!plan.error;
- if(plan.error){set("syncInfo",plan.error);return}
+ if(plan.error){s.ratings=[];showPilot(s);set("syncInfo",plan.error);return}
  const choices=$("phaseChoices"),options=syncChoices(s,plan);
  choices.replaceChildren();
- const result=suggestSync(options.map(option=>rateSyncChoice(s,option)));
+ s.ratings=options.map(option=>rateSyncChoice(s,option));
+ showPilot(s);
+ const result=suggestSync(s.ratings);
  const suggestion=document.createElement("div");
  suggestion.className="syncSuggestion";
  const message=document.createElement("span");

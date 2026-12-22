@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Auto-DJ im Studio mit adaptivem Basswechsel, klassischer Rückfalloption, Hörbewertungen und Admin-Einstellung vorhören (#125).
+
 - Studio vergleicht lokale Sync-Varianten und bietet geeignete Mixpunkte zur Hörkontrolle an (#124).
 
 - Automatisches Live-Vorhören auf Dashboard und Live Studio mit 50 % Startlautstärke und Hinweis bei blockierter Wiedergabe (#123).

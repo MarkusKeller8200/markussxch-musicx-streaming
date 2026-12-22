@@ -15,6 +15,17 @@ REVIEW = dict(key="musicx.mix.v1:aa:180000:bb:200000:vote:fade:none:0:0:8:0:0:0:
 
 
 class ReviewTest(unittest.TestCase):
+    def test_mix_policy_is_opt_in_and_reversible(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(d.telemetry, "DB", Path(folder)/"test.db"):
+            self.assertEqual(d.mix_policy(), {"mode": "classic"})
+            d.mix_policy({"mode": "adaptive"})
+            for invalid in ({"mode": "live"}, {"mode": "adaptive", "live": True}, {}):
+                with self.assertRaises(ValueError):
+                    d.mix_policy(invalid)
+            self.assertEqual(d.mix_policy(), {"mode": "adaptive"})
+            d.mix_policy({"mode": "classic"})
+            self.assertEqual(d.mix_policy(), {"mode": "classic"})
+
     def test_probe_status_checks_actual_mount_and_lock(self):
         with patch.object(d.launcher,"probe_running",return_value=True) as running, \
              patch("stream_probe.latest_series",return_value=("private",6,None,"start")) as latest, \
@@ -91,6 +102,21 @@ class ReviewTest(unittest.TestCase):
 
 
 class DashboardTest(unittest.TestCase):
+    def test_pilot_endpoint(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.telemetry,"DB",Path(tmp)/"monitor.db"):
+            path = "/api/mix-policy"
+            port = self.server.server_port
+            for token,mode,status in [("traffic","adaptive",403),("mix-policy","live",400),
+                                      ("mix-policy","adaptive",200),("mix-policy","classic",200)]:
+                conn = HTTPConnection(d.HOST,port,timeout=5)
+                try:
+                    conn.request("POST",path,json.dumps({"mode":mode}),
+                                 {"Origin":f"http://{d.HOST}:{port}","Content-Type":"application/json","X-MusiCX":token})
+                    self.assertEqual(conn.getresponse().status,status)
+                finally:
+                    conn.close()
+                self.assertEqual(json.loads(self.get(path)[1])["mode"],mode if status==200 else "classic")
+
     def test_reviews(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling,"STATE",Path(tmp)/"state"):
             for origin,status in [("https://example.invalid",403),(f"http://{d.HOST}:{self.server.server_port}",200)]:
