@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 22.12.2026
 
+22.12.2026 · #149 · Lokaler MP3-Import mit separatem Importordner, ID3-Prüfung, TagStudio-Hinweisen und Schutz gegen bytegleiche Kopien. Auf separatem Dashboard mit synthetischer MP3 getestet. Der laufende Dauertest ab 23:33 Uhr bleibt unberührt. Import-API erst beim nächsten Dashboard-Start verfügbar. Keine automatische Aufnahme in die Rotation.
+
 22.12.2026 · #148 · Messverlauf → Im Inspector öffnen → Mix vorhören. Ab dem hörbaren Wechsel ist die Bewertung der unveränderten Messung mit Plan-ID zugeordnet. «Im Studio speichern» sichert Startversatz und Beatphase mit der Bewertung. Die letzten 20 verknüpften Einträge stehen unter Hörbewertungen im Studio. Dashboard-Neustart für neue API erforderlich.
 
 22.12.2026 · #147 · Im Messverlauf «Beatphase vor EQ» aufklappen. Die ersten drei Basswechsel der laufenden Reihe zeigen an fünf Positionen maximal 5, 6 und 2 ms geschätzten Versatz im Renderer. Der Startversatz im MP3-Stream ist separat. Automatische Ergänzung früherer Pläne ab Dashboard-Neustart, neue Protokolle ab nächstem Messstart.

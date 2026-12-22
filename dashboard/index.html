@@ -43,8 +43,21 @@
 </a></div><time id="clock"></time></header>
 <div id="library" hidden>
 <section class="libtop">
-<div class="libline"><h2 id="totals">Lokaler Katalog</h2><button id="refresh">Neu laden</button></div>
+<div class="libline"><h2 id="libraryTotals">Lokaler Katalog</h2><button id="refresh">Neu laden</button></div>
 <div id="coverage" class="caption" role="status"></div>
+<div id="importBox">
+<div id="dropMP3">
+<div><strong>MP3 hier ablegen</strong>
+<div class="caption">Bis 64 MiB pro Datei · lokale Kopie ohne automatische Ausstrahlung</div></div>
+<input id="importFiles" type="file" multiple accept=".mp3,audio/mpeg" hidden>
+<button type="button" id="pickMP3" disabled>Dateien wählen</button>
+<button type="button" id="sendMP3" hidden>Importieren</button>
+</div>
+<div id="importStatus" role="status" class="caption"></div>
+<progress id="importProgress" aria-label="Importfortschritt" hidden></progress>
+<div id="importReport"></div>
+</div>
+<label id="inboxFilter"><input type="checkbox" id="onlyImports"> Nur Importe <span id="importCount"></span></label>
 <div class="libfilters">
 <input id="search" type="search" aria-label="Musik durchsuchen" placeholder="Titel, Interpret, Album …">
 <select id="genre" aria-label="Genre"><option value="">Alle Genres</option></select>

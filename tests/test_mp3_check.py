@@ -23,6 +23,25 @@ AUDIO = (b"\xff\xfb\x90\x00" + bytes(413)) * 1300
 
 
 class UploadTest(unittest.TestCase):
+    def test_quality_grades_and_short_upload(self):
+        import io
+        import mp3_import as inbox
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder, patch.object(inbox,"ROOT",Path(folder)):
+            with self.assertRaises(ValueError):
+                inbox.receive(io.BytesIO(b"ID3"), 100)
+            self.assertEqual(list(Path(folder).iterdir()),[])
+            data=sample(4)
+            title=b"TIT2"+size(6)+bytes(3)+b"Track"
+            body=title+data[10:-len(AUDIO)]
+            path=Path(folder)/"test.mp3"
+            path.write_bytes(data[:6]+size(len(body))+body+AUDIO)
+            self.assertEqual(inbox.inspect_mp3(path)["check"]["grade"],"yellow")
+            with patch("dj_tags.read",return_value=dict(grid={"source":"TagStudioSX"},cues=[13000],outro_ms=13000)):
+                self.assertEqual(inbox.inspect_mp3(path)["check"]["grade"],"green")
+            path.write_bytes(path.read_bytes().replace(b"120",b"999"))
+            self.assertIn("bpm",inbox.inspect_mp3(path)["check"]["missing"])
+
     def test_portable(self):
         for version in (3, 4):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as folder:

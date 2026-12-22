@@ -8,8 +8,9 @@ import mp3_duration
 import music_library
 
 
-def check(path):
-    track = music_library.read_track(path, allow_filename=False)
+def check(path, *, track=None):
+    if track is None:
+        track = music_library.read_track(path, allow_filename=False)
     ms, method = mp3_duration.length_ms(path)
     dj = dj_tags.read(path, ms)
     missing = [key for key in ("title", "artist", "bpm", "key") if not track[key]]

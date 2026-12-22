@@ -4,6 +4,7 @@ import threading
 import tempfile
 from pathlib import Path
 import unittest
+from contextlib import closing
 from http.client import HTTPConnection
 from unittest.mock import patch, Mock
 
@@ -267,6 +268,44 @@ class DashboardTest(unittest.TestCase):
             return response.status, response.read()
         finally:
             conn.close()
+
+    def test_mp3_import_roundtrip_and_catalogue_isolation(self):
+        from test_mp3_check import sample
+        port = self.server.server_port
+        origin = f"http://{d.HOST}:{port}"
+        def upload(body, **changes):
+            headers={"Origin":origin,"Content-Type":"audio/mpeg","X-MusiCX":"import",**changes}
+            with closing(HTTPConnection(d.HOST,port,timeout=6)) as conn:
+                conn.request("POST","/api/imports",body,headers)
+                response=conn.getresponse()
+                return response.status,response.read()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.inbox,"ROOT",Path(tmp)/"inbox"), \
+             patch.object(d.library,"load",return_value=dict(tracks=[],skipped=0)) as catalog:
+            audio=sample(4)
+            self.assertEqual(upload(b"",Origin="https://outside.example")[0],403)
+            self.assertEqual(upload(b"",**{"Content-Type":"text/plain"})[0],415)
+            self.assertEqual(upload(b"",**{"Content-Length":str(d.inbox.LIMIT+1)})[0],413)
+            self.assertEqual(upload(b"not an mp3")[0],422)
+            self.assertEqual(list(d.inbox.ROOT.iterdir()),[])
+            status,response=upload(audio)
+            self.assertEqual(status,200)
+            track=json.loads(response)
+            self.assertNotIn("path",track)
+            self.assertEqual(track["title"],"")
+            self.assertEqual(track["check"]["grade"],"red")
+            self.assertEqual(track["check"]["missing"],["title","outro"])
+            self.assertEqual(upload(audio)[0],409)
+            self.assertEqual(json.loads(self.get("/api/imports")[1])["tracks"],[track])
+            self.assertEqual(json.loads(self.get("/api/library")[1])["tracks"],[])
+            self.assertEqual(self.get("/api/audio/"+track["id"],{"Range":"bytes=0-9"}),(206,audio[:10]))
+            original=Path(tmp)/"original.mp3"
+            original.write_bytes(sample(3))
+            entry=d.library.read_track(original)
+            catalog.return_value=dict(root=tmp,tracks=[entry],skipped=0)
+            self.assertEqual(upload(sample(3))[0],409)
+            check=json.loads(self.get("/api/library/"+entry["id"]+"/quality")[1])
+            self.assertIn("title",check["missing"])
+            self.assertEqual(original.read_bytes(),sample(3))
 
     def test_scope(self):
         for path in d.FILES:

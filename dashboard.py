@@ -11,6 +11,7 @@ import rolling
 import telemetry
 import re
 import music_library as library
+import mp3_import as inbox
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -283,9 +284,13 @@ class Monitor(BaseHTTPRequestHandler):
     def serve_track(self, kind, uid):
         try:
             catalog = library.load()
-            track = next(t for t in catalog["tracks"] if t["id"] == uid)
+            track = next((t for t in catalog["tracks"] if t["id"] == uid), None)
+            if track is None:
+                track = inbox.find(uid)
+                root = inbox.ROOT.resolve(strict=True)
+            else:
+                root = Path(catalog["root"]).resolve(strict=True)
             path = Path(track["path"]).resolve(strict=True)
-            root = Path(catalog["root"]).resolve(strict=True)
             if not path.is_relative_to(root) or path.suffix.lower() != ".mp3":
                 raise ValueError()
             stat = path.stat()
@@ -342,8 +347,49 @@ class Monitor(BaseHTTPRequestHandler):
             except OSError:
                 pass
 
+    def upload_mp3(self, host):
+        self.close_connection = True
+        if (self.client_address[0] != HOST or self.headers.get("Host") != host
+                or self.headers.get("Origin") != "http://"+host or self.headers.get("X-MusiCX") != "import"
+                or self.headers.get("Sec-Fetch-Site") == "cross-site"):
+            self.send_error(403)
+            return
+        if self.headers.get_content_type() != "audio/mpeg":
+            self.send_error(415)
+            return
+        sizes = self.headers.get_all("Content-Length", [])
+        if len(sizes)!=1 or not re.fullmatch("[0-9]{1,10}",sizes[0]) or "Transfer-Encoding" in self.headers:
+            self.send_error(400)
+            return
+        size = int(sizes[0])
+        if not 0 < size <= inbox.LIMIT:
+            self.send_error(413)
+            return
+        if not inbox.writer.acquire(blocking=False):
+            self.send_error(429)
+            return
+        try:
+            self.connection.settimeout(30)
+            body = json.dumps(inbox.receive(self.rfile, size)).encode()
+        except inbox.Duplicate:
+            self.send_error(409)
+            return
+        except (ValueError, IndexError):
+            self.send_error(422)
+            return
+        except (OSError, KeyError):
+            self.send_error(503)
+            return
+        finally:
+            inbox.writer.release()
+        self.headers_for("application/json", len(body))
+        self.wfile.write(body)
+
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        if self.path == "/api/imports":
+            self.upload_mp3(host)
+            return
         monitor = re.fullmatch(r"/api/playback/(claim|take|watch|release)", self.path)
         if monitor:
             token = self.headers.get("X-MusiCX-Player","")
@@ -477,6 +523,16 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
+        quality = re.fullmatch(r"/api/library/([a-f0-9]{24})/quality", path)
+        if path == "/api/imports" or quality:
+            try:
+                body = json.dumps(inbox.original(quality[1]) if quality else inbox.listing()).encode()
+            except (OSError, StopIteration, ValueError, IndexError, KeyError):
+                self.send_error(422)
+                return
+            self.headers_for("application/json", len(body))
+            self.wfile.write(body)
+            return
         listener = re.fullmatch(r"listen=([a-f0-9-]{36})",self.path.partition("?")[2])
         if path == "/musicx-test.mp3":
             channel_control.listen(self,listener[1] if listener else "")

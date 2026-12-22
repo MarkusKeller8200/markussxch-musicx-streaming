@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Lokale MP3-Uploads mit Qualitätsampel, TagStudio-Hinweisen und Duplikatprüfung in der Bibliothek (#149).
+
 - Hörbewertungen mit Startversatz und Beatphase der Messung speichern und auffällige Fälle zum Nachhören markieren (#148).
 
 - Beatphase bei Basswechseln an fünf Positionen vor dem EQ im Messverlauf prüfen (#147).

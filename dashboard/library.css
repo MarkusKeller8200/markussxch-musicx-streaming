@@ -8,7 +8,25 @@ body.library footer{display:none}
 #library #refresh,.song .listen{color:var(--v)}
 #library button:disabled{opacity:.42}
 .libfilters{margin:18px 0;display:grid;grid-template-columns:2fr 1.35fr 1.05fr .8fr .8fr auto;gap:9px}
-#totals{font-size:clamp(18px,2vw,26px)}
+#libraryTotals{font-size:clamp(18px,2vw,26px)}
+#importBox{margin:16px 0 10px}
+#dropMP3{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:1px dashed #537391;border-radius:14px;background:#112033;padding:16px}
+#dropMP3>div{flex:1 1 240px}
+#dropMP3.dragging{border-color:var(--b);background:#19354a}
+#library #sendMP3{background:#74e1fc;color:#092133;font-weight:650}
+#importProgress{display:block;width:100%;accent-color:var(--b)}
+#importStatus:not(:empty){padding:8px 0}
+#importReport{max-height:185px;overflow:auto;font-size:13px;overflow-wrap:anywhere}
+#importReport>div{border-bottom:1px solid var(--line);padding:6px 0}
+#inboxFilter{font-size:14px;cursor:pointer}
+#inboxFilter input{accent-color:var(--b)}
+#library .quality{font-size:12px;line-height:1.5;margin-top:4px;white-space:normal}
+#library button.quality{padding:2px 6px;background:transparent;color:var(--soft)}
+#library .quality summary{cursor:pointer;font-weight:600}
+#library [data-grade=green]{color:#61e8c2}
+#library [data-grade=yellow]{color:#ffc36a}
+#library [data-grade=red]{color:#ff949e}
+#library .quality p{margin:4px 0;color:#c3d2e4;overflow-wrap:anywhere}
 #coverage{margin-top:8px}
 #results{color:var(--b);font-weight:600}
 .collection{margin-top:14px;padding-top:8px}
