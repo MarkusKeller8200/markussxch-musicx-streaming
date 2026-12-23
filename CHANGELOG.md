@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Die CI führt die Studio-Tests zusätzlich aus. Bei reinen Layout- und ausgewählten Dashboard-Änderungen entfällt der Docker-Audiotest (#171).
+
 ## [0.1.0] – 2026-12-23
 
 ### In Kürze

@@ -206,7 +206,7 @@ timeout_minuten = 60
 # Workflow «pruefungen»: Prüfbefehl auf allen Zielsystemen, Fehler als Anmerkungen. Als Pflichtprüfung bzw. für
 # release_nach den Namen «pruefungen» verwenden.
 aktiv = true
-befehl = "python -m unittest discover -s tests && python pilot.py test" # lokaler Audiotest auf Linux
+befehl = "python -m unittest discover -s tests && node --test tests/studio.test.cjs && python ci_audio.py" # lokaler Audiotest auf Linux
 vorbereiten = ""                  # z. B. "npm ci", "composer install --no-interaction", "pip install -r requirements.txt"
 betriebssysteme = ["ubuntu-latest"] # auto: web → ubuntu; desktop → windows + macos; beides → alle drei
 betriebssysteme_beta = []         # bei Vorabversionen nur diese, z. B. ["windows-latest"]; leer = wie oben
