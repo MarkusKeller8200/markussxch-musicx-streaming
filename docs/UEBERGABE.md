@@ -1,6 +1,6 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
-23.12.2026 · #193 · MusiCXtream erscheint im Dashboard, im Player und auf beiden Projektseiten. Space Grotesk liegt mit OFL-Lizenz unter `site/`. Bestehende Dashboard- und Player-Prozesse liefern die neue Schrift erst nach ihrem nächsten Start aus. Den laufenden Dauertest dafür nicht unterbrechen. Stream-Namen, URLs und Exportformate bleiben stabil.
+23.12.2026 · #193 · Links oben steht die Wortmarke MusiCXtream, darunter «developed by MarKusSX». MusiCXtream erscheint im Dashboard, im Player und auf beiden Projektseiten. Space Grotesk liegt mit OFL-Lizenz unter `site/`. Bestehende Dashboard- und Player-Prozesse liefern die neue Schrift erst nach ihrem nächsten Start aus. Den laufenden Dauertest dafür nicht unterbrechen. Stream-Namen, URLs und Exportformate bleiben stabil.
 
 23.12.2026 · #192 · [MusiCXtream](BRANDING.md) ist als Produktname festgelegt. Dunkle Wortmarke freigegeben, helle Variante als Entwurf dokumentiert. Website und Medienablage verweisen auf das Konzept. Keine Änderungen an Anwendung, URLs oder technischen Namen.
 
