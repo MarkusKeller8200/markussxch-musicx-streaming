@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · #177, #179, #195 · Linux-Pilot mit 6295 Einträgen über 49,01 Stunden geplant. Der Testhörer empfing während des 37-sekündigen Ausfalls von Core und WebApp beide Titel und dekodierbares Audio. Der erste Lauf scheiterte danach beim sofortigen Statusabruf. Der Wiederanlauftest wartet jetzt auf die WebApp.
+
 23.12.2026 · #179 · Nach einem Neustart stellt der Sender die letzte Meldung erneut zu. Beim Planwechsel überspringt er direkte Wiederholungen.
 
 23.12.2026 · Entwicklung 0.3.1 · [Standalone-Pilot](plan/STANDALONE.md) und [API v1](API.md) für #177–#179, #194 und #195. #183, #184, #189 und #191 ergänzen Hilfe & Info. Lokaler Audiotest mit synthetischen Titeln, Core-Ausfall, Ersatz und neuer Revision bestanden. Die WebApp im Compose-Piloten dient der Überwachung. Windows-Studio bleibt separat. Offene Nachweise umfassen Linux-Integration, Windows-Rückweg, echte Ausfallmessung sowie Last und Dauerbetrieb auf NAS und gegebenenfalls VPS (#180, #196). Keine Hardwarefreigabe.

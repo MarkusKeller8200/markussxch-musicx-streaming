@@ -12,6 +12,8 @@ Unter «Hilfe & Info» findest du die installierte Version, Änderungen und Lize
 
 ### Technik
 
+- Der Linux-Test wartet nach dem Neustart auf eine Antwort der WebApp.
+
 - Nach einem Neustart stellt der Sender die letzte Meldung erneut zu. Beim Planwechsel überspringt er direkte Wiederholungen.
 
 - [API v1](docs/API.md), [Compose-Pilot und Lastmessung](docs/plan/STANDALONE.md) ergänzt. Der Dauerbetrieb auf Zielhardware ist noch offen.

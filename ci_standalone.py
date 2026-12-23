@@ -1,5 +1,6 @@
 """Disposable Linux test using only tracked files, random keys and synthetic music."""
 import json
+from http.client import HTTPException
 from pathlib import Path
 import secrets
 import shutil
@@ -24,8 +25,15 @@ def check(root):
         return build_opener(ProxyHandler({})).open(f"http://127.0.0.1:{port}{path}",timeout=7)
 
     def status():
-        with get(18081,"/api/status") as reply:
-            return json.load(reply)
+        deadline=time.monotonic()+20
+        while True:
+            try:
+                with get(18081,"/api/status") as reply:
+                    return json.load(reply)
+            except (OSError,HTTPException):
+                if time.monotonic()>=deadline:
+                    raise
+                time.sleep(.25)
 
     try:
         (root/"music").mkdir()
@@ -70,8 +78,9 @@ def check(root):
                         "-ac","1","-ar","8000","-f","s16le","pipe:1",data=audio,capture=True)
             assert len(pcm)>530000 and all(any(pcm[i:i+16000]) for i in range(0,len(pcm)-15999,16000))
             compose("start","core","web")
-            assert listener.read(4096)
-        before=status()["services"]["next_at"]
+            resumed=status()
+            assert resumed["live"] and listener.read(4096)
+        before=resumed["services"]["next_at"]
         compose("restart","-t","2","sender")
         for _ in range(35):
             time.sleep(2)
