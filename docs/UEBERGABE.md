@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · #192 · [MusiCXtream](BRANDING.md) ist als Produktname festgelegt. Dunkle Wortmarke freigegeben, helle Variante als Entwurf dokumentiert. Website und Medienablage verweisen auf das Konzept. Keine Änderungen an Anwendung, URLs oder technischen Namen.
+
 23.12.2026 · #175 · Core und Streaming werden gemeinsam gepflegt. [Programmplanung](CORE.md), [Schnittstelle](SCHNITTSTELLEN.md) und [Git-Archiv](archiv/core/README.md) liegen hier. Die [Core-Seite](https://markuskeller8200.github.io/markussxch-musicx-streaming/core/) und die [Streaming-Seite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) verwenden denselben Pages-Workflow. Nur das Verzeichnis `site/` wird als Website veröffentlicht. Alte externe Links auf die frühere Core-Adresse müssen angepasst werden. Der Dauertest läuft unverändert weiter.
 
 23.12.2026 · 0.3.0 · Dashboard, Player und Live-Studio. 13 Issues technisch abgenommen. [Prüfprotokoll](plan/VERSIONEN.md). Für [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) bleiben der Lautstärkeausgleich (#16), der Dauertest (#67), die Hörvergleiche und Mixkorrekturen (#68, #75, #102, #127), der Windows-Start und -Stopp (#85, #90), die schwankende WAV-Messung (#164) und die Actions-Anmeldung (#170) offen. Auch der Abhängigkeits-PR #2 ist dort eingeplant. Den laufenden Sender bis zur Auswertung von #67 nicht neu starten. Die lokale Messreihe hatte bei der Prüfung 809 Werte ohne Lücke.
