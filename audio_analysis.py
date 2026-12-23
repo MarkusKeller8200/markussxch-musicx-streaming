@@ -59,16 +59,22 @@ def accented_beat(bass, info, period, first, last):
 
 def phrase_grid(boundaries, period, first, last):
     """Require the same recurring interval and origin in both halves."""
-    from collections import Counter
-    for bars in (32,16,8):
+    for bars in (8,16,32):
         span = bars*4
         origins = []
         for half in boundaries:
             if len(half)<3:
                 return None
-            origin, hits = Counter(n%span for n in half).most_common(1)[0]
-            matches = [n for n in half if n%span==origin]
-            if hits*3 < len(half)*2 or sum(b-a==span for a,b in zip(matches,matches[1:]))<2:
+            points = set(half)
+            chains = {n%span for n in half if n+span in points and n+2*span in points}
+            if len(chains)!=1:
+                break
+            origin = next(iter(chains))
+            # Off-beat accents are not competing downbeats. Require an absolute
+            # majority among the remaining boundaries and no competing chain.
+            votes = sum(n%4==origin%4 for n in half)
+            matches = sum(n%span==origin for n in half)
+            if matches*2 <= votes:
                 break
             origins.append(origin)
         if len(origins)==2 and origins[0]==origins[1]:
@@ -152,7 +158,9 @@ def analyse_signal(bass, level, bpm, info=None):
             if result["downbeat"]:
                 result["downbeat"]["method"] = "bass" if accent else "sections"
                 if section:
-                    result["phrase"] = phrase_grid(boundaries,period,first,first+delta)
+                    phrase = phrase_grid(boundaries,period,first,first+delta)
+                    if phrase and abs(math.remainder(phrase["first"]-section["first"],4*period))<.0001:
+                        result["phrase"] = phrase
     # Round the energy boundaries down to a local beat. Never push an outro later.
     for name, phase in (("intro",first),("outro",last)):
         if result[name] is not None:
@@ -177,11 +185,11 @@ def attach(cache, tracks, rows):
     if not cache.is_file():
         return
     with closing(sqlite3.connect(cache,timeout=2)) as db:
-        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='audio_bars_v2'").fetchone():
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='audio_bars_v3'").fetchone():
             return
         if not tracks:
             return
-        query = "SELECT uid,size,stamp,data FROM audio_bars_v2"
+        query = "SELECT uid,size,stamp,data FROM audio_bars_v3"
         records = (db.execute(query+" WHERE uid=?", (tracks[0]["id"],))
                    if len(tracks)==1 else db.execute(query))
         entries = {uid:(size,stamp,data) for uid,size,stamp,data in records}
@@ -205,7 +213,7 @@ def cached(cache, track, path):
     unchanged()
     cache.parent.mkdir(parents=True,exist_ok=True)
     with closing(sqlite3.connect(cache,timeout=2)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS audio_bars_v2 (uid TEXT PRIMARY KEY,size INTEGER,stamp INTEGER,data TEXT)")
-        db.execute("INSERT OR REPLACE INTO audio_bars_v2 VALUES (?,?,?,?)",
+        db.execute("CREATE TABLE IF NOT EXISTS audio_bars_v3 (uid TEXT PRIMARY KEY,size INTEGER,stamp INTEGER,data TEXT)")
+        db.execute("INSERT OR REPLACE INTO audio_bars_v3 VALUES (?,?,?,?)",
                    (track["id"],track["size"],track["stamp"],json.dumps(result)))
     return result

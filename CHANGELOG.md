@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Abschnittswechsel abseits der Eins bei der Phrasenschätzung getrennt behandeln und konkurrierende Muster verwerfen (#153).
+
 - Sperren vor Fehlerantworten bei MP3-Import, ID3- und Audioanalyse freigeben (#154).
 
 - Phrasen über 8, 16 und 32 Takte für den Auto-DJ schätzen und Pegelsprünge am dekodierten Stream im Messverlauf kennzeichnen (#153, #28).

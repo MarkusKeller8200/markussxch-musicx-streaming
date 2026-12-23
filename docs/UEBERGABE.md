@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · #153 · Phrasenprüfung berücksichtigt aufeinanderfolgende Abschnittswechsel auf derselben Taktposition. 76 lokale Titel geprüft, davon 67 stabile Raster, 20 geschätzte Taktanfänge und ein eindeutiges 16-Takt-Muster. Kein echtes Paar für die automatische Phrasenblende in dieser Stichprobe. Anzeige der Schätzung über isolierte Dashboard-API geprüft. Neue Streammessung mix-probe-1797983890456692000.jsonl gestartet. #67 läuft seit 22.12.2026 23:33 MEZ.
+
 23.12.2026 · #154 · ID3-Prüfung, Import und Audioanalyse geben ihre Sperren vor Fehlerantworten frei. Weitere Stichprobe #153 mit 60 Titeln, 53 stabile Raster und 18 geschätzte Taktanfänge. Kein sicher wiederkehrendes Phrasenmuster unter den strengen Kriterien. #67 weiterhin ohne Neustart prüfen.
 
 23.12.2026 · #153, #28, #68 · Phrasenerkennung und Streampegel im Messverlauf. In 16 Titeln kein hinreichend sicheres Phrasenpaar. Synthetische Muster über 8, 16 und 32 Takte erkannt. Acht Stereo-Proben mit unterschiedlichen Tempi im Modus prefer ergaben sechs Basswechsel, eine weiche Blende und eine klassische Rückfallblende. Maximal 22 ms an den verwertbaren Punkten vor EQ bei den sieben adaptiven Proben. Kein Nachweis der hörbaren Phase am Ausgang. Neue Pegelmessung nach regulärem Start von Dashboard und Messreihe prüfen. #67 läuft weiter.

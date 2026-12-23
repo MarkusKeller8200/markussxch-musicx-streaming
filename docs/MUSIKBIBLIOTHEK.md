@@ -18,7 +18,7 @@ Bei bestehenden Titeln «ID3 prüfen» wählen. Die Prüfung verwendet weder Dat
 
 Nach einem Upload in der Bibliothek startet die Analyse automatisch. Bei vorhandenen Titeln «Audio analysieren» am Titel oder für die gefilterte Auswahl wählen. «Stoppen» lässt den aktuellen Titel fertiglaufen. Beim nächsten Durchlauf überspringt MusiCX bereits analysierte Dateien. Das Browserfenster für die Sammelprüfung offen lassen.
 
-FFmpeg dekodiert jeweils eine MP3 von 30 Sekunden bis 30 Minuten. Zwischen zwei Titeln einer Sammelprüfung liegt eine halbe Sekunde Pause. Die Ergebnisse liegen lokal in der Tabelle `audio_bars_v2` der Qualitätsdatenbank. Bei geänderter Grösse oder Änderungszeit den Katalog aktualisieren und erneut analysieren. Für ältere Ergebnisse ohne Phrasenanalyse die Auswahl einmal neu analysieren.
+FFmpeg dekodiert jeweils eine MP3 von 30 Sekunden bis 30 Minuten. Zwischen zwei Titeln einer Sammelprüfung liegt eine halbe Sekunde Pause. Die Ergebnisse liegen lokal in der Tabelle `audio_bars_v3` der Qualitätsdatenbank. Bei geänderter Grösse oder Änderungszeit den Katalog aktualisieren und erneut analysieren. Für ältere Ergebnisse ohne Phrasenanalyse die Auswahl einmal neu analysieren.
 
 MusiCX schätzt Intro und Outro aus dem Lautstärkeverlauf. Fehlt ein brauchbarer BPM-Wert, sucht die Analyse im Basssignal nach einem regelmässigen Puls. Die Beatphase am Anfang und Ende wird innerhalb einer Beatlänge verglichen. Mehr als 45 ms Unterschied markieren eine Abweichung. Das kann auch an einer ungenauen BPM-Angabe liegen. Schwache Impulse oder ein fehlender Pegelabfall bleiben als unsicher bzw. unklar sichtbar.
 
@@ -32,7 +32,7 @@ Die Schätzung bestätigt keine musikalische Eins. Sie verändert weder MP3, ID3
 
 ### Phrasen von 8, 16 oder 32 Takten
 
-MusiCX vergleicht Abschnittswechsel in beiden Titelhälften. Pro Hälfte müssen mindestens zwei direkte Wiederholungen im gleichen Abstand vorliegen und mindestens zwei Drittel der Wechsel zum gleichen Raster passen. Stimmen beide Hälften und die Schätzung der Eins überein, zeigt die Bibliothek die Phrasenlänge und den Rasterbeginn.
+MusiCX vergleicht Abschnittswechsel in beiden Titelhälften. Pro Hälfte müssen mindestens drei aufeinanderfolgende Phrasenanfänge im gleichen Abstand vorliegen. Die Mehrheit der Wechsel auf der geschätzten Eins muss zum Raster passen. Ein konkurrierendes Muster im selben Abstand schliesst die Schätzung aus. Stimmen beide Hälften und die Schätzung der Eins überein, zeigt die Bibliothek die Phrasenlänge und den Rasterbeginn.
 
 Die Planung bevorzugt zwei passende Phrasenanfänge, wenn keine ausgewählten Cues dagegenstehen. Dafür darf der Start auf A höchstens zwei Takte vorgezogen und auf B höchstens zwei Takte verschoben werden. Grenzen für Outro, Einstieg und Breaks gelten weiterhin. Unter «Warum diese Blende?» steht die Grundlage des Plans. Eine spätere Anpassung im Renderer oder eine manuelle Hörprobe kann davon abweichen.
 

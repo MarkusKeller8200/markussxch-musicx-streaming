@@ -32,6 +32,9 @@ class AnalysisTest(unittest.TestCase):
             self.assertEqual(a["phrase"],dict(first=2.5,last=2.5,bars=bars))
         self.assertIsNone(audio.phrase_grid([[0,32,64],[100,132,164]],.5,0,0))
         self.assertIsNone(audio.phrase_grid([[0,32,64],[96,132,192]],.5,0,0))
+        noisy = [[32,143,156,175,212,276,340],[372,404,468,532,596]]
+        self.assertEqual(audio.phrase_grid(noisy,.5,0,0)["bars"],16)
+        self.assertIsNone(audio.phrase_grid([[0,4,32,36,64,68],[96,128,160]],.5,0,0))
 
     def test_phrase_planning_safe_window(self):
         t = dict(ms=120000,bpm=120,cues=[],outro_ms=100000)
