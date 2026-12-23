@@ -12,6 +12,20 @@ from test_rolling import choose
 
 
 class SmartTest(unittest.TestCase):
+
+    def test_envelope_uses_probe_decoder_unless_explicit(self):
+        with patch("stream_probe.decoder",return_value="bundled.exe") as resolve, \
+                patch.object(m.subprocess,"run") as run:
+            run.return_value.stdout = bytes(160)
+            self.assertEqual(m.envelope(Path("test.mp3")),([0],[0]))
+            self.assertEqual(run.call_args.args[0][0],"bundled.exe")
+            m.envelope(Path("test.mp3"),decoder="custom.exe")
+            self.assertEqual(run.call_args.args[0][0],"custom.exe")
+            resolve.assert_called_once_with()
+            resolve.return_value = None
+            with self.assertRaisesRegex(OSError,"FFmpeg fehlt"):
+                m.envelope(Path("test.mp3"))
+            self.assertEqual(run.call_count,2)
     def test_legacy_timing_requires_exact_renderer_plan(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(m.rolling, "STATE", Path(folder)/"state"):
             timing=dict(barTimes=[0,2,4],sourceBars=[0,2.03,4.05],point=2,returnSeconds=16,tail=18)

@@ -1,10 +1,8 @@
 """Beat and energy estimates for copied MP3s. No ID3 writes."""
 import json
 import math
-import os
 import re
 from pathlib import Path
-import shutil
 import studio_grid
 import struct
 import subprocess
@@ -20,7 +18,8 @@ guard = threading.Lock()
 
 def envelope(path, *, decoder=None):
     # Stereo proxy: left = bass, right = original mono. 10 ms windows.
-    exe = decoder or os.environ.get("MUSICX_FFMPEG") or shutil.which("ffmpeg")
+    from stream_probe import decoder as resolve_decoder
+    exe = decoder or resolve_decoder()
     if not exe:
         raise OSError("FFmpeg fehlt")
     filters = ("[0:a:0]aresample=4000,aformat=channel_layouts=mono,asplit=2[a][b];"
