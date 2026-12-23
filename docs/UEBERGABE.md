@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · #9, #10, #29 · Sendeplanprüfung mit synthetischen MP3s und simuliertem 48-Stunden-Ersatzbetrieb inklusive Sperren, Neustart, beschädigter Revision und Rückkehr. Der Live-Sender bleibt getrennt. Synchronisierte Lyrics liefern Zeit-Hinweise, automatische Gesangskorrektur nur mit beidseitigen Intervallmarken. Ein Titel mit auswertbaren Lyrics-Zeitpunkten und keine Intervalllisten unter 1’610 Titeln. Ressourcenmessung in docs/BETRIEB.md. 167 Python- und 85 JavaScript-Tests lokal bestanden.
+
 23.12.2026 · #153 · Phrasenprüfung berücksichtigt aufeinanderfolgende Abschnittswechsel auf derselben Taktposition. 76 lokale Titel geprüft, davon 67 stabile Raster, 20 geschätzte Taktanfänge und ein eindeutiges 16-Takt-Muster. Kein echtes Paar für die automatische Phrasenblende in dieser Stichprobe. Anzeige der Schätzung über isolierte Dashboard-API geprüft. Neue Streammessung mix-probe-1797983890456692000.jsonl gestartet. #67 läuft seit 22.12.2026 23:33 MEZ.
 
 23.12.2026 · #154 · ID3-Prüfung, Import und Audioanalyse geben ihre Sperren vor Fehlerantworten frei. Weitere Stichprobe #153 mit 60 Titeln, 53 stabile Raster und 18 geschätzte Taktanfänge. Kein sicher wiederkehrendes Phrasenmuster unter den strengen Kriterien. #67 weiterhin ohne Neustart prüfen.
@@ -167,4 +169,4 @@ Die Python-Server in separaten PowerShell-Fenstern laufen lassen. Der Dashboard-
 - TagStudioSX bleibt für die Musikpflege zuständig. MusiCX liest dessen Wellenformcache und prüft das Beatgrid lokal mit FFmpeg. Dafür war keine Änderung an TagStudioSX nötig.
 - [Auto-DJ](AUTO-DJ.md) plant mit Reserve für 48 Stunden. Tagesprofile, Camelot, maximal vier BPM Unterschied und sechs Titel Interpretenabstand. Bei unsicherer Analyse vier Sekunden Standardblende. Kein Time-Stretching.
 - Lokal `python -m unittest discover -s tests`. Vor dem nächsten Schritt Status von PR und CI neu prüfen.
-- #9 und #10 stehen auf `triage`. Für diese Aufgaben ist eine ausdrückliche Freigabe nötig. Keine Freigabe für Merge, Release oder öffentlichen Sendebetrieb. [Projektstand](PROJEKTSTAND.md)
+- #9 und #10 sind als isolierte lokale Simulation umgesetzt. Keine Freigabe für Merge, Release oder öffentlichen Sendebetrieb. [Projektstand](PROJEKTSTAND.md)

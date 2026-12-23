@@ -36,6 +36,14 @@ MusiCX vergleicht Abschnittswechsel in beiden Titelhälften. Pro Hälfte müssen
 
 Die Planung bevorzugt zwei passende Phrasenanfänge, wenn keine ausgewählten Cues dagegenstehen. Dafür darf der Start auf A höchstens zwei Takte vorgezogen und auf B höchstens zwei Takte verschoben werden. Grenzen für Outro, Einstieg und Breaks gelten weiterhin. Unter «Warum diese Blende?» steht die Grundlage des Plans. Eine spätere Anpassung im Renderer oder eine manuelle Hörprobe kann davon abweichen.
 
+### Gesang im Mixfenster
+
+MusiCX liest aus synchronisierten ID3-Lyrics (SYLT mit Millisekunden und Inhaltstyp Lyrics) nur die Zeitpunkte. Bei einem Treffer erscheint im Studio ein Hinweis. Unbekannte Zeiträume bleiben ungeprüft. Aus normalen Lyrics lässt sich keine belastbare Gesangsdauer ableiten.
+
+Für exakt markierte Gesangspassagen unterstützt der Pilot das optionale ID3-Feld `TXXX:MUSICX_VOCALS_MS`. Der Wert ist eine vollständige, aufsteigend sortierte Liste nicht überlappender Intervalle in Millisekunden, beispielsweise `[[12000,36000],[64000,82000]]`. Eine bewusst leere Liste `[]` steht für instrumental. Fehlende oder fehlerhafte Angaben zählen als unbekannt. Das Feld ist eine lokale Konvention und noch keine bestätigte TagStudio-Schnittstelle.
+
+Die adaptive Auswahl prüft bei beidseitigen Markierungen den Zeitverlauf von Deck B einschliesslich der Tempoanpassung. Bei einer Überschneidung bevorzugt sie unter den geprüften Varianten einen passenden Übergang ohne Überlagerung. Manuell gesetzte Mixpunkte haben Vorrang. Ohne sichere Alternative gibt es keine erzwungene Gesangskorrektur. Diese Prüfung erkennt keine Stimme direkt aus dem Audiosignal.
+
 ## Sammelprüfung und Korrekturliste
 
 1. Die Auswahl mit Suche, Genre, Tonart oder BPM eingrenzen. Die Zahlen in «ID3-Qualität» gelten für alle Treffer über sämtliche Seiten.

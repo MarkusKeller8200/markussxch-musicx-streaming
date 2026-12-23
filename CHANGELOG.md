@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Core-Revisionen vor der Aktivierung lokal prüfen, Ersatzrotation mit synthetischen MP3s simulieren und markierte Gesangsüberschneidungen beim adaptiven Mix berücksichtigen (#9, #10, #29).
+
 - Abschnittswechsel abseits der Eins bei der Phrasenschätzung getrennt behandeln und konkurrierende Muster verwerfen (#153).
 
 - Sperren vor Fehlerantworten bei MP3-Import, ID3- und Audioanalyse freigeben (#154).

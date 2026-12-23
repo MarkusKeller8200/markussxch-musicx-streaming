@@ -955,7 +955,7 @@ function explainMix(s,mix){
    p?.barEstimated?"Geschätzte Takt-Eins":"Automatisch gewählt"],
   ["Outro A",delta===null?"Keine sichere Marke":delta===0?"Start am Outro":(Math.abs(delta)/1000).toFixed(3)+" s "+(delta>0?"nach dem Outro":"vor dem Outro")],
   ["Camelot · ergänzender Hinweis",harmony(a.key,b.key)],
-  ["Gesang","Überlagerung ungeprüft"]
+  ["Gesang",vocalLabel(s,s)]
  ];
  $("criteria").replaceChildren(...rows.map(([name,text])=>{
   const box=document.createElement("div"),title=document.createElement("strong");
@@ -2171,7 +2171,8 @@ function inspect(data,previewFinished=false,historyNumber=null){
  if(!grid[1]&&p?.beats&&b.bpm>0){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
- const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber};
+ const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber,
+  vocals:[phase?.vocals,next?.vocals],cue:!!p?.cue};
  s.recordedMode=historyNumber?p?.mode:null;
  s.recording=historyNumber?p?.recording:null;
  s.probe=historyNumber?p?.probe:null;
@@ -3253,16 +3254,46 @@ function syncChoices(s,base){
  }
  return options;
 }
+function vocalOverlap(s,plan){
+ const [a,b]=s.vocals||[];
+ if(!Array.isArray(a?.ranges)||!Array.isArray(b?.ranges))return null;
+ const out=plan.end-plan.fade;
+ const at=t=>1000*(plan.start+(plan.warp?plan.warp.at(t):t));
+ let j=0;
+ for(const [start,end] of a.ranges){
+  const l=Math.max(0,start/1000-out),r=Math.min(plan.fade,end/1000-out);
+  if(l>=r)continue;
+  const from=at(l),until=at(r);
+  while(j<b.ranges.length&&b.ranges[j][1]<=from+.001)j++;
+  if(j<b.ranges.length&&b.ranges[j][0]<until-.001)return true;
+ }
+ return false;
+}
+function vocalLabel(s,plan){
+ const clash=vocalOverlap(s,plan);
+ if(clash!==null)return clash?"Gesangsmarken überlappen":"Keine Überschneidung laut Markierungen";
+ const hits=(s.vocals||[]).some((v,i)=>{
+  const t=i?plan.start:plan.end-plan.fade;
+  return v?.onsets?.some(ms=>ms>=1000*t&&ms<1000*(t+plan.fade));
+ });
+ return hits?"Lyrics im Mixfenster · Überlagerung unklar":"Überlagerung ungeprüft";
+}
 function rateSyncChoice(s,plan){
  const deckPoints=[0,1].flatMap(i=>deckPhases(s,plan,i).points);
  const profile=syncProfile(s.waves,plan);
  const peak=profile.every(Number.isFinite)?Math.max(...profile.map(Math.abs)):null;
  const gridPeak=deckPoints.every(p=>Number.isFinite(p.ms))?Math.max(...deckPoints.map(p=>Math.abs(p.ms))):null;
- return {plan,peak,gridPeak};
+ return {plan,peak,gridPeak,vocalClash:s.custom||s.cue?null:vocalOverlap(s,plan)};
 }
 function suggestSync(choices){
  const base=choices[0];
- const clear=r=>r.peak!=null&&r.gridPeak!=null&&r.peak<=20&&r.gridPeak<=40;
+ const clear=r=>r.peak!=null&&r.gridPeak!=null&&r.peak<=20&&r.gridPeak<=40&&r.vocalClash!==true;
+ if(base.vocalClash===true){
+  const safe=choices.slice(1).filter(r=>clear(r)&&r.vocalClash===false&&
+   (base.peak==null||r.peak<=base.peak+5));
+  safe.sort((a,b)=>(a.plan.earlierA+a.plan.laterB)-(b.plan.earlierA+b.plan.laterB)||a.peak-b.peak);
+  if(safe.length)return {pick:safe[0],reason:"Gesangsüberschneidung vermeiden · "+safe[0].plan.variant};
+ }
  if(clear(base))return {reason:"Sync-Plan bereits innerhalb der Richtwerte."};
  const candidates=choices.slice(1).filter(clear).filter(r=>{
   if(base.peak==null)return true;

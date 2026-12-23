@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · #9, #10, #29 · Sendeplanprüfung mit synthetischen MP3s und simuliertem 48-Stunden-Ersatzbetrieb inklusive Sperren, Neustart, beschädigter Revision und Rückkehr. Der Live-Sender bleibt getrennt. Synchronisierte Lyrics liefern Zeit-Hinweise, automatische Gesangskorrektur nur mit beidseitigen Intervallmarken. Ein Titel mit auswertbaren Lyrics-Zeitpunkten und keine Intervalllisten unter 1’610 Titeln. Ressourcenmessung in docs/BETRIEB.md. 167 Python- und 85 JavaScript-Tests lokal bestanden.
+
 23.12.2026 · #153 · Phrasenprüfung berücksichtigt aufeinanderfolgende Abschnittswechsel auf derselben Taktposition. 76 lokale Titel geprüft, davon 67 stabile Raster, 20 geschätzte Taktanfänge und ein eindeutiges 16-Takt-Muster. Kein echtes Paar für die automatische Phrasenblende in dieser Stichprobe. Anzeige der Schätzung über isolierte Dashboard-API geprüft. Neue Streammessung mix-probe-1797983890456692000.jsonl gestartet. #67 läuft seit 22.12.2026 23:33 MEZ.
 
 23.12.2026 · #154 · ID3-Prüfung, Import und Audioanalyse geben ihre Sperren vor Fehlerantworten frei. Weitere Stichprobe #153 mit 60 Titeln, 53 stabile Raster und 18 geschätzte Taktanfänge. Kein sicher wiederkehrendes Phrasenmuster unter den strengen Kriterien. #67 weiterhin ohne Neustart prüfen.
@@ -156,7 +158,7 @@
 ## Offene Prüfungen
 
 - Langzeitbetrieb, subjektiver Hörvergleich und tatsächliche Beatphase bei unterschiedlichen Tempi.
-- #9 Lokale Prüfung eines zugelieferten Sendeplans und #10 Ersatzrotation stehen auf `triage`. Die lokale Musikplanung ersetzt diese Abnahmen nicht.
+- #9 und #10 lokal simuliert. Die reale Senderanbindung und ein externer 48-Stunden-Audionachweis bei getrenntem Core bleiben offen.
 - Für externe Hörer fehlen öffentliche HTTPS-Adresse und Freigabe. Dashboard und Administration bleiben intern.
 
 [Frühere Zwischenstände](PROJEKTSTAND-ARCHIV.md)

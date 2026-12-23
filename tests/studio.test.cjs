@@ -77,6 +77,21 @@ test("accent estimates respect all four phases and the excerpt origin",()=>{
   assert.equal(sync.downbeat(wave,g,64.5,.5),(n+1)%4);
  }
 });
+test("vocal ranges follow the warp, lyric hints never move a mix",()=>{
+ const s={vocals:[{ranges:[[91000,92000]]},{ranges:[[3200,3600]]}]};
+ const plan={end:100,start:2,fade:10,variant:"A",earlierA:0,laterB:0};
+ assert.equal(sync.vocalOverlap(s,plan),true);
+ assert.equal(sync.vocalOverlap(s,{...plan,warp:{at:t=>t*2}}),false);
+ const base={plan,peak:10,gridPeak:9,vocalClash:true};
+ const safe={...base,vocalClash:false,plan:{...plan,variant:"B",laterB:1}};
+ assert.equal(sync.suggestSync([base,safe]).pick,safe);
+ assert.equal(sync.suggestSync([base,{...safe,peak:30}]).pick,undefined);
+ s.vocals[1]={ranges:[]};
+ assert.equal(sync.vocalOverlap(s,plan),false);
+ s.vocals[1]={onsets:[3200]};
+ assert.equal(sync.vocalOverlap(s,plan),null);
+ assert.match(sync.vocalLabel(s,plan),/unklar/);
+});
 test("audio bar origins are local to each edge and respect explicit grids",()=>{
  const a={bpm:120,downbeat:{first:1.02,last:1.04},in:{phase:.02,quality:.7},out:{phase:.04,quality:.7}};
  assert.equal(sync.studioGrid(a,{},"in").first,1.02);

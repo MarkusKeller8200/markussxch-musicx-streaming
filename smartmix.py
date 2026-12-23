@@ -129,6 +129,9 @@ def apply_library(tracks, stamp, cache, database):
             info = library_info(t,row.get("analysis"))
             if info:
                 updates[uid] = dict(info,size=t["size"],stamp=stamp[uid])
+                old = cache.get(uid,{})
+                if old.get("size")==t["size"] and old.get("stamp")==stamp[uid] and "vocals" in old:
+                    updates[uid]["vocals"] = old["vocals"]
         cache.update(updates)
     except (sqlite3.Error,OSError,ValueError,TypeError,KeyError,IndexError,AttributeError):
         # An unavailable optional library must not stop the radio.
@@ -466,12 +469,18 @@ def run():
         cache={k:v for k,v in cache.items() if k in stamp and v.get("stamp")==stamp[k]}
         import mp3_import
         apply_library(state["tracks"],stamp,cache,mp3_import.QUALITY)
+        import vocal_marks
+        for t in state["tracks"]:
+            item = cache.get(t["id"])
+            if item and "vocals" not in item and re.fullmatch("[a-f0-9]{1,24}",t["id"]):
+                item["vocals"] = vocal_marks.read(folder/(t["id"]+".mp3"),t["ms"])
         pending=[t for t in state["tracks"] if cache.get(t["id"],{}).get("size") != t["size"]]
         for t in pending:
             cache.pop(t["id"],None)
         def scan(t):
             try:
-                return analyse(folder/(t["id"]+".mp3"),t)
+                path = folder/(t["id"]+".mp3")
+                return dict(analyse(path,t),vocals=vocal_marks.read(path,t["ms"]))
             except (OSError,ValueError,subprocess.SubprocessError):
                 return None
         with ThreadPoolExecutor(3) as workers:

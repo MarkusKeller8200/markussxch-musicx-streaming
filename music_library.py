@@ -18,7 +18,7 @@ def syncsafe(data):
     return sum(n << (7 * i) for i, n in enumerate(reversed(data)))
 
 
-def frames(file):
+def frames(file, *, extra=()):
     header = file.read(10)
     if len(header) != 10 or header[:3] != b"ID3" or header[3] not in (3, 4):
         raise ValueError("ID3 version")
@@ -40,7 +40,7 @@ def frames(file):
         pos += 10
         if pos + length > size:
             raise ValueError("Short frame")
-        if not flags and (key.startswith("T") or key in ("APIC", "GEOB")):
+        if not flags and (key.startswith("T") or key in ("APIC", "GEOB") or key in extra):
             yield key, data[pos:pos+length], pos + 10
         pos += length
 

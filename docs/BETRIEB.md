@@ -1,8 +1,22 @@
 # Betrieb und Abnahme des Streamingservers
 
-Entwurf 0.1 · 21.12.2026 · Testszenarien für den Piloten, noch nicht durchgeführt.
+Stand 23.12.2026 · Die lokale Simulation und die Abnahme am laufenden Sender sind getrennt.
 
 Der [interne Audiotest](TESTSTREAM.md) prüft zunächst nur den Weg von Liquidsoap über Icecast zum Client. Die folgenden Abnahmetests setzen zusätzlich echte Sendepläne und freigegebene lokale Medien voraus.
+
+## Lokaler Integrationstest für Core 0.1
+
+Im Projektverzeichnis `python -B -m unittest discover -s tests -p test_local_playout.py -v` ausführen. FFmpeg muss verfügbar sein, sonst werden die Medientests als übersprungen ausgewiesen. Der Test erzeugt Sinustöne als MP3 in einem temporären Ordner und errechnet die SHA-256-Prüfsummen der Dateien. Er benötigt weder Netzwerk noch Zugriff auf die Musiksammlung.
+
+`LocalPlayout` arbeitet mit einem einzelnen lokalen Prozess und einem eigenen Medienordner. Die Dateien heissen `<sha256>.mp3`. `submit` prüft Station, Version, Revision, UTC-Zeit, Einträge, vollständige Dekodierbarkeit, Ausschnitte und Überlappungen. Erst danach wird eine Revision vorgemerkt. Am Titelwechsel prüft der lokale Planer die Dateien erneut. Der vorige Plan bleibt bei einem Fehler aktiv. Die lokale Statusdatei wird atomar ersetzt.
+
+`approve` legt die lokale Freigabeliste mit Titel-ID, Prüfsumme und Interpreten-ID fest. `block` ersetzt die Sperrliste. `take` liefert am nächsten Übergang einen Eintrag oder vor dem Übergang keinen neuen Titel. Nach Planende bleiben die letzten sechs Titel, Dateiversionen und Interpreten für die Ersatzwahl gesperrt. Abgelaufene Beiträge werden ersetzt. Bei fehlendem zulässigem Ersatz meldet der Planer einen Fehler. Die Simulation prüft die Rückkehr einer neuen Revision und einen Neustart mit gespeicherter Historie.
+
+Der Zeitraffer deckt 48 Stunden Ersatzbetrieb ab. Er ist kein externer Audiomitschnitt. Core-Netzabruf, tatsächliche Übergabe an den Live-Sender, akustische Kontrolle und Wiederanlaufzeit unter realen Ausfallbedingungen bleiben separat abzunehmen.
+
+## Ressourcen im lokalen Pilot
+
+Stichprobe vom 23.12.2026 unter Windows. Zwölf Titel mit durchschnittlich 393 Sekunden benötigten bei serieller Analyse im Mittel 0,475 Sekunden Laufzeit und rund eine CPU-Sekunde je Titel einschliesslich FFmpeg. Die Prozessgruppe belegte in der Spitze 74,9 MiB. Der adaptive Sender verbrauchte in einem separaten Stundenfenster mit zwölf Wechseln im Mittel 2,49 % eines Kerns, maximal 73,1 % in den Messintervallen und bis zu 195,7 MiB. Die Werte umfassen weder Docker insgesamt noch das Betriebssystem. Die Messungen sind keine Zusicherung für einen VPS. Auf dem Zielsystem mit gleichzeitiger Analyse, Stream und Dashboard unter Last erneut prüfen.
 
 ## Start und laufender Betrieb
 

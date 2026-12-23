@@ -106,7 +106,7 @@ Die schematische Karte gruppiert aktive Player-Verbindungen lokal. Direkte Iceca
 Dieser Teil von MusiCX soll auch dann Radio ausstrahlen, wenn die Programmplanung vorübergehend ausfällt. Dafür hält der Server Musik, freigegebene Beiträge und einen rollierenden Sendeplan lokal bereit.
 
 **Konzeptstand v0.1 · 21.12.2026**  
-Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/TESTSTREAM.md) läuft als lokaler Pilot mit synthetischem Audio. Die Ausspielung eines Core-Plans ist noch nicht implementiert.
+Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/TESTSTREAM.md) läuft als lokaler Pilot mit synthetischem Audio. Der [isolierte Core-Test](docs/BETRIEB.md) prüft Revisionen und simuliert den Ersatzbetrieb, der laufende Sender bleibt davon getrennt. Der adaptive Auto-DJ nutzt optional [Gesangsmarken](docs/MUSIKBIBLIOTHEK.md#gesang-im-mixfenster) und zeigt Zeit-Hinweise aus synchronisierten Lyrics.
 
 [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) · [Repository-Einstellungen](https://markuskeller8200.github.io/markussxch-musicx-streaming/einstellungen.html)
 
