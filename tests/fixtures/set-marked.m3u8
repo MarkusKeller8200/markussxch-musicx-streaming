@@ -1,0 +1,8 @@
+#EXTM3U
+#EXTINF:180,Test Duo - Signal 38
+#MUSICX:IN=2,OUT=180,FADE=8
+Audio/Signal 38.mp3
+#EXTINF:210,Test Trio - Signal 39
+#EXTVLCOPT:start-time=3
+#EXTVLCOPT:stop-time=195
+Audio/Signal 39.mp3

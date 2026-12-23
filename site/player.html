@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusiCX · Live Radio</title>
+<link rel="icon" href="/symbol.jpg">
+<link rel="stylesheet" href="/player.css">
+<script src="/player.js" defer></script>
+</head>
+<body>
+<canvas id="ribbons" aria-hidden="true"></canvas>
+<header>
+<div class="station"><svg viewBox="0 0 44 40" aria-hidden="true"><defs><linearGradient id="brand"><stop stop-color="#bd91ff"/><stop offset="1" stop-color="#45dcff"/></linearGradient></defs><path stroke="url(#brand)" stroke-width="4" stroke-linecap="round" d="M3 17v6m6-12v18m6-25v32m6-22v12m6-18v24m6-20v16m6-11v6"/></svg>Musi<span>CX</span></div>
+<div class="actions">
+<button id="share" title="Link kopieren" aria-label="Link kopieren"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4M9 14l6 4"/></svg></button>
+<button id="code"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>Einbetten</button>
+</div>
+</header>
+<main>
+<div class="sleeve"><div class="vinyl"><div></div></div><img id="cover" src="/symbol.jpg" alt=""></div>
+<div class="track" aria-live="polite">
+<div class="live"><i></i><span id="live">VERBINDE</span></div>
+<h1 id="title">MusiCX Radio</h1>
+<p id="artist">Live aus der Schweiz</p>
+</div>
+<div class="playback">
+<div class="transport">
+<button id="play" aria-label="Live hören"><svg viewBox="0 0 24 24"><path class="start" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/><rect class="stop" x="5" y="5" width="14" height="14" rx="3"/></svg></button>
+<div class="signal"><canvas id="wave" aria-hidden="true"></canvas><div><span id="state" role="status">Live hören</span><span id="rate"></span></div></div>
+<div class="volume"><button id="mute" aria-label="Stummschalten"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="sound" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><input aria-label="Lautstärke" id="level" type="range" min="0" max="100" value="25"></div>
+</div>
+<div id="times" hidden><span id="duration"></span><span id="remaining"></span><b id="countdown"></b></div>
+</div>
+</main>
+<footer><div>RADIO BY <span><b>M</b>ar<strong>K</strong>us<em>SX</em></span></div><a href="/musicx.mp3" target="_blank" rel="noopener">MP3-Stream ↗</a></footer>
+<a id="open" href="/" target="_blank" rel="noopener" aria-label="Player öffnen">MusiCX ↗</a>
+<dialog id="dialog">
+<button id="close" aria-label="Schliessen">×</button>
+<h2>Player einbetten</h2>
+<p>Vorschau</p>
+<div id="preview"></div>
+<label for="html">iFrame-Code</label>
+<textarea id="html" rows="4" readonly></textarea>
+<p id="note">Die lokale Adresse funktioniert nur auf diesem Rechner.</p>
+<button id="copy">Code kopieren</button>
+</dialog>
+<output id="toast" hidden></output>
+</body></html>

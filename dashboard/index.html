@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MusiCX · Dashboard</title>
+<link rel="icon" href="/symbol.jpg">
+<link rel="stylesheet" href="/ui.css">
+<script src="/ui.js" defer></script>
+<link rel="stylesheet" href="/library.css">
+<script src="/library.js" defer></script>
+<link rel="stylesheet" href="/monitor.css">
+<script src="/monitor.js" defer></script>
+</head>
+<body>
+<aside>
+<a class="brand" href="#dashboard"><b>M</b>ar<strong>K</strong>us<span>SX</span></a>
+<div class="product">MusiCX</div>
+<nav aria-label="Hauptnavigation">
+<a href="#dashboard"><i data-icon="grid"></i>Dashboard</a>
+<a href="http://127.0.0.1:18082/" target="_blank" rel="noopener"><i data-icon="radio"></i>Radio hören ↗</a>
+<a href="#studio"><i data-icon="phones"></i>Live Studio</a>
+<a href="#queue"><i data-icon="list"></i>Warteschlange</a>
+<a href="#library"><i data-icon="phones"></i>Musikbibliothek</a>
+<a href="#autodj"><i data-icon="repeat"></i>Auto-DJ</a>
+<a href="#plan"><i data-icon="calendar"></i>Sendeplan</a>
+<a href="#week"><i data-icon="calendar"></i>Wochenplan</a>
+<a href="#sets"><i data-icon="phones"></i>DJ-Sets</a>
+<a href="#stream"><i data-icon="radio"></i>Streaming</a>
+<a href="#system"><i data-icon="monitor"></i>Monitoring</a>
+<a href="#admin"><i data-icon="lock"></i>Admin</a>
+</nav>
+<a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
+</aside>
+<main id="dashboard">
+<header><h1 id="heading">Dashboard</h1><div class="badge" id="sourceBadge">Prüfe …</div>
+<div class="miniRadio">
+<button id="miniPlay" disabled aria-label="Livestream vorhören"></button>
+<a id="miniHome" href="#dashboard" title="Zum Dashboard">
+<img id="miniCover" alt="" src="/symbol.jpg" width="36" height="36">
+<span><b id="miniTitle">MusiCX</b><span id="miniArtist">Live Radio</span></span>
+<time id="miniLeft" title="Restspielzeit" hidden></time>
+</a></div><time id="clock"></time></header>
+<div id="library" hidden>
+<section class="libtop">
+<div class="libline"><h2 id="libraryTotals">Lokaler Katalog</h2><button id="refresh">Neu laden</button></div>
+<div id="coverage" class="caption" role="status"></div>
+<div id="importBox">
+<div id="dropMP3">
+<div><strong>MP3 hier ablegen</strong>
+<div class="caption">Bis 64 MiB pro Datei · lokale Kopie ohne automatische Ausstrahlung</div></div>
+<input id="importFiles" type="file" multiple accept=".mp3,audio/mpeg" hidden>
+<button type="button" id="pickMP3" disabled>Dateien wählen</button>
+<button type="button" id="sendMP3" hidden>Importieren</button>
+</div>
+<div id="importStatus" role="status" class="caption"></div>
+<progress id="importProgress" aria-label="Importfortschritt" hidden></progress>
+<div id="importReport"></div>
+</div>
+<label id="inboxFilter"><input type="checkbox" id="onlyImports"> Nur Importe <span id="importCount"></span></label>
+<div class="libfilters">
+<input id="search" type="search" aria-label="Musik durchsuchen" placeholder="Titel, Interpret, Album …">
+<select id="genre" aria-label="Genre"><option value="">Alle Genres</option></select>
+<select id="key" aria-label="Camelot"><option value="">Alle Tonarten</option></select>
+<input id="minbpm" type="number" min="0" max="999" placeholder="BPM ab" aria-label="BPM ab">
+<input id="maxbpm" type="number" min="0" max="999" placeholder="BPM bis" aria-label="BPM bis">
+<button id="clear">Zurücksetzen</button>
+</div>
+<section id="qualityPanel" aria-label="Qualität der Musiktitel">
+<div class="qualityHead"><strong>ID3-Qualität</strong><span class="caption" id="qualityCoverage"></span></div>
+<div id="qualityGrades" role="group" aria-label="Nach Prüfergebnis filtern">
+<button type="button" data-grade="all" aria-pressed="true">Alle <b></b></button>
+<button type="button" data-grade="pending" aria-pressed="false">Ungeprüft <b></b></button>
+<button type="button" data-grade="green" aria-pressed="false">Vollständig <b></b></button>
+<button type="button" data-grade="yellow" aria-pressed="false">Eingeschränkt <b></b></button>
+<button type="button" data-grade="red" aria-pressed="false">Stammdaten <b></b></button>
+<button type="button" data-grade="error" aria-pressed="false">Lesefehler <b></b></button>
+</div>
+<div class="qualityActions">
+<select id="qualityField" aria-label="Fehlende oder ungültige Angaben">
+<option value="">Alle Angaben</option><option value="title">Titel fehlt</option>
+<option value="artist">Interpret fehlt</option><option value="bpm">BPM prüfen</option>
+<option value="key">Tonart prüfen</option><option value="beatgrid">Beatgrid fehlt</option>
+<option value="outro">Outro-Cue fehlt</option>
+</select>
+<button type="button" id="checkSelection" disabled>Treffer prüfen</button>
+<select id="audioFilter" aria-label="Nach Audioqualität filtern">
+<option value="">Alle Audioergebnisse</option>
+<option value="pending">Audio ungeprüft</option>
+<option value="issues">Audio auffällig</option>
+<option value="warning">Audio mit Warnung</option>
+<option value="unreadable">Audio nicht lesbar</option>
+<option value="ok">Audio ohne Befund</option>
+</select>
+<button type="button" id="analyseSelection" disabled>Audio analysieren</button>
+<button type="button" id="stopChecks" hidden>Stoppen</button>
+<button type="button" id="exportIssues" disabled>TagStudio · CSV</button>
+</div>
+<progress id="qualityProgress" aria-label="Fortschritt der ID3-Prüfung" hidden></progress>
+<div class="caption" id="analysisCount"></div>
+<div class="caption" role="status" id="qualityStatus"></div>
+</section>
+<div class="libline"><div id="results" aria-live="polite"></div>
+<select id="order" aria-label="Sortierung">
+<option value="artist">Interpret A–Z</option><option value="title">Titel A–Z</option><option value="bpm">BPM aufsteigend</option><option value="key">Camelot</option><option value="year">Jahr absteigend</option>
+</select></div>
+</section>
+<section class="collection">
+<div class="setSelection">
+<span id="setCount" role="status">Titel für ein DJ-Set auswählen</span>
+<button type="button" id="selectPage">Seite auswählen</button>
+<button type="button" id="clearSetSelection" disabled>Auswahl leeren</button>
+<button type="button" id="appendSet" disabled>An DJ-Set anhängen →</button>
+</div>
+<div id="preview" hidden><div><b id="previewtitle"></b><div class="caption" id="previewstatus">Nur lokal · keine Ausstrahlung</div></div>
+<audio id="trackaudio" controls preload="none"></audio><button id="endpreview" aria-label="Vorhören beenden">Schliessen</button></div>
+<details id="trackLyrics" hidden><summary>Liedtext</summary><div id="lyricText"></div></details>
+<div id="songs"></div>
+<div class="libline pages"><button id="previous">‹ Zurück</button><div id="page"></div><button id="forward">Weiter ›</button></div>
+</section></div>
+<section id="sets" hidden aria-labelledby="dsHeading">
+<div class="qBar"><h2 id="dsHeading">DJ-Sets</h2><span id="dsStats"></span><a href="#week">Wochenplan →</a></div>
+<p class="caption">Lokaler Entwurf · Nur Titel aus der Musikbibliothek werden abgespielt.</p>
+<div class="qBar dsTools">
+<select id="dsSaved" aria-label="Gespeicherte DJ-Sets"></select>
+<button id="dsNew">+ Neues Set</button>
+<button id="dsCopy" disabled>Set kopieren</button>
+<button id="dsForget" disabled>Set aus Liste nehmen</button>
+<label class="dsFile">M3U importieren<input id="dsFile" type="file" accept=".m3u,.m3u8" aria-label="M3U oder M3U8 importieren"></label>
+<button id="dsUndo" disabled>Rückgängig</button>
+</div>
+<div class="qBar dsTools">
+<input id="dsName" maxlength="70" placeholder="Set-Name" aria-label="Set-Name">
+<button id="dsSave">Set speichern</button><button id="dsExport" disabled>M3U8 exportieren</button><button id="dsPlan">Im Wochenplan eintragen</button>
+</div>
+<div id="dsStatus" role="status"></div>
+<div id="dsOverview" hidden>
+<div class="qBar"><button id="dsPlayAll">▶ Ganzes Set</button><button id="dsPause" disabled>Pause</button><span id="dsPosition" role="status"></span>
+<label>Monitor <input type="range" min="0" max="100" id="dsVolume" aria-label="Lautstärke der Set-Vorschau"></label></div>
+<div id="dsViewport" tabindex="0" role="region" aria-label="Zeitachse des DJ-Sets">
+<div id="dsStrip"><div id="dsClips"></div><div id="dsCursor" hidden></div></div></div>
+</div>
+<div class="dsLayout">
+<div>
+<input type="search" id="dsSearch" aria-label="Set-Titel suchen" placeholder="Titel oder Interpret suchen …" maxlength="120">
+<div id="dsResults"></div>
+<div id="dsRows"></div>
+</div>
+<div id="dsEditor">
+<b id="dsTrack">Titel auswählen</b>
+<p class="caption" id="dsDetail"></p>
+<fieldset id="dsMarks" disabled><legend>Mixmarken in Sekunden</legend>
+<label>Einstieg<input type="number" id="dsIn" min="0" step="0.001"></label>
+<label>Ende<input type="number" id="dsOut" min="0" step="0.001"></label>
+<label>Blende<input type="number" id="dsFade" min="1" max="16" step="0.001"></label>
+</fieldset>
+<div class="qBar"><button id="dsUp">↑ Früher</button><button id="dsDown">↓ Später</button><button id="dsRemove">Entfernen</button></div>
+<p id="dsError" role="status"></p>
+<div id="dsPair" hidden>
+<div class="qBar"><b>Übergang zum Folgetitel</b><button id="dsListen" disabled>▶ Mix</button></div>
+<div id="dsCompat"></div>
+<div class="qBar dsTools"><label>Übergang <select id="dsStyle"></select></label><label>Bass <select id="dsBass"></select></label></div>
+<div id="dsShift" hidden><button id="dsMinus" aria-label="Bass einen Beat früher">−</button> <span id="dsPoint"></span> <button id="dsPlus" aria-label="Bass einen Beat später">+</button></div>
+<div id="dsLevels" hidden><label>A am Ende <input type="number" id="dsDbA" min="-36" max="0"> dB</label> <label>B am Anfang <input type="number" id="dsDbB" min="-36" max="0"> dB</label></div>
+<p id="dsA"></p>
+<div id="dsPlot"><canvas id="dsWaves" aria-label="Wellenformen des ausgewählten Übergangs"></canvas>
+<button id="dsLeft" aria-label="Blendenbeginn verschieben" title="Blendenbeginn verschieben">◀</button>
+<button id="dsRight" aria-label="Ende von Deck A verschieben" title="Ende von Deck A verschieben">▶</button>
+<button id="dsCue" aria-label="Einstieg von Deck B verschieben" title="Einstieg von Deck B verschieben">B</button>
+</div><p id="dsB"></p>
+<div id="dsAudio" role="status"></div>
+<p class="caption">Ziehe die Marken oder verwende die Pfeiltasten. Oben liegen Blendenbeginn und Ende von A, unten der Einstieg von B.</p>
+<div class="qBar dsTools"><select id="dsPreset" aria-label="Übergangspreset"></select><button id="dsApply">Anwenden</button><button id="dsDropPreset" disabled>Aus Liste nehmen</button></div>
+<div class="qBar dsTools"><input id="dsPresetName" maxlength="45" placeholder="Preset-Name" aria-label="Preset-Name"><button id="dsStore">Preset speichern</button></div>
+</div>
+</div>
+</div>
+<details><summary>Welche Mixmarken werden übernommen?</summary>
+<p>Vor dem jeweiligen MP3-Eintrag kann eine Zeile wie <code>#MUSICX:IN=2,OUT=180,FADE=8</code> stehen. Die Blende beginnt acht Sekunden vor dem Ende bei Sekunde 172. Auch VLC-Start- und Stoppzeiten werden erkannt. Ohne Marken gelten Titelbeginn, Titelende und vier Sekunden Blende. Der letzte Titel endet ohne Überblendung.</p></details>
+</section>
+<section id="week" hidden aria-labelledby="weekTitle">
+<div class="qBar"><h2 id="weekTitle">Wochenplan</h2><span class="weekTag">Lokaler Entwurf</span><a href="#plan">Zum Sendeplan →</a></div>
+<p class="caption">Jede Woche · Schweizer Ortszeit · freie Zeiten folgen dem Tagesverlauf. Der Live-Sender bleibt unverändert.</p>
+<div class="qBar weekNav">
+<button id="weekPrev" aria-label="Vorherige Woche">‹</button><b id="weekRange"></b><button id="weekNext" aria-label="Nächste Woche">›</button>
+<button id="weekToday">Heute</button><button id="weekAdd">+ Sendung</button>
+</div>
+<div id="weekScroll" tabindex="0" role="region" aria-label="Wochenraster von Montag bis Sonntag"><div id="weekGrid"></div></div>
+<div class="qBar weekLegend"><span data-profile="auto">Tagesverlauf</span><span data-profile="soft">Ruhig</span><span data-profile="day">Tag</span><span data-profile="club">Club</span><span data-profile="set">DJ-Set</span></div>
+<div id="weekNote"></div>
+<form id="weekForm" hidden>
+<div class="qBar"><b id="weekEdit">Neue Sendung</b><span>Wöchentlich wiederholen</span></div>
+<div class="weekFields">
+<label>Sendung<input id="weekName" required maxlength="70" placeholder="Name der Sendung"></label>
+<label>Programm<select id="weekMode">
+<option value="auto">Tagesverlauf</option><option value="soft">Ruhig · 119 BPM</option>
+<option value="day">Tag · 124 BPM</option><option value="club">Club · 128 BPM</option><option value="set">DJ-Set</option>
+</select></label>
+<label>Beginn<input type="time" id="weekStart" required></label>
+<label>Ende<input type="time" id="weekEnd" required></label>
+</div>
+<div id="weekSet" hidden>
+<label>Set-Name<input id="weekSetName" maxlength="70" placeholder="Name des DJ-Sets"></label>
+<details id="weekSongs"><summary id="weekSetInfo"></summary><ol id="weekTracks"></ol></details>
+<span id="weekSetHelp">Ohne Titelliste wird ein Platz für das Set reserviert. Für ein Set mit Titeln wähle in der Warteschlange «Als DJ-Set planen».</span>
+</div>
+<fieldset id="weekDays"><legend>Starttage</legend></fieldset>
+<div id="weekCheck" role="status"></div>
+<div class="qBar"><button id="weekSave">Speichern</button><button type="button" id="weekCancel">Abbrechen</button></div>
+</form>
+<div id="weekStatus" role="status"></div>
+<div id="weekList"></div>
+</section>
+<section id="queue" hidden aria-labelledby="queueTitle">
+<div class="qBar" id="plan"><h2 id="queueTitle">Warteschlange</h2><span id="qBadge">Lokaler Entwurf</span><a id="qSwitch" href="#plan">Zeitachse →</a><span id="qTotal"></span></div>
+<div id="schedule" hidden>
+<div class="qBar" id="axisTools">
+<button id="axisLive">● Live</button>
+<span id="axisClock"></span>
+<div id="axisZoom" role="group" aria-label="Sichtbarer Zeitraum">
+<button data-min="2">2 min</button><button data-min="15">15 min</button><button data-min="30" aria-pressed="true">30 min</button><button data-min="60">60 min</button>
+</div>
+</div>
+<div id="axisViewport" tabindex="0" role="region" aria-label="Sendeplan mit zwei Decks, horizontal scrollbar">
+<div id="axisCanvas">
+<div id="axisTicks"></div><div id="axisBlocks"></div><div id="axisNeedle" hidden></div>
+</div>
+</div>
+<div class="qBar" id="axisLegend"><span>Deck A</span><span>Deck B</span><span>Überblendung</span><span>▧ Fixiert</span></div>
+<div class="qBar" id="axisSelection">
+<button id="axisBack" aria-label="Vorheriger Titel">‹</button><button id="axisForward" aria-label="Nächster Titel">›</button>
+<div id="axisInfo"><b id="axisTitle"></b><div id="axisMeta"></div></div>
+<button id="axisHear">▶ Mix</button><button id="axisEarlier">Früher</button><button id="axisLater">Später</button>
+</div>
+</div>
+<p class="caption">Live und die nächsten drei Titel bleiben fest. Änderungen gelten nur in diesem Browser. Zeiten und Hörproben ab dem zweiten Übergang sind Schätzungen mit 4 s Blende.</p>
+<div class="qBar">
+<input data-pages="queue" type="search" id="qSearch" aria-label="Titel aus der Bibliothek einfügen" placeholder="Titel oder Interpret suchen …" maxlength="120">
+<button id="qUndo" disabled>Rückgängig</button><button id="qReset" disabled>Zum Live-Plan</button>
+<button id="weekImport" disabled>Als DJ-Set planen</button><a href="#week">Wochenplan →</a>
+</div>
+<div id="qResults" data-pages="queue"></div>
+<div id="qStatus" role="status">Warte auf den Sendeplan …</div>
+<div id="qRows" data-pages="queue"></div>
+</section>
+<div class="studio" id="nowPlaying" data-pages="dashboard">
+<section class="player">
+<div class="line"><h2>Now Playing</h2><small id="air">Prüfe …</small></div>
+<div class="track">
+<img id="artwork" src="/symbol.jpg" alt="" width="320" height="320">
+<div class="details">
+<h3 id="title">MusiCX</h3><div id="artist">Quelle wird geprüft</div>
+<div class="tags"><span id="format">MP3</span><span id="rate">—</span><span hidden id="mixinfo"></span></div>
+<canvas id="wave" aria-label="Signalverlauf des MP3-Streams"></canvas>
+<div class="line caption"><div id="hint" role="status">Prüfe Sendesignal …</div><time id="elapsed" hidden>00:00</time></div>
+<div id="trackClock" hidden>
+<div class="clockGrid">
+<div>Spielzeit<b id="songPosition">–</b></div>
+<div>Tracklänge<b id="songLength">–</b></div>
+<div>Restzeit<b id="songLeft">–</b></div>
+<div><span id="fadeLabel">Mix in</span><b id="fadeIn">–</b></div>
+</div>
+<div class="clockBar"><i id="songProgress"></i><i id="fadeZone"></i></div>
+<div class="clockFoot"><span id="clockSync"></span><span id="mixAt"></span></div>
+</div>
+<div class="line controls">
+<button id="play" disabled><i data-icon="play"></i>Vorhören</button>
+<button id="mute" aria-label="Stummschalten"><i data-icon="volume"></i></button>
+<input type="range" min="0" max="100" value="50" aria-label="Lautstärke" id="volume">
+</div></div></div></section>
+<section class="meters"><h2>Ausgang</h2><div class="vu"><div><label>L</label><div class="bar" id="left"></div></div><div class="scale"><label>dBFS</label><div id="db"></div></div><div><label>R</label><div class="bar" id="right"></div></div></div><div class="caption meterOptions"><label><input type="checkbox" id="showLevels"> Werte</label><span id="levelReadout" hidden>– / –</span></div></section>
+</div>
+<section data-pages="studio" hidden>
+<h2>Sendervergleich</h2>
+<div class="syncPreview"><button id="channelPower">Testsender starten</button>
+<button id="channelMain">Hauptstream hören</button><button id="channelTest" disabled>Teststream hören</button>
+<span class="badge" id="studioSource"></span><span id="channelLoad"></span></div>
+<label class="caption"><input id="preferTest" type="checkbox"> In diesem Browser beim Vorhören den Testsender bevorzugen</label>
+<p class="caption" id="preferNote">Bei inaktivem Testsender startet der Hauptstream.</p>
+<p class="caption" id="channelPair"></p>
+<div class="syncPreview"><button id="channelA" disabled>A · Klassisch</button>
+<button id="channelB" disabled>B · Testmitschnitt</button>
+<button id="channelGood" disabled aria-label="Testübergang gelungen">👍</button>
+<button id="channelBad" disabled aria-label="Testübergang unsauber">👎</button>
+<span id="channelLast"></span></div>
+<p class="caption" id="channelNote" role="status">Now Playing und Mix Inspector folgen dem gewählten Sender.</p>
+</section>
+<section id="inspector" hidden aria-labelledby="inspectTitle">
+<div class="inspectHead"><h2 id="inspectTitle">Mix Inspector</h2><span id="inspectMode"></span>
+<div class="inspectActions"><button id="pinMix" disabled>Paar festhalten</button><button id="editMix" aria-controls="mixEditor" aria-expanded="false" disabled>Mix anpassen</button><button id="zoomMix" aria-pressed="false">Zoom</button><button id="listenMix" disabled>Mix vorhören</button></div></div>
+<div id="entryCompare" class="syncPreview" role="group" aria-label="Einstieg von Deck B vergleichen" hidden>
+<span>Deck B später vorhören</span>
+<button id="entry4" type="button">+4 Takte</button>
+<button id="entry8" type="button">+8 Takte</button>
+<button id="entry16" type="button">+16 Takte</button>
+<span class="caption">Lokale Hörprobe · verschiebt nur Deck B · Auto-DJ und Cues bleiben unverändert</span>
+</div>
+<div id="mixMessage" role="status">Lade Übergang …</div>
+<a class="caption" href="#queue">Warteschlange bearbeiten →</a>
+<details id="probeHistory">
+<summary>Messverlauf <span id="probeCount">Noch keine Messung</span></summary>
+<div class="probeTools">
+<span id="probeState" role="status"></span>
+<button type="button" id="resumeProbe" hidden>Fortsetzen</button>
+<progress id="probeProgress" hidden aria-label="Fortschritt der Messreihe"></progress>
+<label><input id="probeFilter" type="checkbox"> Nur prüfen, auffällig oder unsicher</label>
+<label class="probeFile">Messreihe laden<input id="probeFile" type="file" accept=".jsonl" aria-label="Lokale Messreihe laden"></label>
+<button id="probeAuto" hidden>Aktuelle Reihe</button>
+</div>
+<div id="probeModes" hidden role="group" aria-label="Messungen nach Übergangsart filtern">
+<button type="button" data-mode="all" aria-pressed="true">Alle<span></span></button>
+<button type="button" data-mode="swap" aria-pressed="false">Basswechsel<span></span></button>
+<button type="button" data-mode="blend" aria-pressed="false">Weicher Basswechsel<span></span></button>
+<button type="button" data-mode="none" aria-pressed="false">Klassisch<span></span></button>
+<button type="button" data-mode="unknown" aria-pressed="false">Ohne Angabe<span></span></button>
+<small>Verwertbar / gesamt · Median der absoluten Startabweichung je Blendenart</small>
+</div>
+<p id="probeModesHint" class="caption" hidden></p>
+<small>Der Balken zeigt den Start von Deck B im Stream gegenüber dem Plan. Links zu früh, rechts zu spät. Die Beatphase zeigt den geschätzten Versatz der Bassimpulse beider Decks nach der Tempoanpassung vor dem EQ.</small>
+<div id="probeRows"></div>
+<small id="probeNote" role="status"></small>
+</details>
+<div id="mixPanel" hidden>
+<div class="syncPreview"><button id="syncListen" disabled>Sync vorhören</button>
+<label for="syncBeatA">Eins auf A</label><select id="syncBeatA" disabled>
+<option value="auto">Automatisch</option><option value="0">Nach Raster</option>
+<option value="1">+1 Beat</option><option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
+<label for="syncBeat">Eins auf B</label><select id="syncBeat" disabled>
+<option value="auto">Automatisch</option>
+<option value="0">Nach Raster</option><option value="1">+1 Beat</option>
+<option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
+<span id="syncInfo" role="status">Taktposition wird geprüft …</span></div>
+<div class="syncPreview"><button id="pilotListen" disabled>Auto-DJ vorhören</button>
+<span id="pilotReason" role="status"></span></div>
+<section id="phasePanel" hidden aria-label="Bassphase und Mixpunkte der Sync-Vorschau">
+<div class="phaseHead"><strong>Bassphase zum Raster</strong><span id="phaseStatus" role="status"></span></div>
+<div id="phaseGrid"></div>
+<div class="phaseHead"><strong>Mixpunkte für Sync</strong><span id="phaseTimes"></span></div>
+<div id="phaseChoices" role="group" aria-label="Mixpunkte für Sync auswählen"></div>
+<small>Variante wählen und «Sync vorhören» drücken. A blendet früher, B startet weiter im Titel. Nur lokale Vorschau.</small>
+</section>
+<div class="mixReadings">
+<div><small id="planHeading">Auto-DJ · nächster Übergang</small><b id="planReason"></b></div>
+<div><small>Startversatz · Deck B im Hauptstream</small><b id="probeResult" class="ampel">Keine Messung</b><span id="probeMatch"></span></div>
+</div>
+<details id="decision">
+<summary>Warum diese Blende? <span id="planGrade" class="ampel"></span></summary>
+<div id="criteria"></div>
+<p>Die Ampel bewertet nur das Timing. Grün bis 20 ms, Gelb bis 40 ms, Rot darüber. Grau bedeutet ungeprüft. Der Plan schätzt die Beatabweichung. Die Messung vergleicht den Einsatz von Deck B mit dem Plan.</p>
+</details>
+<div class="deckName"><strong>A</strong><b id="deckA"></b><span id="metaA"></span><small id="mixClock"></small></div>
+<div class="mixPlot"><canvas id="mixWaves" aria-label="Gemeinsame Zeitachse der beiden Titel mit Mixbereich und Blendenkurven"></canvas><div id="needle" hidden></div></div>
+<div class="deckName incoming"><strong>B</strong><b id="deckB"></b><span id="metaB"></span></div>
+<div class="presetBar">
+<div class="presetField"><label for="transition">Vorhören</label>
+<select id="transition" disabled>
+<option value="fade">Überblenden</option>
+<option value="bass">Basswechsel</option>
+<option value="down">Hoch zu Tief</option>
+<option value="up">Tief zu Hoch</option>
+<option value="echo">Echo-Out</option>
+</select>
+</div>
+<div class="presetField"><label for="bassMode">Bass</label>
+<select id="bassMode" disabled>
+<option value="none">Keine</option>
+<option value="cross">Crossfade</option>
+<option value="in">Einblenden</option>
+<option value="out">Ausblenden</option>
+<option value="swap">Tauschen</option>
+<option value="blend">Tauschblende</option>
+<option value="manual">Manuell</option>
+</select>
+</div>
+<span id="bassPoint" hidden><button id="bassPrev" aria-label="Bass einen Beat früher">−</button> <b id="bassTime"></b> <button id="bassNext" aria-label="Bass einen Beat später">+</button></span>
+<div id="bassManual" hidden>
+<label>A am Ende <input type="range" id="bassA" min="-36" max="0" value="-24"><output id="dbA"></output></label>
+<label>B zu Beginn <input type="range" id="bassB" min="-36" max="0" value="-24"><output id="dbB"></output></label>
+</div>
+<span id="styleHint"></span>
+<button type="button" id="restoreProbe" hidden>Messung wiederherstellen</button>
+<div id="voteBox" role="group" aria-label="Hörbewertung dieser Vorschau">
+<button id="likeMix" aria-label="Gelungen" aria-pressed="false">👍</button>
+<button id="dislikeMix" aria-label="Unsauber" aria-pressed="false">👎</button>
+<span id="voteStatus" role="status"></span>
+</div>
+</div>
+<div id="feedback" hidden>
+<fieldset id="issues">
+<legend>Was ist dir aufgefallen? · optional</legend>
+<label><input type="checkbox" value="sync">Beats versetzt</label>
+<label><input type="checkbox" value="bass">Bassüberlagerung</label>
+<label><input type="checkbox" value="vocals">Gesang überlappt</label>
+<label><input type="checkbox" value="early">Zu früh</label>
+<label><input type="checkbox" value="late">Zu spät</label>
+<label><input type="checkbox" value="level">Lautstärkesprung</label>
+<label><input type="checkbox" value="selection">Titelauswahl</label>
+</fieldset>
+<button id="saveReview">Im Studio speichern</button> <span id="reviewStatus" role="status"></span>
+</div>
+<details id="reviewStats"><summary>Hörbewertungen im Studio</summary>
+<p id="totals">Noch keine Auswertung geladen.</p>
+<div id="linkedReviews" aria-label="Letzte 20 Bewertungen mit Messwerten"></div>
+</details>
+<div id="mixEditor" hidden>
+<div class="editHead">
+<div class="mixChoice" role="group" aria-label="Variante vorhören">
+<button id="usePlan" aria-pressed="true">Auto-DJ</button>
+<button id="useDraft" aria-pressed="false">Eigener Mix</button>
+</div>
+<span>Nur Vorschau · Sendung bleibt unverändert</span>
+</div>
+<div class="editGrid">
+<div>
+<label for="editOut">A · Blendenbeginn <span id="outStamp"></span></label>
+<div class="editStep"><button data-field="editOut" data-by="-0.1" aria-label="Blende 100 ms früher">−</button>
+<input id="editOut" type="number" min="0" step="any" inputmode="decimal" aria-describedby="outRule">
+<button data-field="editOut" data-by="0.1" aria-label="Blende 100 ms später">+</button></div>
+<div id="outRule"><button id="toOutro">Zum Outro</button></div>
+</div>
+<div>
+<label for="editFade">Blendenlänge <span>Sekunden</span></label>
+<div class="editStep"><button data-field="editFade" data-by="-0.1" aria-label="Blende 100 ms kürzer">−</button>
+<input id="editFade" type="number" min="1" max="16" step="any" inputmode="decimal">
+<button data-field="editFade" data-by="0.1" aria-label="Blende 100 ms länger">+</button></div>
+<div id="beatChoices" role="group" aria-label="Blende in Beats"><button data-beats="8">8</button><button data-beats="16">16</button><button data-beats="32">32</button> Beats</div>
+</div>
+<div>
+<label for="editIn">B · Einstieg <span id="inDelta"></span></label>
+<div class="editStep"><button data-field="editIn" data-by="-0.005" aria-label="Einstieg 5 ms früher im Titel">−</button>
+<input id="editIn" type="number" min="0" step="any" inputmode="decimal" aria-describedby="inRule">
+<button data-field="editIn" data-by="0.005" aria-label="Einstieg 5 ms später im Titel">+</button></div>
+<div id="inRule">Sekunden · ±5 ms pro Schritt</div>
+</div>
+</div>
+<div class="editFoot"><span id="editStatus" role="status"></span><button id="clearMix">Zurücksetzen</button></div>
+</div>
+<div class="mixFacts"><span id="exitA"></span><span id="enterB"></span><span id="difference"></span></div>
+<div id="mixLegend">Beatlinien · jeder 4. Beat betont &nbsp; / &nbsp; Gelb · Cue &nbsp; / &nbsp; Orange · Outro &nbsp; / &nbsp; Blau · Intro-Ende &nbsp; / &nbsp; Grün · Mixbereich</div>
+</div>
+</section>
+<div class="stats" id="stream" data-pages="stream">
+<section><h2><i data-icon="users"></i>Verbindungen</h2><div class="value" id="listeners">—</div><div class="caption" id="peak">Verbindungen laut Icecast</div></section>
+<section><h2><i data-icon="server"></i>Programmpuffer</h2><div id="coverageTime" class="value muted">—</div><div id="coverageLabel" class="caption">Noch kein Core-Plan · Ziel 48 h</div></section>
+<section><h2><i data-icon="radio"></i>Stream</h2><div class="value" id="bitrate">—</div><a href="http://127.0.0.1:18000/musicx.mp3" target="_blank" rel="noopener noreferrer">/musicx.mp3 ↗</a></section>
+</div>
+<div class="bottom" data-pages="dashboard stream">
+<section id="upNext" data-pages="dashboard"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
+<section data-pages="stream"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">-</output></div><div class="row">Audioquelle <output id="source">-</output></div><div class="row">Sendestart <output id="start">-</output></div></section>
+</div>
+<section id="admin" data-pages="admin" hidden>
+<h2>Auto-DJ · Pilotbetrieb</h2>
+<p class="caption">Gilt für «Auto-DJ vorhören» und den MP3-Test. Der Sender bleibt unverändert. Bei unsicherem Beatgrid blendet der Pilot klassisch über.</p>
+<div class="syncPreview"><label>Übergang <select id="pilotMode" disabled>
+<option value="classic">Klassisch überblenden</option>
+<option value="adaptive">Intelligent · Basswechsel nach Beatqualität</option>
+<option value="prefer">Basswechsel bevorzugt</option></select></label>
+<button id="pilotSave" disabled>Speichern</button><span id="pilotStatus" role="status"></span></div>
+<p class="caption">Direkter Basswechsel bis 20 ms, bei «Basswechsel bevorzugt» bis 30 ms. Darüber bis 40 ms weich, sofern das Raster zuverlässig ist.</p>
+<div class="syncPreview"><button id="shadowListen" disabled>MP3-Test vorhören</button>
+<span id="shadowStatus" role="status">Aktuelles Sendepaar · Stereo · 192 kbit/s · ohne lokale Hörbewertungen</span></div>
+<h2>Monitoring · Datenvolumen</h2>
+<p class="caption">Die Abrechnung gilt für den Kalendermonat in der Zeitzone des Servers. 1 GB entspricht 1’000 MB.</p>
+<form id="mtForm">
+<label>Monatslimit in GB<input id="mtLimit" type="number" min="0" max="100000000" step="any" required placeholder="0 = kein Limit"></label>
+<label>Angerechnet<select id="mtMode"><option value="both">Upload + Download</option><option value="up">Nur Upload</option><option value="down">Nur Download</option></select></label>
+<label>Messquelle<select id="mtSource"><option value="icecast">Icecast-Container</option><option value="host">Linux-Server · Netzwerk</option></select></label>
+<button id="mtSave" type="submit" disabled>Speichern</button>
+</form>
+<p id="mtFeedback" role="status"></p>
+  <h2>Lokale Dienste</h2>
+  <p class="caption" id="mtGuard" role="status">Watchdog wird geprüft …</p>
+  <div class="mtService">Dashboard <span id="mtDashboardState"></span><button type="button" id="mtDashboard" disabled>Dashboard neu starten</button></div>
+  <div class="mtService">Player <span id="mtPlayerState"></span><button type="button" id="mtPlayer" disabled>Player neu starten</button></div>
+  <p class="caption">Ein Dashboard-Neustart unterbricht den Testsender. Bei adaptivem Betrieb übernimmt vorübergehend Liquidsoap. Für einen dauerhaften Stopp Stop-MusiCX.cmd verwenden.</p>
+<a href="#system">Zum Monitoring →</a>
+</section>
+<div id="system" hidden>
+ <div class="mtHead"><span id="mtStatus" role="status">Warte auf Messwerte …</span>
+ <select id="mtPeriod" aria-label="Zeitraum"><option value="1">Letzte Stunde</option><option value="24">24 Stunden</option><option value="48" selected>48 Stunden</option><option value="168">7 Tage</option></select></div>
+ <section><h2>Aktuelle Streams</h2><div id="mtLive"></div></section>
+ <section>
+  <div class="mtHead"><h2>Hauptstream · Dauertest 48 h</h2><span id="mtRunState" role="status"></span></div>
+  <progress id="mtRunProgress" aria-label="Messdauer von 48 Stunden" max="172800" value="0"></progress>
+  <div id="mtRunDetails"></div>
+ </section>
+ <section>
+  <div class="mtHead"><h2>Testsender · Langzeitauswertung</h2><a href="#studio">Sendervergleich →</a></div>
+  <p id="mtTestStatus" class="caption">Warte auf Testdaten …</p>
+  <div class="mtGrid"><div id="mtQuality"></div><div id="mtCompute"></div></div>
+  <div id="mtLoadBars" aria-label="CPU-Spitzen im Zeitverlauf"></div>
+  <p class="caption" id="mtLoadCaption"></p>
+  <details><summary>Letzte Übergänge und Hörbewertungen</summary><div id="mtMixHistory"></div></details>
+ </section>
+ <section id="mtBudget">
+  <div class="mtHead"><h2>Monatsverbrauch <span id="mtMonth"></span></h2><a href="#admin">Limit einstellen →</a></div>
+  <div id="mtSummary"></div>
+  <progress id="mtBar" max="100" value="0" aria-label="Anteil des Monatslimits" hidden></progress>
+  <div id="mtNote" class="caption"></div>
+ </section>
+ <div class="mtGrid">
+  <section><h2>Datenverkehr · Icecast</h2><div id="mtRates"></div><canvas id="mtTraffic" height="150" aria-label="Eingang und Ausgang in kbit/s"></canvas><div class="caption" id="mtAxis"></div></section>
+  <section id="mtMachine"><h2><i data-icon="server"></i>Systeminformationen</h2>
+   <div id="mtSpecs"></div><div id="mtHost"></div>
+  </section>
+  <section><h2>Herkunft · Player</h2>
+   <svg viewBox="0 0 360 180" role="img" aria-label="Schematische Weltkarte der Player-Verbindungen">
+    <path fill="#30465d" d="M10 24L27 17 55 19 76 15 94 20 104 29 116 31 104 42 96 46 99 57 90 61 83 73 77 69 66 58 57 41 47 33 41 26 26 32 14 31Z M110 14L158 7 153 20 135 31 121 25Z M99 79L110 79 126 86 131 92 145 98 139 112 126 122 114 145 107 141 106 110 99 98 99 90Z M170 53L178 47 174 40 186 36 185 29 199 19 208 22 203 32 214 30 221 23 238 20 244 16 268 14 285 19 300 17 318 20 344 23 358 29 341 35 333 48 326 40 317 49 309 54 300 68 290 70 286 82 277 73 269 68 259 82 251 68 242 64 228 75 222 61 215 57 207 49 201 52 193 45 184 47 182 54Z M163 62L171 54 192 53 210 59 222 77 231 78 222 91 220 105 211 119 199 125 191 107 192 93 184 85 170 85 163 76Z M292 101L309 96 319 102 324 101 334 112 329 127 315 125 307 120 295 124Z M276 85L291 90 301 96 287 94Z M309 83L317 86 327 93 315 91Z M346 125L354 129 348 136 345 135Z M168 32L177 31 181 39 172 40Z M226 103L231 106 226 115 223 113Z M310 57L323 46 320 54 313 59Z"/>
+    <g id="mtPoints"></g>
+   </svg>
+   <div id="mtPlaces"></div><div class="caption">Nur Player-Verbindungen mit lokaler Geo-Zuordnung erscheinen auf der Karte. Direkte Icecast-Zugriffe sind nicht enthalten.</div>
+  </section>
+  <section><h2>Festplattenbelegung</h2><div id="mtDisk"></div><div class="caption">Docker zeigt beschreibbare Schichten ohne Images und Volumes. Medien gemäss Katalog, auch auf externen Laufwerken.</div></section>
+ </div>
+ <section><h2>Stream-Verlauf</h2><div class="caption">Beobachtete Sendezeiten und höchste gemessene Hörerzahl je Abschnitt · bis zu 100 Abschnitte</div><div id="mtHistory"></div></section>
+ <section><h2>Zuletzt gesendet</h2><div class="caption">Letzte 100 Titelwechsel laut Icecast im gewählten Zeitraum</div><div id="mtTracks"></div></section>
+</div>
+<section id="autodj" data-pages="autodj">
+<h2><i data-icon="repeat"></i>Auto-DJ</h2>
+<p id="djStatus" role="status">Verbindung wird geprüft …</p>
+<div class="profiles">
+<button data-mode="auto">Tagesverlauf</button><button data-mode="soft">Ruhig · 119</button>
+<button data-mode="day">Tag · 124</button><button data-mode="club">Club · 128</button>
+</div>
+<p class="caption">Tempoziele in BPM · Automatisch ab 02 Uhr ruhig, ab 09 Uhr Tag, ab 18 Uhr Club. Änderungen gelten nach den drei angekündigten Titeln.</p>
+<div id="smart" hidden>
+<div class="mixhead"><strong id="mixTitle"></strong><span id="mixCount"></span></div>
+<div id="mixLine" aria-hidden="true"></div>
+<div id="mixTiming"></div>
+<p class="caption" id="mixDetails"></p>
+</div>
+<p id="markers"></p>
+<details><summary>Programmvorschau</summary><div id="timeline"></div></details>
+</section>
+<footer data-pages="dashboard studio">Nur zum Vorhören · Die Wiedergabe im Browser verändert den Sendebetrieb nicht.</footer>
+</main>
+</body></html>

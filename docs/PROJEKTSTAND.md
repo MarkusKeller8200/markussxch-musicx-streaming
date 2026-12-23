@@ -1,23 +1,170 @@
-# MusiCX Streaming – Projektstand
+# MusiCX Streaming · Projektstand
 
-**21.12.2026 · GitHub Pages** – MusiCX Streaming erhält eine [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) mit Konzept, Beispielplan und Verweis auf MusiCX Core. Nur `site/` wird veröffentlicht. Der Workflow `pages` erzeugt zusätzlich `einstellungen.html`. Abnahme über Live-Seite und Konformitätsbericht #1.
+23.12.2026 · 0.1.0 · Dashboard, Programmreserve und Profilsteuerung geprüft. Nachweise zu #11, #14 und #18 im [Prüfprotokoll](plan/VERSIONEN.md). Für #67 die vollständige 48-Stunden-Messung abwarten. Anschliessend #85 und #90 gemeinsam im Windows-Benutzerkonto prüfen. Bis dahin den Sender unverändert weiterlaufen lassen.
 
-> Stand JJJJ-MM-TT (hh:mm): ein bis drei Sätze – was umgesetzt ist, was im Beta-Test ist, was als Nächstes kommt.
->
-> Davor JJJJ-MM-TT: … (neueste Einträge oben; ältere gelegentlich nach PROJEKTSTAND-ARCHIV.md verschieben)
+23.12.2026 · Phase 2 · #156, #32 · Bibliothek → + DJ-Set → An DJ-Set anhängen. M3U8-Export mit lokalen Katalog-IDs, Reihenfolge, Mixmarken und Bass-Einstellungen. Lokale Lyrics beim Vorhören. Im separaten Dashboard 1’610 Laufzeiten, 7 einfache Texte und 1 zeitcodierter Text geprüft. 170 Python- und 89 JavaScript-Tests bestanden. Nach regulärem Dashboard-Neustart im Browser prüfen. Live-Sender und Dauertest blieben unverändert.
 
-## Umgesetzt
+23.12.2026 · #155 · Pegelvergleich für die Auswahl naher Mixpunkte ohne Eingriff in die Verstärkung. 10 identische Titelpaare im Vorher-Nachher-Vergleich unverändert, bei weiteren 28 Paaren keine Auswahl aus Pegelgründen. Die automatische Auswahl ist synthetisch belegt. Bei neuen Hörproben den tatsächlichen Ausgang kontrollieren, insbesondere Messungen 2 und 5 mit über 4 dB Pegelunterschied. Sender und Dashboard bei nächster regulärer Wartung aktualisieren. 167 Python- und 86 JavaScript-Tests lokal bestanden.
 
-| Bereich  | Stand                            | Seit Version | Konzept                    |
-| -------- | -------------------------------- | ------------ | -------------------------- |
-| Beispiel | fertig / im Beta-Test / Prototyp | 0.1.0        | `docs/KONZEPT-BEISPIEL.md` |
+23.12.2026 · #9, #10, #29 · Sendeplanprüfung mit synthetischen MP3s und simuliertem 48-Stunden-Ersatzbetrieb inklusive Sperren, Neustart, beschädigter Revision und Rückkehr. Der Live-Sender bleibt getrennt. Synchronisierte Lyrics liefern Zeit-Hinweise, automatische Gesangskorrektur nur mit beidseitigen Intervallmarken. Ein Titel mit auswertbaren Lyrics-Zeitpunkten und keine Intervalllisten unter 1’610 Titeln. Ressourcenmessung in docs/BETRIEB.md. 167 Python- und 85 JavaScript-Tests lokal bestanden.
 
-## Offen bzw. geplant
+23.12.2026 · #153 · Phrasenprüfung berücksichtigt aufeinanderfolgende Abschnittswechsel auf derselben Taktposition. 76 lokale Titel geprüft, davon 67 stabile Raster, 20 geschätzte Taktanfänge und ein eindeutiges 16-Takt-Muster. Kein echtes Paar für die automatische Phrasenblende in dieser Stichprobe. Anzeige der Schätzung über isolierte Dashboard-API geprüft. Neue Streammessung mix-probe-1797983890456692000.jsonl gestartet. #67 läuft seit 22.12.2026 23:33 MEZ.
 
-- Meilenstein «0.2.0 – Thema»: #… (Status)
-- Sammlungen Fehler / Verbesserungen / Funktionen: nur nach Freigabe
+23.12.2026 · #154 · ID3-Prüfung, Import und Audioanalyse geben ihre Sperren vor Fehlerantworten frei. Weitere Stichprobe #153 mit 60 Titeln, 53 stabile Raster und 18 geschätzte Taktanfänge. Kein sicher wiederkehrendes Phrasenmuster unter den strengen Kriterien. #67 weiterhin ohne Neustart prüfen.
 
-## Technik
+23.12.2026 · #153, #28, #68 · Phrasenerkennung und Streampegel im Messverlauf. In 16 Titeln kein hinreichend sicheres Phrasenpaar. Synthetische Muster über 8, 16 und 32 Takte erkannt. Acht Stereo-Proben mit unterschiedlichen Tempi im Modus prefer ergaben sechs Basswechsel, eine weiche Blende und eine klassische Rückfallblende. Maximal 22 ms an den verwertbaren Punkten vor EQ bei den sieben adaptiven Proben. Kein Nachweis der hörbaren Phase am Ausgang. Neue Pegelmessung nach regulärem Start von Dashboard und Messreihe prüfen. #67 läuft weiter.
 
-- Aufbau, wichtige Module, Datenablage, Schnittstellen – so knapp, dass ein neuer Chat sich zurechtfindet.
-- Prüfen: `python -m unittest discover -s tests`
+23.12.2026 · #152 · Der Auto-DJ verwendet bei der nächsten Planung passende lokale Analysen. Schätzungen der Takt-Eins aus Bassakzenten oder Abschnittswechseln bleiben unbestätigt. Stichprobe mit 16 Titeln, 14 nutzbare Raster, zwei geschätzte Taktanfänge. Bei nächster regulärer Aktualisierung von Dashboard und Sender Hörvergleich durchführen. Keine laufende Rotation ersetzt.
+
+23.12.2026 · #151 · Die Bibliothek analysiert neue MP3s beim Import und bestehende Titel einzeln oder als stoppbare Auswahl. Lokale Schätzungen für Intro, Outro und Beatphase bleiben von ID3 und Sendeplan getrennt. Nach dem nächsten regulären Dashboard-Neustart im Browser prüfen. Den laufenden Dauertest weiterführen.
+
+22.12.2026 · #150 · Qualitätsübersicht mit Filtern, stoppbarer Sammelprüfung und TagStudio-CSV. Erster lokaler Lauf ohne Lesefehler über 1’610 Titel. Bei allen fehlen für den aktuellen ID3-Leser ein verwertbares Beatgrid und ein expliziter Outro-Cue. 1’445 Titel mit allgemeinen Cues. Ergebnisse in quality-v1.sqlite3. Dashboard-API erst beim nächsten geplanten Start aktiv. Originale und Dauertest unverändert.
+
+22.12.2026 · #149 · Lokaler MP3-Import mit separatem Importordner, ID3-Prüfung, TagStudio-Hinweisen und Schutz gegen bytegleiche Kopien. Auf separatem Dashboard mit synthetischer MP3 getestet. Der laufende Dauertest ab 23:33 Uhr bleibt unberührt. Import-API erst beim nächsten Dashboard-Start verfügbar. Keine automatische Aufnahme in die Rotation.
+
+22.12.2026 · #148 · Messverlauf → Im Inspector öffnen → Mix vorhören. Ab dem hörbaren Wechsel ist die Bewertung der unveränderten Messung mit Plan-ID zugeordnet. «Im Studio speichern» sichert Startversatz und Beatphase mit der Bewertung. Die letzten 20 verknüpften Einträge stehen unter Hörbewertungen im Studio. Dashboard-Neustart für neue API erforderlich.
+
+22.12.2026 · #147 · Im Messverlauf «Beatphase vor EQ» aufklappen. Die ersten drei Basswechsel der laufenden Reihe zeigen an fünf Positionen maximal 5, 6 und 2 ms geschätzten Versatz im Renderer. Der Startversatz im MP3-Stream ist separat. Automatische Ergänzung früherer Pläne ab Dashboard-Neustart, neue Protokolle ab nächstem Messstart.
+
+22.12.2026 · #146 · Neue adaptive Beatmessungen speichern beide Taktraster, Basspunkt und Tempo-Rückführung. Nach Dashboard-Neustart ergänzt der Verlauf ältere Einträge bei exakt passendem Senderplan aus dem letzten MiB des lokalen Kanallogs. Messungen 1, 3 und 4 ergaben rechnerisch identische Wiedereinstiegspunkte. Akustische Abnahme offen. Laufende Prozesse unverändert.
+
+22.12.2026 · #145 · Messverlauf → Im Inspector öffnen → Mix vorhören übernimmt die gespeicherte Blendenart. «Messung wiederherstellen» setzt Mixpunkte, Effekt und Beatverschiebung zurück. Kein Audiomitschnitt, keine exakte Reproduktion der Tempoautomatik. Bei fehlendem Modus klassische Vorschau mit Hinweis.
+
+22.12.2026 · #144 · Im Studio nach Blendenart filtern und den Median der absoluten Startabweichung vergleichen. Ohne Modus bleibt der Vergleich ausgeblendet. Vor dem Dashboard-Neustart über «Messreihe laden» mit der aktuellen JSONL-Datei testen.
+
+22.12.2026 · #143 · Live-Studio zeigt Startversatz mit Mittelmarke und maximaler absoluter Abweichung. Lokale Messdateien zeigen vorhandene Mixdaten direkt, der automatische Verlauf liefert Modus, BPM und Beats nach dem nächsten Dashboard-Start. Kein Neustart während der Messung.
+
+22.12.2026 · #142 · Beatmessung über das Dashboard ab 3/10 fortgesetzt. Die separate 48-h-Messung endete nach 12 Werten. Der alte Tab 04 schreibt nur Zeitstempel. Repair-Dauertest.cmd im regulären Windows-Profil ausführen und danach python live_check.py --status prüfen. Live-Wiederanlauf und vollständige 48 Stunden stehen aus.
+
+22.12.2026 · #141 · Beatmessung verwendet eine gemeinsame Sperre im Messordner. Der Monitor zeigt bis zum ersten Eintrag den Wartezustand. Bereits laufende ältere Messprozesse zuerst fertig messen lassen, auch wenn der Monitor «unterbrochen» meldet.
+
+22.12.2026 · #140 Die erste separate Adaptive-Messreihe endete nach 127 gültigen Werten (2 h 6 min), ohne Wechsel der Quelle. Neue separate Messung ab 22:31 Uhr. Der Windows-Watchdog überwacht nach dem nächsten vollständigen Start auch den verwalteten Dauertest. Laufende manuelle Messungen bleiben eigenständig. Ein vollständiger 48-h-Nachweis steht aus.
+
+22.12.2026 · #139 Die Beatmessung am adaptiven Hauptstream verwendet ab dem nächsten Messstart das gerenderte Titelpaar und vergleicht Deck B nach der Tempo-Rückführung. Ein identischer Live-Mitschnitt ergab mit den bisherigen Ankern −8,8 ms, mit der korrigierten Zeitbasis +0,5 ms. Das ist ein Test der Messmethode, keine nachträgliche Änderung der Audioqualität. Eine laufende alte Messreihe wird nicht umgeschrieben.
+
+22.12.2026 · #136 Der lokale adaptive Hauptstream wurde erfolgreich aktiviert und am MP3-Signal überprüft. Liquidsoap bleibt auf /smart.mp3 verfügbar. #137 Der alte Dauertest schrieb nach dem Wechsel nur noch Zeitstempel. Separate Messreihe live-check-1797967393.jsonl ab 20:23 Uhr mit fünf gültigen Anfangswerten. Vor einer Bewertung python live_check.py --status prüfen. #138 Start-MusiCX-Adaptive.cmd ergänzt Tab 06 und prüft eine laufende Quelle vor dem Start. Neue Wiederanlaufsteuerung und Dauertestanzeige erst nach dem nächsten Start der betreffenden Prozesse aktiv. Windows-Kaltstart und automatischen Wiederanlauf nach Dashboard-Ausfall noch live prüfen. Bei laufendem Betrieb keinen Neustart erzwingen.
+
+22.12.2026 · #136 Optionaler Hauptstream mit Icecast-Rückfall in Arbeit. Docker-Zugriff lokal verweigert. Die produktive Umschaltung und die isolierte Icecast-Probe stehen noch aus. Bei laufendem Testsender im Projektordner python pilot.py adaptive aufrufen. Der Befehl prüft zuerst auf Port 18003, aktualisiert bei Bedarf das verwaltete Dashboard und startet Icecast erst nach erfolgreicher Probe neu. Fenster für die Übertragung offen lassen. Strg+C beendet die Weiterleitung. Vollständiger Rückbau mit python pilot.py smart.
+
+22.12.2026 · #135 python teststream_clock.py prüft die Testsender-Zeitachse am empfangenen MP3-Signal. Fünf Live-Stichproben über zwei Titel ergaben −26,8 bis −13,0 ms (Audio minus berechnete Position). Während des Basswechsels keine Wertung. Browserlatenz und Beatversatz sind separate Messgrössen. Hauptsender unverändert, Docker-Zugriff für #133 weiterhin offen.
+
+22.12.2026 · #134 Now Playing, Miniplayer, Pegel und Mix Inspector folgen der aktiven Hörquelle. Der Testsender liefert eigene Titelpaare, Mixpunkte und Tempokurven. Die Playerzeit berücksichtigt Pufferpausen. Hauptprogramm und dessen Messprotokoll bleiben getrennt. Nach Dashboard-Update geöffnete Tabs neu laden.
+
+22.12.2026 · #132 Monitoring mit 48-Stunden-Auswertung des Testsenders. Bestätigte Übergänge, Beatqualität, technische Rückfälle und CPU-Messdauer getrennt. Laufende CPU-Last erst ab dieser Version erfasst. #133 Im Live-Studio kann jeder Browser den Testsender bevorzugen. Die Umstellung des Icecast-Hauptmounts steht noch aus. Docker-Zugriff in dieser Sitzung verweigert.
+
+22.12.2026 · #131 Testsender und MP3-Test schneiden auf Basis der dekodierten Samples. Bei einem Übergang mit Zeitstempellücken sank der maximale Versatz vor EQ von 60 auf 7 ms. Vier nachgerechnete Paare benötigten im Mittel rund 3,74 CPU-Sekunden statt 2,94 pro Übergang. Prüfung der Beatphase nach der Tempoanpassung vor der Freigabe. Hauptsender unverändert.
+
+22.12.2026 · #130 Ladeanzeige für Live-Vorhören und Mixproben direkt am Button. Ein zweiter Klick bricht ab. Dashboard neu laden, kein Dienstneustart nötig.
+
+22.12.2026 · #129 Der Dashboard-Dienst koordiniert das automatische Live-Vorhören über Browsergrenzen hinweg. Ein zweites Dashboard bleibt stumm. Play fordert die Übernahme an, der alte Player bestätigt den Stopp. Offene Dashboards einmal neu laden. Separate Hörerplayer und Messungen bleiben unabhängig.
+
+22.12.2026 · #127 Lokaler Testkanal unter http://127.0.0.1:18081/musicx-test.mp3. Im Live-Studio starten/stoppen. Der Test beginnt etwa 24 s vor der nächsten Blende, folgt der Titelreihenfolge eigenständig und endet beim Dashboard-Neustart. MP3-Vergleich nach der ersten Blende. Messung vor EQ, keine Messung am Icecast-Ausgang. Unter Windows CPU in Prozent eines logischen Kerns und Spitzenwert des zugesicherten Speichers des Worker-Jobs. 48h und VPS-Test noch offen.
+
+22.12.2026 · #126 Admin → Auto-DJ → «MP3-Test vorhören» rendert das aktuelle Sendepaar separat mit Node.js und FFmpeg. Stereo 44,1 kHz / 192 kbit/s. Vier Paare mit 124 ↔ 125 BPM dekodiert, klassische Ersatzblende bei fehlender Analyse geprüft. Keine Änderung an Liquidsoap. Nächster Schritt ist ein kontinuierlicher Teststream mit nahtloser Fortsetzung von Deck B.
+
+22.12.2026 · #125 Auto-DJ-Pilot. Admin → Auto-DJ → «Basswechsel nach Beatqualität» speichern, im Live-Studio «Auto-DJ vorhören». Standard klassisch. Nur lokale Vorschau, Liquidsoap unverändert. Offline-Auswahl mit sync_audit.cjs --pilot (nach dem FFmpeg-Pfad) für zehn Paare ergab 8 direkte, 1 weichen Basswechsel und 1 klassische Blende. Noch offen sind Hörvergleich und senderseitige Umsetzung von Tempoverlauf und Basskurven.
+
+22.12.2026 · #124 — Live-Serie abgeschlossen, 7 von 10 Startmessungen gültig, Median +16,5 ms. Inspector vergleicht bis zu 16 Mixvarianten. Bei Paar 1, 2 und 8 sank die maximale absolute Bassabweichung an fünf Punkten der offline gerenderten Sync-Hörprobe von 238 auf 14, 45 auf 4 und 239 auf 7 ms. Nr. 8 hatte keine verlässliche Live-Startmessung. Bei 9 und 10 keine geeignete Alternative. Musikalischer Hörvergleich offen. Keine Änderung am Sender.
+
+22.12.2026 · #123 — Beim Öffnen von Dashboard oder Live Studio startet das Live-Vorhören einmal mit 50 %. Manueller Stopp bleibt bis zum nächsten Einstieg erhalten. Web Locks verhindern paralleles Live-Vorhören in mehreren Dashboard-Tabs, sofern unterstützt. Bei gesperrtem Autoplay zeigt der Miniplayer einen Hinweis. Mix-Hörproben bleiben manuell.
+
+22.12.2026 · #121/#122 — Bassphase je Deck an fünf Stellen im Mix Inspector. A früher und B später getrennt um 1, 4 oder 8 ganze Takte für die Sync-Hörprobe wählbar. Messung 1 im Browser geprüft. Bei A −8 und B +8 Takten geschätzt maximal 11 ms zwischen den Decks. Musikalischer Hörvergleich offen. Keine Änderung der Sendung oder gespeicherter Mixpunkte.
+
+22.12.2026 · #119/#120 — Messverlauf zeigt den Prozessstatus und kann die letzte unterbrochene lokale Serie im MusiCX-Terminal fortsetzen. Fortsetzung ab 7 von 10 über den Starter bestätigt. Bei Messung 1 zeigte die Offline-Analyse auf A an vier von fünf Stellen 236 ms neben dem Raster bei 124 BPM. Ein Gegenschlag ist möglich. Hörkontrolle vor jeder Korrektur. Die Streamwerte messen den Startversatz, keine musikalische Eins.
+
+22.12.2026 · #116–118 — Messverlauf mit Filter, Median und Ziel bei neuen Reihen. Gespeicherte Mixpunkte lassen sich aus lokalen Titeln im Inspector rekonstruieren. Filter, Laden von Messung 3 und Rückkehr zu Live im Browser geprüft. Sync-Basswechsel folgt den korrigierten Takten von A. Noch keine Live-Freigabe. Vorher Taktanfänge anhand portabler ID3-Daten bestätigen, unsichere Paare zurückstellen, Sender-Rendering mit Hörprobe und Stream vergleichen sowie lückenlosen Dauertest nachweisen.
+
+22.12.2026 · #115/#68 — Unterbrochene Live-Messung mit --resume fortsetzen. Drei gültige Werte (−24,5 / +3,5 / +36,5 ms) nach Abgleich der Icecast-Startzeit in eine neue Reihe übernommen. Keine automatische Korrektur. Bei unklarer Reihenfolge Übergang überspringen, bei Wechsel der Streamquelle abbrechen.
+
+22.12.2026 · #114 — Studio schätzt die Beatphase vor dem Vorhören an fünf Stellen. 24 lokale Übergänge, 99 von 120 Messpunkten beidseitig auswertbar, davon 98 innerhalb von 20 ms zum Offline-Renderer. Fünf von sechs Stellen über 60 ms erkannt, eine unklar. Stichprobe zur Entwicklung, keine unabhängige Validierung. Keine Änderung am Sender.
+
+22.12.2026 · #112/#113 — Icecast meldete während der fünf fehlenden Messwerte einen aktiven Mount mit reinem Interpretenfeld als Titel. Künftige Messungen unterscheiden fehlende Zuordnung, fehlenden Mount und Abfragefehler. Keine rückwirkende Wertung. Offline 24 Paare geprüft, 21 vergleichbar. Nach Sync fünf über 60 ms, davon drei nur an den Rändern, eines auch innen und ein unvollständiges Profil. Keine Live-Korrektur.
+
+22.12.2026 · #111 — Studio hält auf Wunsch das Paar samt Taktkorrekturen bis zur Rückkehr zu Live oder zum Menüwechsel. Wechsel zwischen Mix und Sync startet die jeweilige Vorschau neu. #112 — Fünf fehlende Statuswerte im laufenden Dauertest von 13:01 bis 13:05 MEZ, gleiche Quelle davor und danach. Ursache offen.
+
+22.12.2026 · #110/#109 — `python mp3_check.py datei.mp3` prüft die MP3 ohne Projekt oder Cache. Die bestätigte Eins bleibt bis zur Formatabstimmung mit TagStudio #492 offen. Keine Änderungen an Tags oder Sendebetrieb.
+
+22.12.2026 · #108 — Studio schätzt die Eins über zwei Abschnitte und erlaubt eine getrennte Korrektur für A und B. In 64 geprüften Übergängen kein Paar mit beidseitig belastbarer Schätzung. Kein automatischer Wechsel im Sender. TagStudioSX-Issues 486 bis 491 zur Analyse, Korrektur, Übergabe und zum Prüfprofil MusiCX Track erfasst, noch offen.
+
+22.12.2026 · #107/#101 — Separater 4/4-Prüfplan über python bar_plan.py. 556 Übergänge, 277 Vorschläge, 255 unsichere Raster und 24 Standardfälle. 59 von 234 rasterseitig vergleichbaren alten Beat-Blenden um zwei Schläge versetzt. TagStudio first ist keine bestätigte musikalische Eins. 122 Kandidaten benötigen Tempoanpassung. Vor Live-Übernahme Taktanfänge und Sender-Rendering prüfen. Keine Änderung an mix.json.
+
+22.12.2026 · #106/#68/#102 — Offline-Vergleich mit 48 Übergängen aus dem lokalen Puffer (32 + 16 weitere, je zur Hälfte schneller und langsamer). 39 vollständig messbar, 32 verbessert, 6 verschlechtert, 1 unverändert. Median der grössten absoluten Abweichung je Paar 44 → 17 ms. Alle 7 Fälle über 60 ms nach Sync waren bereits vorher auffällig. Bassimpulse belegen keine musikalische Eins. Nächster Schritt: problematische Raster und Hörbeispiele gezielt vergleichen. Keine Aktivierung im Sender.
+
+22.12.2026 · #105 — Jeder neue Vorhörstart setzt den lokalen Regler auf 50 %. Laufende Wiedergabe bleibt regelbar, Set-Pause behält den gewählten Wert.
+
+22.12.2026 · #103/#104 — Mix Inspector bindet die Hörprobe an die lokale Audioausgabe und hält beide Decks beim Live-Wechsel bis zum Fensterrand. Live-Zeit bleibt geschätzt. 44 Studio-Tests erfolgreich.
+
+22.12.2026 · #101/#102 — Studio mit separater Sync-Hörprobe. Taktursprung, Deck-B-Korrektur, lokale Bassimpulse und tonhöhenschonende Tempoanpassung mit sanfter Rückkehr. Hörvergleich und Übertragung auf den Sender offen, Dauertest unverändert.
+
+22.12.2026 · #68 — Ab der nächsten Messreihe deckweise Ersatzmesspunkte und Ablehnungsgrund im JSONL. Zwei eindeutige Treffer pro Deck und maximal 5 ms Abweichung bleiben Pflicht. Laufende Messung unverändert.
+
+22.12.2026 · #99/#100 — Lokaler Admin-Neustart mit separatem Watchdog für verwaltete Dashboard- und Player-Prozesse. Aktivierung über Restart-Dashboard.cmd, danach lokalen Neustart und Ausfall prüfen. Kein Senderneustart.
+
+22.12.2026 · #98 — Systeminformationen im Monitoring. Für ältere Dienste Restart-Dashboard.cmd einmal ausführen. Sender und Messungen bleiben aktiv.
+
+22.12.2026 · #97 — Einheitliche Dropdowns im Dashboard. Auswahl per Tastatur, lange Genres und schmale Ansichten im Browser geprüft. Browser ohne anpassbare Auswahllisten verwenden beim Öffnen die Systemdarstellung.
+
+22.12.2026 · #94–96 — Monatsbudget mit Zählrichtung, Verkehrsvolumen je Zeitraum und gesamt, Systemtyp und Kerne. Dashboard-Dienst für serverseitige Speicherung neu starten. Vorschau und Balken lokal geprüft, Linux-VPS noch offen.
+
+22.12.2026 · #93 — Miniplayer verwendet ab dem Laden dieselbe zentrierte Grafik wie nach dem Stoppen. Im Browser bei Menüwechsel und auf schmalem Bildschirm geprüft.
+
+22.12.2026 · #92 — Getrennte Menüansichten mit fixierter Kopfzeile und gemeinsamem Miniplayer. Alle zehn Ansichten, stummes Vorhören und Dashboard-Rücksprung lokal geprüft. Kopfzeile bleibt bei 375 und 1280 Pixel Breite sichtbar.
+
+22.12.2026 · #91 — Wiederholter Start prüft den Smart-Stream, Dienste und Messprozesse. Vorhandene Dienste ohne eigenen Tab erhalten Statusanzeigen im selben Terminalfenster. 14 lokale Startertests bestanden.
+
+22.12.2026 · #90 — Windows-Starter mit fünf CMD-Tabs und automatischem Dashboard-Aufruf. CMD-Aufrufe isoliert geprüft. Sichtbare Tabs und Docker-Start im Benutzerkonto noch zu prüfen.
+
+22.12.2026 · #86–89 — Monitoring mit Stream- und Titelverlauf, Datenraten, Ressourcen und lokaler Herkunftskarte. Pegelzahlen optional. Live-Status und Pegelschalter im Browser geprüft. Dashboard und Player für die neuen Messdaten separat neu starten, Sender weiterlaufen lassen.
+
+22.12.2026 · #85 — Windows-Start und -Stopp per Doppelklick. Isolierter Prozesslauf mit simuliertem Sender geprüft, echter Docker-Start noch offen.
+
+**22.12.2026 · #82–84** — Grafischer Set-Editor unter `#sets` mit Zeitachse, verschiebbaren Mixmarken, BPM- und Camelot-Vergleich, lokalen Übergangspresets und durchgehender Web-Audio-Vorschau. Stummer Test mit drei Ausschnitten und zwei Basswechseln erfolgreich. Hörprobe und längere Sets noch offen. Sender unverändert.
+
+**22.12.2026 · #37–39** — Lokale DJ-Sets mit M3U/M3U8, MusiCX- und VLC-Zeitmarken, manueller Katalogzuordnung, Wellenformen, Mixvorschau und Kopie in den Wochenplan. 27 Studio-Tests bestanden. Browser-Test mit synthetischer Playlist, fehlenden Einträgen, Zuordnung, Neuladen und Übergabe von 6:02 min erfolgreich. Vorschau stumm geprüft. Ausstrahlung und Rückkehr zum Auto-DJ noch offen. #67 unverändert.
+
+**22.12.2026 · #45** — Lokaler Wochenplan mit wiederkehrenden Profilen, DJ-Set-Kopien aus der Warteschlange, Konfliktprüfung und Schweizer Zeitumstellung. 22 Studio-Tests bestanden. Browser-Test mit Nachtfenster, Neuladen, Folgewoche, Konflikt, Set-Übernahme und mobiler Breite. Automatische Ausstrahlung offen. #67 unverändert.
+
+**22.12.2026 · #44** — Sendeplan und Warteschlange teilen einen lokalen Entwurf. Zwei Decks, Zeitachse mit vier Zoomstufen, Mixbereiche, Live-Position und geschützte Plätze. 18 Studio-Tests bestanden, inklusive Schweizer Tageswechsel. Browser-Test auf Desktop und 375 px, Titelwechsel, Verschieben per Schaltfläche und Rückgängig über beide Ansichten geprüft. Nach dem ersten Übergang weiterhin 4 s als Schätzung. Keine Live-Übernahme, #67 läuft unverändert.
+
+**22.12.2026 · #43** — Warteschlange als lokaler Entwurf mit Suche, Verschieben, Einfügen, Entfernen, Rückgängig und Mixvorschau. Laufender und drei angekündigte Titel geschützt. 16 Studio-Tests bestanden. Im Browser Reihenfolge per Pfeil, Neuladen, Einfügen, Rücknahme, schmale Ansicht und stumme Vorschau geprüft. Live-Übernahme und Neuberechnung realer Mixpunkte und Reserve offen. #67 unverändert. #74 abgeschlossen, sieben von zehn Messungen zuverlässig, Median +17 ms, Bereich −10 bis +59,5 ms. Keine pauschale Korrektur aktiviert.
+
+**22.12.2026 · #79–81** — Mix Inspector mit Timingampel, Gründen zur Blendenlänge, Warnung bei spätem Outro und Hörbewertung mit Mehrfachauswahl. 13 Studio-Tests, sieben Probe-Tests, fünf Smartmix-Tests und SQLite-Test lokal bestanden. Browser-Test mit Neuladen und Rücknahme der Bewertung erfolgreich. Lokale HTTP-Tests durch Windows-Socketrechte blockiert, in CI prüfen. Kein Neustart während #67. Gemeinsame Auswertung erst mit aktualisiertem Dashboard. Neue Messreihen enthalten Paar und Mixzeiten. Die laufende Reihe bleibt ohne Paarzuordnung.
+
+**22.12.2026 · #77, #78** — Mix Inspector mit fünf lokalen Übergängen, sieben Bassmodi, Kurven, Cue-Marken, Hörbewertung und separatem Messwert. Elf Studio- und fünf Smartmix-Tests bestanden. Auswahl und Bassvorschau stumm im Browser geprüft. Hörtest und Echo-Scratch offen. Während #67 und #74 keinen Dienst neu starten. Bis zum nächsten Dashboard-Start die Messreihe manuell laden. Danach liefert der Status zusätzlich die letzte Messung und die Analyse von Deck B.
+
+**22.12.2026 · #42** — Im Live Studio lassen sich Blendenbeginn, Länge und Einstieg pro Titelpaar lokal vergleichen. Sieben Studio-Tests bestanden. Im Browser Sperre bei ungültiger Blende, Speicherung nach Neuladen und Zurücksetzen geprüft. Hörvergleich offen. #67 und #74 laufen unverändert weiter. Vier zuverlässige Messungen von +12,5 bis +34 ms, keine automatische Korrektur.
+
+**22.12.2026 · #34, #40, #41** — Live Studio mit passiver Signalanzeige, zwei Wellenformen und lokaler Mixvorschau. Im Browser bei Lautstärke null geprüft. Hörvergleich noch offen. Laufende Messungen unverändert, die ersten zwei zuverlässigen Werte der Serie liegen bei +34 und +26,5 ms. Keine Korrektur im Sendebetrieb aktiviert.
+
+**22.12.2026 · #76** — Zeitangaben kompakt unter der Playersteuerung. Desktop, schmale Ansicht und iFrame im Browser geprüft. Neuladen genügt.
+
+**22.12.2026 · #75** — Vorgabe von Markus: Spätestens am Outro-Cue mit der Blende beginnen. Beim beanstandeten 128→124-BPM-Wechsel lag keine benannte Outro-Marke vor. Analyse 5:32, vorheriger Start 5:50,4. Offline-Test mit 558 Paaren und rund 48 h 49 min effektiver Reserve. Den laufenden 48-Stunden-Test unverändert lassen. Erst nach dessen Auswertung den neuen Plan aktivieren, den Puffer prüfen und gegenhören. Die laufende Messserie #74 überspringt Standardblenden.
+
+**22.12.2026 · #30, #31, #68, #74** — Erste zuverlässige Messung am laufenden Sender ergab +23 ms für Deck B. Keine automatische Korrektur aktiviert. Messreihe über `python stream_probe.py --count 10`. Dashboard mit Live-Abgleich und Countdown im Browser geprüft. Für die neue Zeit-API des Hörerplayers nur `player.py` neu starten und die Darstellung im iFrame prüfen. Sender und #67 weiterlaufen lassen.
+
+**22.12.2026 · #73** — FFmpeg über WindowsApps schlug in der isolierten Sitzung mit 1920 fehl. Die korrigierte Probe konnte über den installierten DJOID-Decoder beide lokalen MP3-Kopien lesen. Bei Icecast bleibt 10013 in der isolierten Sitzung. Die erste Live-Messung ist erfolgt. #67 läuft separat, die ersten 17 Stichproben zeigen eine Pufferzunahme und keine Lücken.
+
+**22.12.2026 · #68 und #67** — CI 7854eeb mit vier identischen MP3-Paaren, 127 BPM, 32 Beats. Referenzen jeweils +20 ms, bei Cue-In +20 ms jeweils −5 ms. Keine pauschale Korrektur aktiviert. Lokale Gegenprobe mit drei Paaren und FFmpeg ergab maximal 0,2 ms Abweichung vom künstlichen Versatz. Nächster Schritt ist die Messung am laufenden Sender mit `python stream_probe.py` in einer separaten lokalen Konsole. #67 läuft seit 01:38 MEZ. Bis zur Auswertung am 24.12. ab 01:39 MEZ den Sender und die Testprozesse weiterlaufen lassen.
+
+**22.12.2026 · #68** — `python pilot.py test` prüft den Deckversatz am Icecast-Ausgang mit WAV und MP3. Im CI-Protokoll nach `deck B minus A` suchen. Die Prüfung nutzt synthetische Quellen und berührt den laufenden Sender nicht.
+
+**22.12.2026 · #68** — Die Hörprobe zeigt unsynchrones Beatmatching. Im erweiterten Lauf (#27) lagen 16 von 48 Paaren über 60 ms. In einer späteren Momentaufnahme des rollenden Plans waren es 15 von 48. Für keines dieser 15 Paare fand der konservative Variantenvergleich einen sicheren Vorschlag. Keine Änderung der laufenden Mischung. Nächster Test mit zeitlich zugeordnetem Ausgangssignal und Quellvergleich.
+
+**22.12.2026 · Phase 1** — #26–28 und #67 ergänzen Diagnose und Messwerkzeuge. Stichprobe von 558 Paaren mit 441 adaptiven und 117 Standardblenden. Bei zwölf adaptiven Paaren lagen drei geschätzte Phasenversätze über 60 ms und fünf Quellpegelunterschiede über 4 dB. Zwei Paare hatten mindestens einen unsicheren Messpunkt. Prüfungen können sich überschneiden. #29 Gesangsüberschneidungen bleibt offen. #30–66 sind für die folgenden Phasen erfasst.
+
+**22.12.2026** — Interner Pilot auf `feature/musicx-pilot`, [PR #8](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/8) offen. Einstieg und Startbefehle in der [Übergabe](UEBERGABE.md).
+
+| Bereich | Stand im Pilot | Details |
+| --- | --- | --- |
+| #7, #11–12 | Docker, Liquidsoap, Icecast, Dashboard, MP3-Katalog und Vorhören geprüft | [Teststream](TESTSTREAM.md) · [Bibliothek](MUSIKBIBLIOTHEK.md) |
+| #13–18 | Vier-Stunden-Rotation und laufend ergänzter 48-Stunden-Puffer mit Profilwahl | [Auto-DJ](AUTO-DJ.md) |
+| #19–23 | TagStudioSX-Cache, lokale Analyse und variable Blenden. Ein- und Ausblendzeiten separat korrigiert und einen Live-Wechsel gemessen | [Smart-Modus](AUTO-DJ.md) |
+| #24–25 | Hörerseite und iFrame mit Live-Cover, Audiosteuerung und Spektrum lokal geprüft | [Player](PLAYER.md) |
+
+## Offene Prüfungen
+
+- Langzeitbetrieb, subjektiver Hörvergleich und tatsächliche Beatphase bei unterschiedlichen Tempi.
+- #9 und #10 lokal simuliert. Die reale Senderanbindung und ein externer 48-Stunden-Audionachweis bei getrenntem Core bleiben offen.
+- Für externe Hörer fehlen öffentliche HTTPS-Adresse und Freigabe. Dashboard und Administration bleiben intern.
+
+[Frühere Zwischenstände](PROJEKTSTAND-ARCHIV.md)

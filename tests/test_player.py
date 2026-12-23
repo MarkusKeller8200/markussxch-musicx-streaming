@@ -1,0 +1,72 @@
+import io
+import json
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from unittest.mock import patch
+import player
+
+
+class ClockTest(unittest.TestCase):
+    def test_times(self):
+        player.cache.clear()
+        self.addCleanup(player.cache.clear)
+        info = dict(stream_start_iso8601="source",queue=[dict(id="b")],
+                    mix=dict(pair=dict(start=1.5,end=235,fade=15,next="private")))
+        with patch.object(player.time,"monotonic",side_effect=[10,14,18]):
+            t = player.track_times(info,dict(id="a",ms=240000))
+            self.assertEqual(t,dict(length=240,end=235,fade=15,position=None))
+            t = player.track_times(dict(info,mix={}),dict(id="b",ms=300000))
+            self.assertEqual(t,dict(length=300,end=300,fade=4,position=3.5))
+            t = player.track_times(dict(info,stream_start_iso8601="new"),dict(id="b",ms=300000))
+            self.assertIsNone(t["position"])
+
+
+class PlayerLayoutTest(unittest.TestCase):
+    def test_times_follow_controls(self):
+        html = (player.ROOT / "player.html").read_text(encoding="utf8")
+        self.assertLess(html.index('class="transport"'),html.index('id="times"'))
+        self.assertLess(html.index('id="level"'),html.index('id="remaining"'))
+        self.assertLess(html.index('id="times"'),html.index('</main>'))
+
+
+class ListenerTests(unittest.TestCase):
+    def setUp(self):
+        player.cache.clear()
+        server=player.ThreadingHTTPServer(("127.0.0.1",0),player.Listener)
+        self.url=f"http://127.0.0.1:{server.server_port}"
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.addCleanup(player.cache.clear)
+
+    def get(self,path):
+        return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(self.url+path,timeout=3)
+
+    def test_frame(self):
+        with self.get("/embed") as response:
+            self.assertIn("frame-ancestors 'self' http: https:",response.headers["Content-Security-Policy"])
+            self.assertIn(b"player.js",response.read())
+        with self.get("/") as response:
+            self.assertIn("frame-ancestors 'none'",response.headers["Content-Security-Policy"])
+        for path in ("/api/library","/api/status","/api/profile/club","/admin","/../dashboard.py"):
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                self.get(path)
+            self.assertEqual(error.exception.code,404)
+
+    def test_listener(self):
+        data=dict(live=True,queue=[1],current=dict(title="T",artist="A",path="secret",bpm=123))
+        with patch.object(player.dashboard,"live_info",return_value=data):
+            with self.get("/now") as response:
+                self.assertEqual(json.load(response),dict(live=True,title="T",artist="A",cover=None,bitrate=None))
+            with self.assertRaises(urllib.error.HTTPError):
+                self.get("/cover/"+"a"*24)
+        with patch.object(player.dashboard,"upstream",return_value=io.BytesIO(b"test")):
+            with self.get("/musicx.mp3") as response:
+                self.assertEqual(response.read(),b"test")
+
+    def test_offline(self):
+        with patch.object(player.dashboard,"live_info",side_effect=OSError):
+            with self.get("/now") as response:
+                self.assertFalse(json.load(response)["live"])
