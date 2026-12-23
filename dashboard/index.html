@@ -84,6 +84,14 @@
 <option value="outro">Outro-Cue fehlt</option>
 </select>
 <button type="button" id="checkSelection" disabled>Treffer prüfen</button>
+<select id="audioFilter" aria-label="Nach Audioqualität filtern">
+<option value="">Alle Audioergebnisse</option>
+<option value="pending">Audio ungeprüft</option>
+<option value="issues">Audio auffällig</option>
+<option value="warning">Audio mit Warnung</option>
+<option value="unreadable">Audio nicht lesbar</option>
+<option value="ok">Audio ohne Befund</option>
+</select>
 <button type="button" id="analyseSelection" disabled>Audio analysieren</button>
 <button type="button" id="stopChecks" hidden>Stoppen</button>
 <button type="button" id="exportIssues" disabled>TagStudio · CSV</button>

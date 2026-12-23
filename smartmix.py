@@ -16,7 +16,7 @@ progress = {"message":"Analyse ausstehend"}
 guard = threading.Lock()
 
 
-def envelope(path, *, decoder=None):
+def envelope(path, *, decoder=None, diagnostics=None):
     # Stereo proxy: left = bass, right = original mono. 10 ms windows.
     from stream_probe import decoder as resolve_decoder
     exe = decoder or resolve_decoder()
@@ -27,11 +27,18 @@ def envelope(path, *, decoder=None):
                "[l][b]join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR[out]")
     options = ["-filter_complex_threads","1","-f","mp3"] if decoder else []
     result = subprocess.run([exe,"-nostdin","-v","error","-threads","1","-protocol_whitelist","file",*options,
-                             "-i",str(path),"-filter_complex",filters,"-map","[out]","-t","1800",
+                             "-i",str(path),"-filter_complex",filters,"-map","[out]","-t","1804" if diagnostics is not None else "1800",
                              "-f","s16le","-"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-                            check=True,timeout=45,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0) |
+                            check=diagnostics is None,timeout=45,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0) |
                             (getattr(subprocess,"BELOW_NORMAL_PRIORITY_CLASS",0) if decoder else 0))
     raw = result.stdout
+    if diagnostics is not None:
+        # Only expose categories. FFmpeg messages can contain local paths.
+        if result.returncode and not raw and not any(token in result.stderr.lower() for token in
+                (b"invalid data",b"header missing",b"failed to read frame",b"invalid frame",b"error decoding")):
+            result.check_returncode()
+        if result.stderr.strip() or result.returncode:
+            diagnostics.append("header" if b"header missing" in result.stderr.lower() else "decoder")
     bass, level = [], []
     for block in struct.iter_unpack("<80h", raw[:len(raw)//160*160]):
         bass.append(sum(map(abs,block[::2])))

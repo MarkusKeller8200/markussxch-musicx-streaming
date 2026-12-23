@@ -173,12 +173,28 @@ def analyse(path, bpm, ms):
     exe = decoder()
     if not exe:
         raise OSError("FFmpeg")
-    if not 30000 <= ms <= 1800000:
+    if not 0 < ms <= 1800000:
         raise ValueError("duration")
-    bass, level = smartmix.envelope(path, decoder=exe)
-    if abs(len(level)*10-ms)>3000:
-        raise ValueError("duration")
-    return analyse_signal(bass,level,bpm)
+    issues = []
+    bass, level = smartmix.envelope(path, decoder=exe, diagnostics=issues)
+    decoded = len(level)*10
+    delta = decoded-ms
+    if not decoded:
+        issues.append("unreadable")
+    elif abs(delta)>3000:
+        issues.append("duration")
+    elif not any(level):
+        issues.append("silent")
+    result = {}
+    if not issues and decoded>=30000:
+        try:
+            result = analyse_signal(bass,level,bpm)
+        except ValueError:
+            issues.append("signal")
+    # A damaged timebase must never feed an estimated beatgrid into planning.
+    status = "unreadable" if not decoded else "warning" if issues else "ok"
+    result["audioCheck"] = dict(status=status,issues=issues,decodedMs=decoded,deltaMs=delta)
+    return result
 
 
 def attach(cache, tracks, rows):
@@ -207,7 +223,7 @@ def cached(cache, track, path):
     unchanged()
     row = {}
     attach(cache,[track],[row])
-    if "analysis" in row:
+    if "audioCheck" in row.get("analysis",{}):
         return row["analysis"]
     result = analyse(path,track["bpm"],track["ms"])
     unchanged()

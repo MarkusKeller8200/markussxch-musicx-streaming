@@ -1402,7 +1402,9 @@ test("library checks eight at a time, resumes, filters issues and quotes correct
    if(url.startsWith("/api/library/analyse/")){
     audioCalls.push(url);
     if(audioCalls.length===1)el("stopChecks").onclick();
-    return {ok:true,json:async()=>({intro:0,outro:55,bpm:120,grid:null})};
+    const audioCheck=audioCalls.length===1?{status:"warning",issues:["header"],deltaMs:-30}:
+     audioCalls.length===2?{status:"unreadable",issues:["unreadable"],deltaMs:-60000}:{status:"ok",issues:[]};
+    return {ok:true,json:async()=>({intro:0,outro:55,bpm:120,grid:null,audioCheck})};
    }
    if(url.includes("?ids=")){
     const ids=url.split("=")[1].split(",");
@@ -1431,6 +1433,11 @@ test("library checks eight at a time, resumes, filters issues and quotes correct
  assert.equal(new Set(audioCalls).size,10);
  assert.ok(audioCalls.every(url=>url.startsWith("/api/library/analyse/catalog/")));
  assert.equal(el("analyseSelection").disabled,true);
+ assert.match(el("analysisCount").textContent,/2 auffällig/);
+ for(const [value,count] of [["issues",2],["warning",1],["unreadable",1],["ok",8],["pending",0],["",10]]){
+  el("audioFilter").value=value;el("audioFilter").onchange();
+  assert.equal(el("results").textContent,count+" Treffer");
+ }
  buttons[2].onclick();
  assert.equal(el("exportIssues").disabled,true);
  el("qualityField").value="outro";el("qualityField").onchange();

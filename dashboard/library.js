@@ -53,7 +53,11 @@
   link.href=url;link.download="MusiCX-TagStudio-Korrekturen.csv";link.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
  };
+ const audioState=t=>t.analysis?.audioCheck?.status||"pending";
+ const audioIssue=t=>["warning","unreadable"].includes(audioState(t));
  function qualitySelection(rows){
+  const audio=el("audioFilter").value;
+  if(audio)rows=rows.filter(t=>audio==="issues"?audioIssue(t):audioState(t)===audio);
   const field=el("qualityField").value;
   const filtered=field?rows.filter(t=>t.check?.missing.includes(field)):rows;
   const counts={all:filtered.length,pending:0,green:0,yellow:0,red:0,error:0};
@@ -73,17 +77,20 @@
   const pending=matches.filter(t=>!t.imported&&(!t.check||t.check.grade==="error")).length;
   el("checkSelection").textContent="Offene prüfen ("+fmt(pending)+")";
   el("checkSelection").disabled=!available||checking||busy||!pending;
-  const open=matches.filter(t=>!t.analysis).length;
-  el("analyseSelection").textContent="Audio analysieren ("+fmt(open)+")";
+  const open=matches.filter(t=>audioState(t)==="pending").length;
+  el("analyseSelection").textContent="Audio prüfen ("+fmt(open)+")";
   el("analyseSelection").disabled=!available||checking||busy||!open;
-  el("analysisCount").textContent="Audioanalyse · "+fmt(matches.length-open)+" von "+fmt(matches.length)+
-   " Treffern · Schätzungen bleiben separat von ID3";
+  el("analysisCount").textContent=available?"Audioanalyse · "+fmt(matches.length-open)+" von "+fmt(matches.length)+
+   " Treffern · "+fmt(matches.filter(audioIssue).length)+" auffällig · bis 30 Min. pro Titel":
+   "Audioprüfung nicht verfügbar · Dashboard-Dienst beim nächsten regulären Start aktualisieren.";
+  el("audioFilter").disabled=!available;
  }
  function resetQuality(){
-  grade="all";el("qualityField").value="";
+  grade="all";el("qualityField").value="";el("audioFilter").value="";
  }
  for(const button of gradeButtons)button.onclick=()=>{grade=button.dataset.grade;filter()};
  el("qualityField").onchange=()=>{grade="all";filter()};
+ el("audioFilter").onchange=()=>filter();
  el("stopChecks").onclick=()=>{
   stopRequested=true;el("stopChecks").disabled=true;
   el("qualityStatus").textContent="Aktueller Durchgang wird abgeschlossen …";
@@ -93,13 +100,15 @@
   const res=await fetch(url,{method:"POST",headers:{"X-MusiCX":"analyse"},signal:AbortSignal.timeout(60000)});
   if(res.status===422)return null;
   if(!res.ok)throw Error();
-  return res.json();
+  const result=await res.json();
+  if(!result.audioCheck)throw Error("dashboard-update");
+  return result;
  }
  el("checkSelection").onclick=()=>runChecks(false);
  el("analyseSelection").onclick=()=>runChecks(true);
  async function runChecks(audio,rows=matches){
   if(checking||busy||!available)return;
-  const queue=rows.filter(t=>audio?!t.analysis:!t.imported&&(!t.check||t.check.grade==="error"));
+  const queue=rows.filter(t=>audio?audioState(t)==="pending":!t.imported&&(!t.check||t.check.grade==="error"));
   if(!queue.length)return;
   checking=true;stopRequested=false;
   const progress=el("qualityProgress"),status=el("qualityStatus");
@@ -108,7 +117,8 @@
   el("stopChecks").hidden=false;el("stopChecks").disabled=false;
   el("refresh").disabled=el("sendMP3").disabled=el("pickMP3").disabled=true;
   qualityActions();render();
-  let done=0,failed=0;
+  let done=0,failed=0,flagged=0;
+  const totals=()=>fmt(done)+" von "+fmt(queue.length)+" bearbeitet"+(audio?" · "+flagged+" auffällig":"")+" · "+failed+" Fehler";
   const operation=audio?"Audioanalyse":"ID3-Prüfung";
   status.textContent=operation+" · "+fmt(queue.length)+" Titel der aktuellen Auswahl …";
   try{
@@ -119,6 +129,7 @@
      t.analysis=await analyse(t);
      t.audioError=!t.analysis;
      if(!t.analysis)failed++;
+     if(audioIssue(t))flagged++;
      if(rows.length===1)t.audioOpen=true;
     }else{
      const res=await fetch("/api/library/quality?ids="+group.map(t=>t.id).join(","),{signal:AbortSignal.timeout(60000)});
@@ -130,12 +141,13 @@
      }
     }
     done+=group.length;progress.value=done;
-    status.textContent=operation+" · "+fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Fehler";
+    status.textContent=operation+" · "+totals();
     if(done<queue.length&&!stopRequested)await new Promise(resolve=>setTimeout(resolve,audio?500:100));
    }
-   status.textContent=(done===queue.length?"Abgeschlossen":"Gestoppt")+" · "+fmt(done)+" von "+fmt(queue.length)+" bearbeitet · "+failed+" Fehler";
-  }catch{
-   status.textContent=operation+" unterbrochen · "+fmt(done)+" bearbeitet. Offene Titel erneut prüfen.";
+   status.textContent=(done===queue.length?"Abgeschlossen":"Gestoppt")+" · "+totals();
+  }catch(err){
+   status.textContent=err.message==="dashboard-update"?"Audioprüfung nach dem nächsten Dashboard-Neustart verfügbar.":
+    operation+" unterbrochen · "+fmt(done)+" bearbeitet. Offene Titel erneut prüfen.";
   }finally{
    checking=false;progress.hidden=true;el("stopChecks").hidden=true;
    el("refresh").disabled=el("sendMP3").disabled=el("pickMP3").disabled=false;
@@ -144,8 +156,8 @@
  }
  function audioQuality(t){
   const a=t.analysis;
-  if(!a){
-   const button=cell("button","quality audioCheck",t.audioError?"Audio prüfen · erneut versuchen":"Audio analysieren");
+  if(!a?.audioCheck){
+   const button=cell("button","quality audioCheck",t.audioError?"Audio prüfen · erneut versuchen":a?"Audioprüfung nachholen":"Audio prüfen");
    button.disabled=checking||!available;
    button.onclick=()=>runChecks(true,[t]);
    return button;
@@ -154,7 +166,24 @@
   const box=document.createElement("details"),grid=a.grid;
   box.className="quality audioEstimate";box.open=!!t.audioOpen;
   box.ontoggle=()=>{t.audioOpen=box.open};
-  box.append(cell("summary","","Audio · "+(grid?(grid.stable?"Beatgrid geschätzt":"Beatphase weicht ab"):"Beat unsicher")));
+  if(audioIssue(t)){
+   const check=a.audioCheck,unreadable=check.status==="unreadable";
+   const summary=cell("summary","",unreadable?"Audio · nicht lesbar":"Audio · Warnung");
+   summary.dataset.grade=unreadable?"red":"yellow";box.append(summary);
+   const reasons={header:"MP3-Frame ohne gültigen Header",decoder:"Fehler beim Decodieren",
+    duration:"Laufzeit weicht um "+(check.deltaMs/1000).toFixed(2)+" s ab",
+    silent:"Kein Audiosignal",signal:"Signal für die Analyse nicht ausreichend",
+    unreadable:"Keine Audiodaten decodiert"};
+   box.append(cell("p","",check.issues.map(key=>reasons[key]).join(" · ")));
+   box.append(cell("p","","Originaldatei prüfen · keine automatische Sperre"));
+   return box;
+  }
+  box.append(cell("summary","","Audio ohne Befund · "+(a.audioCheck.decodedMs<30000?"zu kurz für Beat-Analyse":
+   grid?(grid.stable?"Beatgrid geschätzt":"Beatphase weicht ab"):"Beat unsicher")));
+  if(a.audioCheck.decodedMs<30000){
+   box.append(cell("p","","Beat-Analyse ab 30 Sekunden"));
+   return box;
+  }
   box.append(cell("p","","Intro "+stamp(a.intro)+" · Outro "+stamp(a.outro)+" · "+(a.bpm?fmt(a.bpm)+" BPM ("+(a.tempoSource==="id3"?"ID3":"geschätzt")+")":"Tempo unklar")));
   if(grid)box.append(cell("p","","Beatphase Anfang / Ende "+fmt(Math.round(grid.first*1000))+" / "+fmt(Math.round(grid.last*1000))+" ms · Differenz "+fmt(grid.driftMs)+" ms"));
   box.append(cell("p","",a.downbeat?

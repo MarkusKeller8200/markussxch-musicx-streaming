@@ -1,3 +1,4 @@
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,42 @@ def accents(strong):
 
 class AnalysisTest(unittest.TestCase):
     level = [0]*500+[400]*5000+[0]*500
+
+    def test_decoder_diagnostics_are_public_categories_not_paths(self):
+        for code,stderr,frames,status,issues in (
+            (0,b"private/path: Header missing",6000,"warning",["header"]),
+            (0,b"packet error",6000,"warning",["decoder"]),
+            (0,b"",5600,"warning",["duration"]),
+            (1,b"Invalid data found when processing input",0,"unreadable",["decoder","unreadable"]),
+            (0,b"",6000,"warning",["silent"]),
+        ):
+            pcm = bytes(160*frames) if "silent" in issues else b"\x01\x00"*80*frames
+            proc = subprocess.CompletedProcess([],code,pcm,stderr)
+            with self.subTest(issues=issues), patch("stream_probe.decoder",return_value="ffmpeg"), \
+                    patch.object(smartmix.subprocess,"run",return_value=proc) as run:
+                result = audio.analyse(Path("test.mp3"),120,60000)
+                run.assert_called_once()
+                self.assertEqual(result["audioCheck"]["status"],status)
+                self.assertEqual(result["audioCheck"]["issues"],issues)
+                self.assertEqual(result["audioCheck"]["deltaMs"],frames*10-60000)
+                self.assertNotIn("private",str(result))
+                self.assertNotIn("grid",result)
+
+    def test_decoder_setup_failure_is_not_a_bad_track(self):
+        proc = subprocess.CompletedProcess([],1,b"",b"filter not found")
+        with patch("stream_probe.decoder",return_value="ffmpeg"), \
+                patch.object(smartmix.subprocess,"run",return_value=proc), \
+                self.assertRaises(subprocess.CalledProcessError):
+            audio.analyse(Path("test.mp3"),120,60000)
+
+    def test_short_clip_gets_a_decoder_check_without_grid(self):
+        with patch("stream_probe.decoder",return_value="ffmpeg"), \
+                patch.object(smartmix,"envelope",return_value=([0]*500,[1]*500)):
+            result = audio.analyse(Path("jingle.mp3"),None,5000)
+            self.assertEqual(result["audioCheck"]["status"],"ok")
+            self.assertNotIn("grid",result)
+            with self.assertRaises(ValueError):
+                audio.analyse(Path("long.mp3"),120,1800001)
 
     def test_ambiguous_or_contradictory_accents(self):
         for strong in (lambda n: True,lambda n:n%2==0,lambda n:n%4==(0 if n<120 else 2)):
@@ -128,13 +165,17 @@ class AnalysisTest(unittest.TestCase):
             self.assertEqual(a["bpm"],bpm)
 
     def test_file_change(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(audio,"analyse",return_value={"intro":5}) as run:
+        with tempfile.TemporaryDirectory() as tmp, patch.object(audio,"analyse") as run:
             path = Path(tmp)/"a.mp3"
             cache = Path(tmp)/"cache.db"
             path.write_bytes(b"test")
             t = dict(size=4,stamp=path.stat().st_mtime_ns,id="a",ms=60000,bpm=120)
+            run.return_value={"intro":5}
+            audio.cached(cache,t,path)
+            run.return_value={"intro":5,"audioCheck":{"status":"ok"}}
+            run.reset_mock()
             for _ in range(2):
-                self.assertEqual(audio.cached(cache,t,path),{"intro":5})
+                self.assertEqual(audio.cached(cache,t,path),run.return_value)
             self.assertEqual(run.call_count,1)
             path.write_bytes(b"changed")
             with self.assertRaises(ValueError):

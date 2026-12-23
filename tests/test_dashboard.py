@@ -270,6 +270,7 @@ class DashboardTest(unittest.TestCase):
             conn.close()
 
     def test_import_analysis(self):
+        result = {"intro":5,"audioCheck":{"status":"ok","issues":[]}}
         from test_mp3_check import sample
         import io
         port = self.server.server_port
@@ -281,7 +282,7 @@ class DashboardTest(unittest.TestCase):
                 return response.status,response.read()
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.inbox,"ROOT",Path(tmp)/"inbox"), \
              patch.object(d.inbox,"QUALITY",Path(tmp)/"cache.db"), \
-             patch.object(d.audio_analysis,"analyse",return_value={"intro":5}) as run:
+             patch.object(d.audio_analysis,"analyse",return_value=result) as run:
             raw = sample(4)
             track = d.inbox.receive(io.BytesIO(raw),len(raw))
             origin = f"http://{d.HOST}:{port}"
@@ -289,10 +290,10 @@ class DashboardTest(unittest.TestCase):
             with d.audio_analysis.worker:
                 self.assertEqual(post(origin)[0],429)
             self.assertEqual(post(origin)[0],200)
-            self.assertEqual(json.loads(post(origin)[1]),{"intro":5})
+            self.assertEqual(json.loads(post(origin)[1]),result)
             self.assertEqual(run.call_count,1)
             row = d.inbox.listing()["tracks"][0]
-            self.assertEqual(row["analysis"],{"intro":5})
+            self.assertEqual(row["analysis"],result)
             self.assertEqual(row["check"],track["check"])
             self.assertEqual((d.inbox.ROOT/(track["id"]+".mp3")).read_bytes(),raw)
 
