@@ -77,6 +77,23 @@ test("accent estimates respect all four phases and the excerpt origin",()=>{
   assert.equal(sync.downbeat(wave,g,64.5,.5),(n+1)%4);
  }
 });
+test("quieter level change requires a clear nearby alternative and no manual cue",()=>{
+ const a=Array(300).fill(Math.log(1.6)),b=Array(600).fill(Math.log(.16));
+ const s={levelAware:true,waves:[{levels:a},{levels:b}],levelOffset:80};
+ const plan={end:90,fade:6,start:0,earlierA:0,laterB:0,warp:{at:t=>t*1.1}};
+ b.fill(Math.log(1.6),300,330);
+ assert.ok(Math.abs(sync.levelGap(s,plan)-10)<.001);
+ assert.equal(sync.levelGap({...s,cue:true},plan),null);
+ assert.equal(sync.levelGap({...s,custom:true},plan),null);
+ assert.equal(sync.levelGap({...s,levelOffset:84},plan),null);
+ const base={plan,peak:9,gridPeak:8,gap:10};
+ const alt={...base,gap:2,plan:{...plan,laterB:1}};
+ assert.equal(sync.suggestSync([base,alt]).pick,alt);
+ for(const changes of [{peak:19},{gridPeak:41},{vocalClash:true},{gap:null},{gap:5},{plan:{earlierA:4,laterB:0}}])
+  assert.equal(sync.suggestSync([base,{...alt,...changes}]).pick,undefined);
+ b.fill(-16);
+ assert.equal(sync.levelGap(s,plan),null);
+});
 test("vocal ranges follow the warp, lyric hints never move a mix",()=>{
  const s={vocals:[{ranges:[[91000,92000]]},{ranges:[[3200,3600]]}]};
  const plan={end:100,start:2,fade:10,variant:"A",earlierA:0,laterB:0};

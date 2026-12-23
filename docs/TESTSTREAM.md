@@ -8,6 +8,12 @@ Bei einer neuen Messreihe mit `python stream_probe.py --count 10` liest die Prob
 
 Das ist der dekodierte Stream inklusive der Verarbeitung des Senders. Die Quelldateien prüft separat `mix_audit.py`. Die Anzeige liefert keine integrierte Lautheit in LUFS und ändert die Verstärkung nicht. Die Messreihe speichert Zahlen, kein Audio.
 
+### Pegel bei der Mixpunktwahl
+
+Der adaptive Auto-DJ schätzt vor dem Rendern den Pegelabstand aus den vorhandenen Mono-Analysefenstern der beiden Quellen. Er vergleicht zwei Sekunden vor dem Übergang mit zwei Sekunden danach und berücksichtigt die Tempoautomatik. Das ist eine Prognose vor EQ und Kodierung.
+
+Über 4 dB Abstand prüft der Auto-DJ nahe Varianten mit höchstens zwei Takten Verschiebung insgesamt. Nur bei sicherem Raster, höchstens 20 ms geschätztem Versatz zwischen den Decks, höchstens 5 ms Verschlechterung und mindestens 2 dB Verbesserung auf maximal 4 dB darf der Pegel die Auswahl ändern. Bei markierten Cues, Phrasenvorgaben, manuellen Eingriffen und zu leisen oder fehlenden Fenstern bleibt die Pegelwahl aus. Die Verstärkung bleibt unverändert. Eine Auswahl aus Pegelgründen erscheint in der Begründung des Auto-DJ.
+
 ## Start
 
 Voraussetzungen sind Python ab 3.10 und Docker mit Compose v2 oder neuer und Linux-Containern. Im Stammordner des Streaming-Repos ausführen. Der erste Build lädt Debian-Pakete aus dem Netz.

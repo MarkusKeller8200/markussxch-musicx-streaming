@@ -12,7 +12,7 @@ function buffer(numberOfChannels,length,sampleRate){
  const channels=Array.from({length:numberOfChannels},()=>new Float32Array(length));
  return {numberOfChannels,length,sampleRate,getChannelData:i=>channels[i]};
 }
-function render({files,analysis,bounds,pair,mode}){
+function render({files,analysis,bounds,pair,mode,levelAware=false}){
  const ffmpeg=process.argv[2];
  const skip=Math.max(0,Math.floor(pair.end-130*60/analysis[0].bpm));
  function decode(i,rate,channels,seconds,offset=i?0:skip){
@@ -44,7 +44,8 @@ function render({files,analysis,bounds,pair,mode}){
  const bass=new Float32Array(skip*100+waves[0].bass.length);
  bass.set(waves[0].bass,skip*100);
  waves[0].bass=bass;
- const scene={...pair,bounds,grid,waves,detected,vocals:analysis.map(a=>a.vocals)};
+ const scene={...pair,bounds,grid,waves,detected,vocals:analysis.map(a=>a.vocals),
+  levelAware:levelAware&&!pair.phraseBars,levelOffset:skip};
  let plan=sync.syncPlan(scene);
  if(process.argv[3]==="--pilot"||process.argv[3]==="--stereo"){
   const ratings=plan.error?[]:sync.syncChoices(scene,plan).map(p=>sync.rateSyncChoice(scene,p));

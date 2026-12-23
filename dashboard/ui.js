@@ -2172,7 +2172,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
   grid[1]={bpm:b.bpm,first:start+(fade-p.beats*60/b.bpm)/2,estimated:true};
  }
  const s=scene={key,end,fade,start,grid,tracks:[a,b],intro:next?.intro,shift:0,clock:clockTrack,analysis:phase,pinned:!!historyNumber,historyNumber,
-  vocals:[phase?.vocals,next?.vocals],cue:!!p?.cue};
+  vocals:[phase?.vocals,next?.vocals],cue:!!p?.cue,levelAware:!historyNumber&&!p?.phraseBars};
  s.recordedMode=historyNumber?p?.mode:null;
  s.recording=historyNumber?p?.recording:null;
  s.probe=historyNumber?p?.probe:null;
@@ -3278,12 +3278,29 @@ function vocalLabel(s,plan){
  });
  return hits?"Lyrics im Mixfenster · Überlagerung unklar":"Überlagerung ungeprüft";
 }
+function levelGap(s,plan){
+ if(!s.levelAware||s.custom||s.cue||s.barShift!=null||s.barShiftA!=null)return null;
+ function power(deck,from,to){
+  const values=s.waves?.[deck]?.levels;
+  const a=Math.round(from*50),b=Math.round(to*50);
+  if(!values||a<0||b>values.length||b-a<75)return null;
+  let total=0;
+  for(let i=a;i<b;i++)total+=Math.exp(values[i]);
+  const mean=total/(b-a)/160;
+  return Number.isFinite(mean)&&mean>1e-5?10*Math.log10(mean):null;
+ }
+ const before=plan.end-plan.fade-(s.levelOffset||0);
+ const a=power(0,before-2,before);
+ const source=t=>plan.start+(plan.warp?plan.warp.at(t):t);
+ const b=power(1,source(plan.fade),source(plan.fade+2));
+ return a==null||b==null?null:Math.abs(a-b);
+}
 function rateSyncChoice(s,plan){
  const deckPoints=[0,1].flatMap(i=>deckPhases(s,plan,i).points);
  const profile=syncProfile(s.waves,plan);
  const peak=profile.every(Number.isFinite)?Math.max(...profile.map(Math.abs)):null;
  const gridPeak=deckPoints.every(p=>Number.isFinite(p.ms))?Math.max(...deckPoints.map(p=>Math.abs(p.ms))):null;
- return {plan,peak,gridPeak,vocalClash:s.custom||s.cue?null:vocalOverlap(s,plan)};
+ return {plan,peak,gridPeak,vocalClash:s.custom||s.cue?null:vocalOverlap(s,plan),gap:levelGap(s,plan)};
 }
 function suggestSync(choices){
  const base=choices[0];
@@ -3293,6 +3310,15 @@ function suggestSync(choices){
    (base.peak==null||r.peak<=base.peak+5));
   safe.sort((a,b)=>(a.plan.earlierA+a.plan.laterB)-(b.plan.earlierA+b.plan.laterB)||a.peak-b.peak);
   if(safe.length)return {pick:safe[0],reason:"Gesangsüberschneidung vermeiden · "+safe[0].plan.variant};
+ }
+ if(clear(base)&&base.gap>4){
+  const alternatives=choices.slice(1).filter(r=>clear(r)&&Number.isFinite(r.gap)&&
+   r.gap<=4&&r.gap<=base.gap-2&&r.peak<=base.peak+5&&r.plan.earlierA+r.plan.laterB<=2);
+  alternatives.sort((a,b)=>a.gap-b.gap||a.peak-b.peak);
+  if(alternatives.length){
+   const pick=alternatives[0];
+   return {pick,levelChoice:true,reason:"Quellpegel · Abstand "+base.gap.toFixed(1)+" → "+pick.gap.toFixed(1)+" dB"};
+  }
  }
  if(clear(base))return {reason:"Sync-Plan bereits innerhalb der Richtwerte."};
  const candidates=choices.slice(1).filter(clear).filter(r=>{
@@ -3316,10 +3342,12 @@ function pilotChoice(s,ratings,mode,opinion=()=>null){
  const fade=reason=>make({},"none","Klassisch",reason);
  if(!["adaptive","prefer"].includes(mode))return fade("Vorgabe im Adminbereich");
  if(!ratings.length)return fade("Kein sicherer Sync-Plan");
- const {plan,peak,gridPeak}=suggestSync(ratings).pick||ratings[0];
+ const suggestion=suggestSync(ratings);
+ const {plan,peak,gridPeak}=suggestion.pick||ratings[0];
  if(!Number.isFinite(peak)||!Number.isFinite(gridPeak)||peak>40||gridPeak>60)
   return fade("Beatphase unklar oder Abweichung zu gross");
- const reason=plan.variant+" · geschätzt max. "+peak+" ms zwischen Decks / "+gridPeak+" ms zum Raster";
+ const reason=plan.variant+" · geschätzt max. "+peak+" ms zwischen Decks / "+gridPeak+" ms zum Raster"+
+  (suggestion.levelChoice?" · "+suggestion.reason:"");
  const soft=make(plan,"blend","Weicher Basswechsel",reason);
  const softVote=opinion(soft);
  if(peak<=(mode==="prefer"?30:20)&&gridPeak<=40){

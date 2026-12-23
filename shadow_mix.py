@@ -47,7 +47,7 @@ def render(info, mode, raw=False):
     if mode in ("adaptive","prefer"):
         try:
             analysis = [mix["analysis"],mix["nextAnalysis"]]
-            job = dict(files=files, mode=mode, pair=pair, analysis=analysis,
+            job = dict(files=files, mode=mode, pair=pair, analysis=analysis,levelAware=True,
                        bounds=dict(length=tracks[0]["ms"]/1000,second=tracks[1]["ms"]/1000,
                                    limit=smartmix.outro_limit(tracks[0],analysis[0])))
             reply = subprocess.run(["node",str(Path(__file__).with_name("sync_audit.cjs")),ff,"--stereo"],

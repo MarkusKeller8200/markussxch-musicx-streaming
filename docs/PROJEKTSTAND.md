@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · #155 · Pegelvergleich für die Auswahl naher Mixpunkte ohne Eingriff in die Verstärkung. 10 identische Titelpaare im Vorher-Nachher-Vergleich unverändert, bei weiteren 28 Paaren keine Auswahl aus Pegelgründen. Die automatische Auswahl ist synthetisch belegt. Bei neuen Hörproben den tatsächlichen Ausgang kontrollieren, insbesondere Messungen 2 und 5 mit über 4 dB Pegelunterschied. Sender und Dashboard bei nächster regulärer Wartung aktualisieren. 167 Python- und 86 JavaScript-Tests lokal bestanden.
+
 23.12.2026 · #9, #10, #29 · Sendeplanprüfung mit synthetischen MP3s und simuliertem 48-Stunden-Ersatzbetrieb inklusive Sperren, Neustart, beschädigter Revision und Rückkehr. Der Live-Sender bleibt getrennt. Synchronisierte Lyrics liefern Zeit-Hinweise, automatische Gesangskorrektur nur mit beidseitigen Intervallmarken. Ein Titel mit auswertbaren Lyrics-Zeitpunkten und keine Intervalllisten unter 1’610 Titeln. Ressourcenmessung in docs/BETRIEB.md. 167 Python- und 85 JavaScript-Tests lokal bestanden.
 
 23.12.2026 · #153 · Phrasenprüfung berücksichtigt aufeinanderfolgende Abschnittswechsel auf derselben Taktposition. 76 lokale Titel geprüft, davon 67 stabile Raster, 20 geschätzte Taktanfänge und ein eindeutiges 16-Takt-Muster. Kein echtes Paar für die automatische Phrasenblende in dieser Stichprobe. Anzeige der Schätzung über isolierte Dashboard-API geprüft. Neue Streammessung mix-probe-1797983890456692000.jsonl gestartet. #67 läuft seit 22.12.2026 23:33 MEZ.
