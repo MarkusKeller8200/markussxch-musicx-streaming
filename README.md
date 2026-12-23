@@ -1,4 +1,6 @@
-# MusiCX Streaming
+# MusiCXtream
+
+Bisher MusiCX Streaming · [Wortmarke und Gestaltung](docs/BRANDING.md)
 
 Dieses Repository enthält die Programmplanung (Core) und die eigenständige Ausspielung (Streaming). TagStudioSX verwaltet die Originaldateien. Der lokale Pilot kann Titel selbst auswählen. Für die Übergabe eines freigegebenen Programms gibt es einen isolierten Test.
 

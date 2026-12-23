@@ -112,7 +112,7 @@ async function refresh(){
  timing=s.live&&s.timing?{...s.timing,at:performance.now()}:null;
  paintTime();
  $("live").textContent=s.live?"LIVE RADIO":"OFFLINE";
- $("title").textContent=s.title||"MusiCX Radio";
+ $("title").textContent=s.title||"MusiCXtream Radio";
  $("artist").textContent=s.artist||(s.live?"Live aus der Schweiz":"Der Sender ist gerade nicht erreichbar");
  $("rate").textContent=s.bitrate?s.bitrate+" kbit/s":"";
  if(s.cover!==art){
@@ -125,7 +125,7 @@ async function refresh(){
 refresh();
 if(!embed){
  const frame=document.createElement("iframe");
- frame.title="MusiCX Live Radio";frame.src=location.origin+"/embed";
+ frame.title="MusiCXtream Live Radio";frame.src=location.origin+"/embed";
  frame.width="100%";frame.height="192";frame.setAttribute("style","border:0;border-radius:16px");
  const code=frame.outerHTML;
  frame.removeAttribute("style");

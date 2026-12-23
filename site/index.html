@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MusiCX Streaming · MarKusSX</title>
-<meta name="description" content="Lokale Ausspielung und Notbetrieb für das MusiCX-Radioprogramm.">
+<title>MusiCXtream · MarKusSX</title>
+<meta name="description" content="Lokale Ausspielung und Notbetrieb für das MusiCXtream-Radioprogramm.">
 <meta property="og:image" content="https://markuskeller8200.github.io/markussxch-musicx-streaming/symbol.jpg">
 <style>
 *{box-sizing:border-box}
@@ -31,15 +31,25 @@ li{border-top:2px solid var(--v);padding-top:1rem}li:nth-child(2){border-color:v
 h3{margin:0;font-size:1.18rem}
 footer{border-top:1px solid #354052;color:#c0ccdb}footer img{display:block}footer a:first-child{margin-right:auto}
 @media(max-width:740px){header,ol{grid-template-columns:1fr}header img{width:70%;justify-self:center;margin-top:1em}header{padding-bottom:0}nav{gap:.8rem;font-size:.86rem}li p{margin-bottom:0}.links{gap:1rem}h1{font-size:clamp(3rem,13vw,5.5rem)}}
+
+@font-face{font-family:"Space Grotesk";src:url("SpaceGrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+.mxt{font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:normal;color:#fff;white-space:nowrap}
+.mxt>span:first-child{color:#ff8a00}
+.mxt>span:nth-child(2){color:#32b8f2}
+.mxt>span:last-child{color:#b59aff}
+.section-icon{display:inline-block;color:#52e5c5;width:1em;height:1em;vertical-align:-.13em;margin-right:.4em}
+body{background:#10121b}
+h1{font-size:min(8.8vw,5.4rem)}
+@media(min-width:741px){h1{font-size:min(7.3vw,5.25rem)}}
 </style>
 </head>
 <body>
-<nav aria-label="Projekt"><a class="brand" href="https://markussx.ch/ai-music"><b>M</b>ar<strong>K</strong>us<span>SX</span></a><a href="core/">MusiCX Core</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming">GitHub ↗</a></nav>
+<nav aria-label="Projekt"><a class="brand" href="https://markussx.ch/ai-music"><b>M</b>ar<strong>K</strong>us<span>SX</span></a><a href="core/">Programmplanung</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming">GitHub ↗</a></nav>
 <main>
 <header>
 <div>
 <small>Konzept · v0.1</small>
-<h1>Musi<span>CX</span> <em>Streaming</em></h1>
+<h1><span class="mxt"><span>M</span>usi<span>C</span><span>X</span>tream</span></h1>
 <p>Das Radio soll auch dann weitersenden, wenn die Verbindung zur Programmplanung ausfällt. Dafür hält der Streamingserver den Sendeplan und die Musik lokal bereit.</p>
 <div class="links"><a class="action" href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/KONZEPT.md">Konzept lesen ↗</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/examples/sendeplan.json">Beispielplan ansehen</a></div>
 </div>
@@ -60,10 +70,10 @@ footer{border-top:1px solid #354052;color:#c0ccdb}footer img{display:block}foote
 <path opacity="0.9100000000000001" d="M0 40 Q140 64 280 40 T550 40 C710 82 730 -2 890 40 S1040 66 1100 40"/>
 </g></svg>
 <section>
-<h2>So bleibt das Programm auf Sendung</h2>
-<ol><li><h3>Sendeplan prüfen</h3><p>Der Server prüft, ob alle geplanten Beiträge vollständig vorliegen.</p></li>
-<li><h3>Medien puffern</h3><p>Ein lokaler Vorrat für 48 Stunden überbrückt Unterbrüche der Verbindung zur Redaktion.</p></li>
-<li><h3>Ersatzprogramm starten</h3><p>Fehlt der nächste Sendeplan, übernimmt die lokale Musikrotation.</p></li></ol>
+<h2><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M8 4v16M13 7v10M18 3v18M23 10v4"/></svg>So bleibt das Programm auf Sendung</h2>
+<ol><li><h3><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l6 6L21 5"/></svg>Sendeplan prüfen</h3><p>Der Server prüft, ob alle geplanten Beiträge vollständig vorliegen.</p></li>
+<li><h3><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l3-9h14l3 9v7H2zM2 13h20M6 16.5h1M10 16.5h1"/></svg>Medien puffern</h3><p>Ein lokaler Vorrat für 48 Stunden überbrückt Unterbrüche der Verbindung zur Redaktion.</p></li>
+<li><h3><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V5l12-2v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0"/></svg>Ersatzprogramm starten</h3><p>Fehlt der nächste Sendeplan, übernimmt die lokale Musikrotation.</p></li></ol>
 <div class="links"><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming#readme">Dokumentation</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/BETRIEB.md">Betrieb und Tests</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/new/choose">Idee oder Fehler melden</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/CHANGELOG.md">Änderungen</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases">Releases</a></div>
 </section>
 </main>

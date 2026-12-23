@@ -31,6 +31,7 @@ FILES = {"/library.js": ("dashboard/library.js", "text/javascript"),
          "/": ("dashboard/index.html", "text/html; charset=utf-8"),
          "/ui.css": ("dashboard/ui.css", "text/css"),
          "/ui.js": ("dashboard/ui.js", "text/javascript"),
+         "/SpaceGrotesk.ttf": ("site/SpaceGrotesk.ttf", "font/ttf"),
          "/symbol.jpg": ("site/symbol.jpg", "image/jpeg")}
 
 

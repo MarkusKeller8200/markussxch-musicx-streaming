@@ -16,7 +16,8 @@ ASSETS = {"/":("player.html","text/html; charset=utf-8"),
           "/embed":("player.html","text/html; charset=utf-8"),
           "/player.js":("player.js","text/javascript"),
           "/player.css":("player.css","text/css"),
-          "/symbol.jpg":("symbol.jpg","image/jpeg")}
+          "/SpaceGrotesk.ttf": ("SpaceGrotesk.ttf", "font/ttf"),
+         "/symbol.jpg":("symbol.jpg","image/jpeg")}
 lock = threading.Lock()
 cache = {}
 

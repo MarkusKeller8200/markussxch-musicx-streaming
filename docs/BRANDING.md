@@ -42,4 +42,4 @@ Das [Sendesymbol](../site/symbol.jpg) zeigt eine orange Glaskugel mit Sendewelle
 
 ## Geltungsbereich
 
-Dieses Konzept legt den Namen für die Gestaltung fest. Bestehende Bezeichnungen wie «MusiCX Streaming» bleiben bis zur getrennten Umsetzung bestehen. Repository, URLs, Stream-Pfade, Konfiguration und Releases bleiben unverändert. Änderungen der Wortmarke zuerst hier dokumentieren.
+Dieses Konzept legt den Namen für die Gestaltung fest. Dashboard, Webplayer und Projektseiten verwenden die Wortmarke. Die [Schrift](../site/SpaceGrotesk.ttf) stammt aus [Google Fonts](https://github.com/google/fonts/tree/main/ofl/spacegrotesk) und wird [lokal unter der SIL Open Font License](../site/SpaceGrotesk-OFL.txt) ausgeliefert. Repository, URLs, Stream-Pfade, Konfiguration und Releases bleiben unverändert. Änderungen der Wortmarke zuerst hier dokumentieren.

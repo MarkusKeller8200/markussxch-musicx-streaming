@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · #193 · MusiCXtream erscheint im Dashboard, im Player und auf beiden Projektseiten. Space Grotesk liegt mit OFL-Lizenz unter `site/`. Bestehende Dashboard- und Player-Prozesse liefern die neue Schrift erst nach ihrem nächsten Start aus. Den laufenden Dauertest dafür nicht unterbrechen. Stream-Namen, URLs und Exportformate bleiben stabil.
+
 23.12.2026 · #192 · [MusiCXtream](BRANDING.md) ist als Produktname festgelegt. Dunkle Wortmarke freigegeben, helle Variante als Entwurf dokumentiert. Website und Medienablage verweisen auf das Konzept. Keine Änderungen an Anwendung, URLs oder technischen Namen.
 
 23.12.2026 · #175 · Core und Streaming werden gemeinsam gepflegt. [Programmplanung](CORE.md), [Schnittstelle](SCHNITTSTELLEN.md) und [Git-Archiv](archiv/core/README.md) liegen hier. Die [Core-Seite](https://markuskeller8200.github.io/markussxch-musicx-streaming/core/) und die [Streaming-Seite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) verwenden denselben Pages-Workflow. Nur das Verzeichnis `site/` wird als Website veröffentlicht. Alte externe Links auf die frühere Core-Adresse müssen angepasst werden. Der Dauertest läuft unverändert weiter.

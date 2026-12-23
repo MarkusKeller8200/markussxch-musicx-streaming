@@ -1,4 +1,10 @@
 *{box-sizing:border-box}
+@font-face{font-family:"Space Grotesk";src:url("SpaceGrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+.mxt{font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:normal;color:#fff;white-space:nowrap}
+.mxt>span:first-child{color:#ff8a00}
+.mxt>span:nth-child(2){color:#32b8f2}
+.mxt>span:last-child{color:#b59aff}
+
 #system.legacyMonitor:not(:target),#system.legacyMonitor .mtGrid,#system.legacyMonitor section~section,#system.legacyMonitor select{display:none}
 #system.legacyMonitor:target{scroll-margin-top:100px}
 #system.legacyMonitor .mtHead{color:var(--soft);margin-bottom:12px}
@@ -10,7 +16,15 @@ main:has(>#system.legacyMonitor:target)>:not(header,#system){display:none!import
 body{margin:0;background:radial-gradient(ellipse at 48% 0,#1b2536,transparent 60%),#0d121b;color:#f2f5f8;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
 a{color:var(--b);text-decoration:none}a:hover{text-decoration:underline}
 aside{position:fixed;inset:0 auto 0 0;width:218px;border-right:1px solid var(--line);background:#101620;padding:22px 14px;display:flex;flex-direction:column;overflow:auto}
-.brand,.product{color:inherit;font-size:31px;letter-spacing:-1.4px;font-weight:750;margin:0 9px}.brand b{color:var(--v)}.brand strong{color:var(--o)}.brand span{color:var(--b)}.product{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+.brand,.product{color:inherit;font-size:31px;letter-spacing:-1.4px;font-weight:750;margin:0 9px}.brand b{color:var(--v)}.brand strong{color:var(--o)}.brand span{color:var(--b)}.product{white-space:nowrap}
+@media(min-width:981px) and (max-width:1150px){aside .product .mxt{font-size:17px}.product img[width]{width:26px;height:26px}}
+.product img{border-radius:50%;vertical-align:middle;margin-right:6px}
+.product .mxt{font-size:21px;vertical-align:middle}
+main>header h1{display:flex;align-items:center;gap:10px}
+#pageIcon,h2 i[data-icon],summary i[data-icon]{color:var(--green);width:1.05em;height:1.05em;flex:none}
+#pageIcon svg,h2 i svg,summary i svg{width:100%;height:100%}
+summary i[data-icon]{display:inline-block;vertical-align:-.17em;margin-right:.45em}
+.product{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
 nav{margin:38px 0;display:grid;gap:6px}nav a,.admin{color:#e3e9f2;padding:13px;display:flex;gap:13px;align-items:center;border-radius:10px;font-weight:500}
 nav a:hover,.admin:hover{background:#253049;text-decoration:none}nav a.active{background:linear-gradient(110deg,#684e99,#503d77);color:white}.admin{margin-top:auto;font-size:14px;color:var(--soft)}
 i,svg{display:block;width:22px;height:22px;flex-shrink:0}

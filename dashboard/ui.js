@@ -11,6 +11,15 @@ function meterOptions(toggle,output){
 meterOptions($("showLevels"),$("levelReadout"));
 let nextReadout=0;
 const icons = {
+ music:"M9 17V5l12-2v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0",
+ levels:"M3 9v6M8 4v16M13 7v10M18 3v18M23 10v4",
+ time:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2",
+ chart:"M3 3v18h18M8 16v-5M13 16V5M18 16V8",
+ traffic:"M6 20V4L2 8M6 4l4 4M18 4v16l-4-4M18 20l4-4",
+ disk:"M2 13l3-9h14l3 9v7H2zM2 13h20M6 16.5h1M10 16.5h1",
+ sliders:"M3 6h4m4 0h10M7 4h4v4H7zM3 17h10m4 0h4M13 15h4v4h-4z",
+ check:"M3 12l6 6L21 5",
+ code:"M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18",
  grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
  phones:"M3 17v-5a9 9 0 0 1 18 0v5M3 14h4v7H5q-2 0-2-2zM21 14h-4v7h2q2 0 2-2z",
  radio:"M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M10 12a2 2 0 1 1 4 0 2 2 0 1 1-4 0",
@@ -38,6 +47,8 @@ function navigation(){
   else link.removeAttribute("aria-current");
  }
  $("heading").textContent=current.textContent.trim();
+ const glyph=current.querySelector?.("i[data-icon]");
+ if(glyph)$("pageIcon").replaceChildren(glyph.firstElementChild.cloneNode(true));
  const page=current.hash.slice(1);
  document.querySelectorAll("[data-pages]").forEach(el=>el.hidden=!el.dataset.pages.split(" ").includes(page));
  requestAnimationFrame(()=>window.scrollTo(0,0));
@@ -390,7 +401,7 @@ function displayStatus(data){
  set("rate",data.samplerate?(data.samplerate/1000).toLocaleString("de-CH")+" kHz"+(Number(data.channels)===2?" · Stereo":""):"—");
  const pilot=live&&data.server_name==="MusiCX Test"&&!data.title;
  set("next",pilot?"Testschleife":"Kein Sendeplan");
- set("description",pilot?"440 Hz und 660 Hz im Wechsel · je 2 Sekunden":"Noch keine Titel von MusiCX Core empfangen.");
+ set("description",pilot?"440 Hz und 660 Hz im Wechsel · je 2 Sekunden":"Noch keine Titel aus der Programmplanung empfangen.");
  const song=data.current;
  syncMonitor();syncClock(data);inspect(data);
  const image=song?.cover?"/api/cover/"+song.id:"/symbol.jpg";
@@ -462,7 +473,7 @@ function renderDJ(data){
   b.setAttribute("aria-pressed",String(r?.mode===b.dataset.mode));
  }
  set("djStatus",r?(r.message||"Automatische Ergänzung aktiv · Ziel 48 Stunden"):
-  data.rotation?"Vier-Stunden-Rotation · Für Tagesprofile MusiCX Radio starten.":"Kein aktives Radioprogramm");
+  data.rotation?"Vier-Stunden-Rotation · Für Tagesprofile den Radiomodus starten.":"Kein aktives Radioprogramm");
  const stamp=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
  const mix=data.mix, a=mix?.analysis, p=mix?.pair;
  $("smart").hidden=!mix;

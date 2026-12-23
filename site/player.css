@@ -5,8 +5,16 @@ body{margin:0;min-height:100svh;position:relative;display:flex;flex-direction:co
 header,footer,.station,button,.actions,.transport,.volume,.live,.signal div{display:flex;align-items:center}
 header,footer{justify-content:space-between;width:100%;padding:clamp(16px,3.4vh,39px) 5vw}
 .station{font-size:28px;font-weight:750;letter-spacing:-1.45px}
-.station span{color:var(--cyan)}
-.station svg{width:40px;margin-right:11px}
+
+@font-face{font-family:"Space Grotesk";src:url("SpaceGrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+.mxt{font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:normal;color:#fff;white-space:nowrap}
+.mxt>span:first-child{color:#ff8a00}
+.mxt>span:nth-child(2){color:#32b8f2}
+.mxt>span:last-child{color:#b59aff}
+.section-icon{display:inline-block;color:#52e5c5;width:1em;height:1em;vertical-align:-.13em;margin-right:.4em}
+.station img{width:1.4em;height:1.4em;margin-right:.3em;border-radius:50%}
+@media(max-width:480px){header{flex-wrap:wrap;gap:10px}.actions{margin-left:auto}}
+
 button,a{color:inherit;text-decoration:none}
 button{font:inherit;font-weight:550;cursor:pointer;justify-content:center;background:none;padding:0;border:none}
 button:hover,a:hover{color:var(--cyan)}
@@ -55,7 +63,7 @@ textarea{display:block;width:100%;background:#080a18;color:white;padding:12px;re
 #copy,#toast{border-radius:24px;background:var(--cyan);color:#101528;padding:10px 20px;margin-top:16px}
 #toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%)}
 @media(max-width:580px){
-.station{font-size:22px}.station svg{width:30px;margin-right:6px}
+.station{font-size:22px}
 .actions{gap:6px}#code{padding:0 11px;font-size:13px}
 .transport{gap:13px;padding:10px 15px 10px 10px}#play{width:52px}
 .volume{gap:1px}#level{width:52px}#rate{display:none}
