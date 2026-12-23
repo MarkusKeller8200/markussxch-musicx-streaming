@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · 0.1.0 · Dashboard, Programmreserve und Profilsteuerung geprüft. Nachweise zu #11, #14 und #18 im [Prüfprotokoll](plan/VERSIONEN.md). Für #67 die vollständige 48-Stunden-Messung abwarten. Anschliessend #85 und #90 gemeinsam im Windows-Benutzerkonto prüfen. Bis dahin den Sender unverändert weiterlaufen lassen.
+
 23.12.2026 · [Versionsplanung](plan/VERSIONEN.md) · Für die Abnahme gelten die GitHub-Meilensteine 0.1.0 bis 0.10.0 und der Blueprint-Ablauf Planen, Freigeben, Testen, Fertig. Die Zuordnung ändert keine Freigaben. 0.1.0 bleibt bis zur Abnahme einschliesslich des vollständigen Dauertests offen.
 
 23.12.2026 · #166 · Optional `python -B tagstudio_export.py --locate ZIELORDNER` verwenden. FFmpeg liest nur Titel mit Header- oder Decoderwarnung einzeln bis zum ersten Fehler. Position geschätzt aus ausgegebenen PCM-Samples, Restzeit bezogen auf die vollständig dekodierte Länge. Leere Werte bedeuten unbekannt. 25/25 lokal eingegrenzt, davon 7 am Ende (<0,1 s), 12 mit 6,9 bis 25,7 s Rest und 6 mit rund 210 bis 216 s Rest. Keine Aussage über Hörbarkeit oder Beatversatz. Für die Hörprobe vor dem angegebenen Zeitpunkt starten. 181 Python-Tests bestanden.

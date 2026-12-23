@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · 0.1.0 · Dashboard, Programmreserve und Profilsteuerung geprüft. Nachweise zu #11, #14 und #18 im [Prüfprotokoll](plan/VERSIONEN.md). Für #67 die vollständige 48-Stunden-Messung abwarten. Anschliessend #85 und #90 gemeinsam im Windows-Benutzerkonto prüfen. Bis dahin den Sender unverändert weiterlaufen lassen.
+
 23.12.2026 · Phase 2 · #156, #32 · Bibliothek → + DJ-Set → An DJ-Set anhängen. M3U8-Export mit lokalen Katalog-IDs, Reihenfolge, Mixmarken und Bass-Einstellungen. Lokale Lyrics beim Vorhören. Im separaten Dashboard 1’610 Laufzeiten, 7 einfache Texte und 1 zeitcodierter Text geprüft. 170 Python- und 89 JavaScript-Tests bestanden. Nach regulärem Dashboard-Neustart im Browser prüfen. Live-Sender und Dauertest blieben unverändert.
 
 23.12.2026 · #155 · Pegelvergleich für die Auswahl naher Mixpunkte ohne Eingriff in die Verstärkung. 10 identische Titelpaare im Vorher-Nachher-Vergleich unverändert, bei weiteren 28 Paaren keine Auswahl aus Pegelgründen. Die automatische Auswahl ist synthetisch belegt. Bei neuen Hörproben den tatsächlichen Ausgang kontrollieren, insbesondere Messungen 2 und 5 mit über 4 dB Pegelunterschied. Sender und Dashboard bei nächster regulärer Wartung aktualisieren. 167 Python- und 86 JavaScript-Tests lokal bestanden.
