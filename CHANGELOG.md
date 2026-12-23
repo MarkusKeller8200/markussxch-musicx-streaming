@@ -8,9 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### In Kürze
 
+Der Sendemonitor zeigt, wie lange das Programm noch reicht und ob Ersatzmusik läuft. Die Berechnung zieht übersprungene Titelanfänge ab. Beim Übergang gleicht der Sender die Lautstärke abhängig von beiden Tonspuren an.
+
 Unter «Hilfe & Info» findest du die installierte Version, Änderungen und Lizenzen. Für einen getrennten Test kannst du die Musik auf einem Linux-Rechner vorbereiten und senden. Der Sender speichert sein Programm lokal und kann bei einem Ausfall der Planung auf Ersatzmusik wechseln.
 
 ### Technik
+
+- [NAS-Prüfablauf](docs/pruefung/NAS-PILOT.md) mit Testtonerzeugung, Lastmessung pro Hörer und vergleichbarer Auswertung ergänzt.
 
 - Der Linux-Test wartet nach dem Neustart auf eine Antwort der WebApp.
 

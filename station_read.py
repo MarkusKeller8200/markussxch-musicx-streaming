@@ -26,7 +26,16 @@ def installed_services():
         return {}
     try:
         data = json.loads(Path(os.environ["MXT_STATUS"]).read_bytes())
-        return dict(core=data.get("core"), sender=data["build"], next_at=data["next_at"],
+        import time
+        remaining = max(0, data.get("reserve_ms",0)-max(0, int(time.time()*1000)-data.get("started_ms",0)))
+        try:
+            sample = json.loads(Path(os.environ["MXT_STATUS"]).with_name("mix-time.json").read_bytes())
+            mix = dict(mix_ms=sample["mix_ms"],at_ms=sample["at_ms"])
+        except (OSError,ValueError,TypeError,KeyError):
+            mix = None
+        return dict(last_mix=mix,reserve_ms=remaining,free_percent=data.get("free_percent"),
+                    mode=data.get("type"),revision=data.get("revision"),
+                    core=data.get("core"), sender=data["build"], next_at=data["next_at"],
                     title=data.get("title"), artist=data.get("artist"))
     except (ValueError, OSError, KeyError, TypeError):
         return {}

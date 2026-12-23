@@ -1,5 +1,6 @@
 """Autonomous sender. Only the synchronisation thread talks to Core."""
 import array
+import math
 import base64
 import json
 import os
@@ -107,6 +108,21 @@ class Sender:
                 print("Sync deferred:",type(exc).__name__,flush=True)
             time.sleep(15)
 
+    def record_mix(self, elapsed):
+        try:
+            atomic(self.root/"mix-time.json",encode(dict(mix_ms=elapsed,at_ms=int(time.time()*1000))).decode())
+        except OSError:
+            # Measurement is optional. Audio must not depend on this file.
+            pass
+
+    def reserve_ms(self):
+        state = self.radio.state
+        active = state["active"]
+        if not active or state["fallback"]:
+            return 0
+        return sum(e["out_ms"]-e["in_ms"]-e["overlap_next_ms"]
+                   for e in active["events"][state["index"]-1:])
+
     def take(self, now):
         with self.lock:
             state = self.radio.state
@@ -122,8 +138,15 @@ class Sender:
         if e:
             event = self.radio.state["last_event"]
             self.journal()
+            try:
+                disk = shutil.disk_usage(self.root)
+                free_percent = round(100*disk.free/disk.total,2) if disk.total else None
+            except OSError:
+                free_percent = None
             atomic(self.root/"status.json",encode(dict(event,build=self.version,core=self.core_build,
                                                        title=e.get("title"),artist=e.get("artist"),
+                                                       reserve_ms=self.reserve_ms(),started_ms=now,
+                                                       free_percent=free_percent,
                                                        next_at=e["next_at"])).decode())
         return e
 
@@ -132,13 +155,37 @@ def samples(ms):
     return ms*44100//1000
 
 
-def pcm(root, entry, tail=b""):
+def crossfade(old,new):
+    """Blend stereo PCM with correlation compensation and bounded headroom."""
+    if not old or len(old)!=len(new) or len(old)%2:
+        raise ValueError("invalid stereo overlap")
+    # Inspect a decimated copy so a long overlap also fits low-power CPUs.
+    a,b=old[::31],new[::31]
+    energy=math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))
+    corr=max(0.,min(1.,sum(x*y for x,y in zip(a,b))/energy)) if energy else 0.
+    frames=len(old)//2
+    for n in range(frames):
+        t=n/max(1,frames-1)
+        u=1.-t
+        scale=1./math.sqrt(u*u+t*t+2*u*t*corr)
+        j=2*n
+        left=old[j]*u+new[j]*t
+        right=old[j+1]*u+new[j+1]*t
+        scale=min(scale,32767/max(1.,abs(left),abs(right)))
+        new[j]=round(left*scale)
+        new[j+1]=round(right*scale)
+    return new.tobytes()
+
+
+def pcm(root, entry, tail=b"", measured=None):
     """Stream stereo PCM with a bounded linear overlap, holding only the outgoing tail."""
     path = root/(entry["sha256"]+".mp3")
     frames = samples(entry["out_ms"]-entry["in_ms"])
     keep = samples(entry["overlap_next_ms"])
     if len(tail)>4*(frames-keep):
-        raise ValueError("overlap too large")
+        # A short backup or a new revision may have a shorter intro than
+        # the outgoing plan expected. Keep the new material on schedule.
+        tail = tail[:4*(frames-keep)]
     cmd = [decoder(),"-nostdin","-v","error","-protocol_whitelist","file","-ss",
            str(entry["in_ms"]/1000),"-f","mp3","-i",str(path),"-map","0:a:0","-af",
            f"aresample=44100,atrim=end_sample={frames}","-ac","2","-f","s16le","-"]
@@ -147,13 +194,12 @@ def pcm(root, entry, tail=b""):
             if tail:
                 old = array.array("h",tail)
                 new = array.array("h",proc.stdout.read(len(tail)))
-                count = len(old)//2
-                if len(old)!=len(new):
-                    raise ValueError("short intro")
-                for j in range(len(old)):
-                    n = j//2
-                    new[j] = (old[j]*(count-n)+new[j]*n)//count
-                yield new.tobytes()
+                started = time.monotonic()
+                mixed = crossfade(old,new)
+                elapsed = round(1000*(time.monotonic()-started),2)
+                if measured:
+                    measured(elapsed)
+                yield mixed
             left = (frames-keep)*4-len(tail)
             while left:
                 chunk = proc.stdout.read(min(left,32768))
@@ -199,7 +245,7 @@ def broadcast(node):
                     entry = node.take(now)
                     if entry is None:
                         raise ValueError("waiting for next boundary")
-                    stream = pcm(node.root,entry,tail)
+                    stream = pcm(node.root,entry,tail,node.record_mix)
                     while True:
                         try:
                             enc.stdin.write(next(stream))

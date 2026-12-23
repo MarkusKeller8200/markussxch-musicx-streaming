@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sendemonitor · MusiCXtream</title>
+<link rel="icon" href="/symbol.jpg">
+<link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/standalone.css">
+<script defer src="/standalone.js"></script>
+</head>
+<body>
+<div class="pilot">
+<div class="mast">
+<div>
+<a class="product" href="#sender"><span class="mxt"><span>M</span>usi<span>C</span><span>X</span>tream</span></a>
+<div class="credit">developed by <span class="brand"><b>M</b>ar<strong>K</strong>us<span>SX</span></span></div>
+
+</div>
+<a href="#info">Hilfe &amp; Info ↓</a>
+</div>
+<section id="sender">
+<div class="line"><h1><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7 7Q2 12 7 17M17 7Q22 12 17 17M4 4Q-4 12 4 20M20 4Q28 12 20 20"/></svg>Sendemonitor</h1>
+<span id="signal" role="status">Verbindung wird geprüft</span></div>
+<p id="song">Warte auf Senderdaten …</p>
+<div class="metrics">
+<div>Geplante Restlaufzeit<strong id="reserve">–</strong><progress id="buffer" max="48" aria-label="Programmreserve in Stunden"></progress></div>
+<div>Speicher frei · Sender<strong id="space">–</strong></div>
+<div>Hörer am Stream<strong id="audience">–</strong></div>
+</div>
+<p id="note">Der Monitor liest den lokalen Senderstatus.</p>
+<div class="line"><a href="http://127.0.0.1:18082/" target="_blank" rel="noopener">Radio hören ↗</a><span id="stamp"></span></div>
+</section>
+<section id="info">
+<div id="versions"></div>
+<!-- build-info --><!-- /build-info -->
+<a href="#sender">Zum Sender ↑</a>
+</section>
+</div>
+</body>
+</html>

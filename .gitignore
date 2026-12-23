@@ -6,3 +6,5 @@ BUILD.json
 __pycache__/
 *.pyc
 *.jsonl
+/testmaterial/
+/lab031check/

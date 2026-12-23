@@ -45,7 +45,15 @@ def check(root):
                           "-metadata",f"title=Tone{hz}","-f","mp3","pipe:1",capture=True)
             (root/(name+".mp3")).write_bytes(audio)
         compose("up","-d","--build")
-        compose("run","--rm","--build","import")
+        compose("build","import")
+        # The sensitive services must have no IPv4 default route.
+        isolated = ("from pathlib import Path\n"
+                    "assert not any(row.split()[1]=='00000000' for row in "
+                    "Path('/proc/net/route').read_text().splitlines()[1:] if row.strip())")
+        for service in ("core","sender"):
+            compose("exec","-T",service,"python3","-c",isolated)
+        compose("run","--rm","--no-deps","import","python3","-c",isolated)
+        compose("run","--rm","--no-deps","import")
         for _ in range(60):
             time.sleep(2)
             s=status()
@@ -54,7 +62,21 @@ def check(root):
         else:
             raise RuntimeError("No approved track on the primary mount")
         with get(18081,"/") as r:
-            assert b"GNU GENERAL PUBLIC LICENSE" in r.read()
+            page=r.read()
+            assert b"GNU GENERAL PUBLIC LICENSE" in page and b"Sendemonitor" in page
+            assert b"#studio" not in page and s["services"]["reserve_ms"]>=48*3600000
+        for path in ("/standalone.js","/standalone.css"):
+            with get(18081,path) as r:
+                assert r.status==200 and r.read()
+        with get(18082,"/musicx.mp3") as probe:
+            sender_id=compose("ps","-q","sender",capture=True)
+            assert probe.read(4096)
+            compose("up","-d","--no-deps","--force-recreate","--no-build","web")
+            assert status()["live"] and probe.read(4096)
+            assert sender_id and sender_id==compose("ps","-q","sender",capture=True)
+        compose("exec","-T","player","python3","pilot_measure.py","--seconds","12",
+                "--output","/tmp/stream.jsonl")
+        print("Isolated worker, web replacement, reserve and short MP3 probe OK")
         with get(18082,"/embed") as r:
             assert r.status == 200
         with get(18082,"/musicx.mp3") as listener:
@@ -81,7 +103,20 @@ def check(root):
             resumed=status()
             assert resumed["live"] and listener.read(4096)
         before=resumed["services"]["next_at"]
-        compose("restart","-t","2","sender")
+        compose("stop","-t","2","sender")
+        for _ in range(15):
+            time.sleep(1)
+            if status().get("fallback"):
+                break
+        else:
+            raise RuntimeError("No Liquidsoap fallback")
+        with get(18082,"/musicx.mp3") as reserve:
+            backup=reserve.read(48000)
+        decoded=compose("exec","-T","player","ffmpeg","-v","error","-f","mp3","-i","pipe:0",
+                        "-ac","1","-ar","8000","-f","s16le","pipe:1",data=backup,capture=True)
+        assert len(decoded)>25000 and any(decoded), "Missing backup audio"
+        print("Liquidsoap backup audio OK")
+        compose("start","sender")
         for _ in range(35):
             time.sleep(2)
             s=status()

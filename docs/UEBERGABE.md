@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · 0.3.1 · #180, #194–#196 · [NAS-Test und vorläufige Entscheide](pruefung/NAS-PILOT.md). Der [Linux-Lauf](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/51381896201) bestätigte Wiederanlauf und Core-Ausfall nach der Bereitschaftskorrektur. Der neue Stand korrigiert Pufferzeiten mit Einstiegspunkten, ergänzt einen lesenden Sendemonitor, pegelangepasste Übergänge und Einzelmessungen pro Hörer. Lokale Testmusik ergab 4704 Einträge über rund 49 Stunden. Hardwaremessungen, Windows-Rückweg und Hörabnahme bleiben offen.
+
 23.12.2026 · #177, #179, #195 · Linux-Pilot mit 6295 Einträgen über 49,01 Stunden geplant. Der Testhörer empfing während des 37-sekündigen Ausfalls von Core und WebApp beide Titel und dekodierbares Audio. Der erste Lauf scheiterte danach beim sofortigen Statusabruf. Der Wiederanlauftest wartet jetzt auf die WebApp.
 
 23.12.2026 · #179 · Nach einem Neustart stellt der Sender die letzte Meldung erneut zu. Beim Planwechsel überspringt er direkte Wiederholungen.

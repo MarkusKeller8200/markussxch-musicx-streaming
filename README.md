@@ -1,5 +1,7 @@
 # MusiCXtream
 
+[Standalone auf NAS oder Linux testen](docs/pruefung/NAS-PILOT.md) · Testmusik erzeugen, Sendemonitor prüfen und Lastmessungen vergleichen.
+
 **Entwicklung 0.3.1** · [Standalone installieren und testen](docs/plan/STANDALONE.md) · [API v1](docs/API.md) · Im Dashboard zeigt «Hilfe & Info» Version, Änderungen und Lizenzen.
 
 Bisher MusiCX Streaming · [Wortmarke und Gestaltung](docs/BRANDING.md) · [Self-Hosting, NAS und VPS (Konzept)](docs/KONZEPT-SELF-HOSTING.md)

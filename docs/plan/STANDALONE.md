@@ -1,12 +1,14 @@
 # MusiCXtream · Standalone-Pilot 0.3.1
 
+[Schrittfolge, Testmusik, Auswertung und Entscheidprotokoll](../pruefung/NAS-PILOT.md)
+
 Dieser Entwicklungsstand erweitert das [Betriebskonzept](../KONZEPT-SELF-HOSTING.md). Die erste Zielumgebung ist ein einzelner Linux-Host. Hardwarefreigabe und Kapazitätsgrenze sind offen.
 
 ## Zuständigkeiten
 
-- Der Betreiber wählt lokale MP3-Dateien aus. Das Importwerkzeug liest sie schreibgeschützt, berücksichtigt Tempo und verfügbare Mixmarken und veröffentlicht einen Plan. Ohne brauchbare Analyse verwendet es eine einfache Blende. Es zielt auf 49 Stunden mit höchstens 10 000 Einträgen. Bei kurzen Titeln die gemeldete Laufzeit prüfen. Vor Ablauf erneut importieren. Diese Pilotvariante verlängert den Plan noch nicht selbst.
+- Der Betreiber wählt lokale MP3-Dateien aus. Das Importwerkzeug liest sie schreibgeschützt, berücksichtigt Tempo und verfügbare Mixmarken und veröffentlicht einen Plan. Ohne brauchbare Analyse verwendet es eine einfache Blende. Es verlangt 49 Stunden nach Abzug aller Einstiegspunkte und Überlappungen. Zu kurze Pläne und Pläne über 10 000 Einträge oder 4 MiB werden vor Freigabe abgewiesen. Vor Ablauf erneut importieren. Diese Pilotvariante verlängert den Plan noch nicht selbst.
 - Der Controller hält freigegebene Revisionen, Medienkopien, Titel und Empfangsjournal in core-data. Separate Worker können später Analyse und Vorbereitung auf einem lokalen Rechner übernehmen. TagStudioSX ist optional.
-- Der Sender lädt fehlende Dateien über die [API](../API.md). Er prüft Inhalt und Laufzeit, speichert Plan und Position in sender-data und wechselt an einer Titelgrenze. FFmpeg dekodiert und kodiert, der Sender mischt die geplanten Überlappungen linear. Die adaptive Windows-Engine bleibt separat. Nach Planende läuft der freigegebene Ersatztitel. Bei Ausfall des Senders übernimmt der Liquidsoap-Mount über Icecast. Ein Ausfall des Hosts trifft alle lokalen Dienste.
+- Der Sender lädt fehlende Dateien über die [API](../API.md). Er prüft Inhalt und Laufzeit, speichert Plan und Position in sender-data und wechselt an einer Titelgrenze. FFmpeg dekodiert und kodiert, der Sender passt den Pegel der geplanten Überlappung an die Korrelation der Tonspuren an. Die adaptive Windows-Engine bleibt separat. Nach Planende läuft der freigegebene Ersatztitel. Bei Ausfall des Senders übernimmt der Liquidsoap-Mount über Icecast. Ein Ausfall des Hosts trifft alle lokalen Dienste.
 - Der Player und die WebApp lesen Icecast und den Senderstatus. Die WebApp dient hier als Monitor. Beide haben den Sender-Datenträger nur lesend eingebunden. Der Player importiert station_read statt dashboard. Im Windows-Modus verwendet station_read weiterhin rolling mit Auto-DJ und Bibliothek. station_node benötigt weder GUI noch Zugriff auf die Core-Datenbank.
 - Ein optionales Relay würde nur Audio und öffentliche Metadaten verteilen. Für einen Standortausfall braucht es eine unabhängige Quelle samt Reserve an einem anderen Ort. Gleicher Standort bedeutet gemeinsame Risiken bei Strom und Internet.
 
@@ -58,7 +60,8 @@ Den gleichen Bestand und dieselben Testtitel auf DS918+ und DS1817+ verwenden. B
 | VPS bei Bedarf | Dasselbe Profil mit 48 h Ziellast, Traffic, Kosten und Standortausfall vergleichen |
 
 ```sh
-python3 pilot_measure.py --clients 1 --seconds 60 --output pilot-1.jsonl
+python3 pilot_measure.py --standalone --clients 1 --seconds 60 --output pilot-1.jsonl
+python3 pilot_report.py pilot-1.jsonl
 ```
 
 Je Stufe eine neue Datei verwenden. Der Test misst über Loopback die Zustellung, Pausen über zwei Sekunden, CPU unter Linux und freien Platz am Arbeitsort. Der erste Hörer dekodiert durchgehend und meldet Stille ab zwei Sekunden unter −50 dB. Bei den weiteren Hörern wird die erste Audioprobe geprüft. Der Test protokolliert Titelwechsel ohne Namen im Abstand von rund zehn Sekunden. Stille kann zum Programm gehören und muss geprüft werden. Zusätzlich Docker-Statistik, Volume-Belegung, DSM-Ressourcenmonitor und einen unabhängigen Mitschnitt über den gesamten Zeitraum auswerten. Gerätekennungen, private Pfade und Konten aus Berichten entfernen.

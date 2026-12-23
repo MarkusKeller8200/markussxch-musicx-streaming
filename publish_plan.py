@@ -41,6 +41,27 @@ def arrange(pool):
     return [item for item,_,_ in ordered]
 
 
+def schedule(sequence, target_ms=49*3600000):
+    entries = []
+    elapsed = 0
+    if not sequence or target_ms <= 0:
+        raise ValueError("empty programme")
+    for i in range(10000):
+        item = sequence[i % len(sequence)]
+        step = item["out_ms"]-item["in_ms"]-item["overlap_next_ms"]
+        if step <= 0:
+            raise ValueError("invalid transition")
+        entries.append(dict(item,entry_id="e"+str(i)))
+        elapsed += step
+        if elapsed >= target_ms:
+            break
+    elapsed += entries[-1]["overlap_next_ms"]
+    entries[-1]["overlap_next_ms"]=0
+    if elapsed < target_ms:
+        raise ValueError("reserve too short at 10000 entries, use longer tracks")
+    return entries,elapsed
+
+
 def publish(folder, fetch=request):
     files = sorted(p for p in folder.rglob("*") if p.suffix.lower()==".mp3" and p.is_file())
     pool = {}
@@ -74,21 +95,16 @@ def publish(folder, fetch=request):
     sequence = arrange(pool)
     for item,following in zip(sequence,sequence[1:]+sequence[:1]):
         item['overlap_next_ms'] = min(item['overlap_next_ms'], (following['out_ms']-following['in_ms'])//2)
-    entries = []
-    elapsed = 0
-    while elapsed < 49*3600000 and len(entries)<10000:
-        for item in sequence:
-            entries.append(dict(item,entry_id="e"+str(len(entries))))
-            elapsed += item["out_ms"]-item["overlap_next_ms"]
-            if elapsed>=49*3600000 or len(entries)==10000:
-                break
-    entries[-1]["overlap_next_ms"]=0
+    entries,elapsed = schedule(sequence)
     station = os.environ.get("MXT_STATION","local")
     plan = dict(schema_version="0.1",station_id=station,revision=int(time.time()*1000),
                 starts_at=(datetime.now(timezone.utc)+timedelta(seconds=30)).isoformat(timespec="seconds"),
                 entries=entries)
-    fetch("PUT",f"/v1/stations/{station}/plans/latest",encode(plan),"admin")
-    print(len(entries),"entries, at least",round(elapsed/3600000,2),"hours")
+    body = encode(plan)
+    if len(body)>4*1024*1024:
+        raise ValueError("plan exceeds 4 MiB, use longer tracks or shorter metadata")
+    fetch("PUT",f"/v1/stations/{station}/plans/latest",body,"admin")
+    print(len(entries),"entries,",round(elapsed/3600000,2),"hours")
     return plan
 
 

@@ -1,0 +1,105 @@
+import array
+import json
+import station_node
+import pilot_fixture
+import tempfile
+from station_api import Core
+from station_node import Sender
+import unittest
+from pathlib import Path
+import subprocess
+import pilot_measure
+import pilot_report
+import publish_plan
+
+
+class LabTest(unittest.TestCase):
+    def test_reserve_includes_cues(self):
+        item=dict(in_ms=5000,out_ms=30000,overlap_next_ms=4000)
+        entries,ms=publish_plan.schedule([item])
+        self.assertEqual(ms,sum(e["out_ms"]-e["in_ms"]-e["overlap_next_ms"] for e in entries))
+        self.assertGreaterEqual(ms,49*3600000)
+        self.assertEqual(entries[-1]["overlap_next_ms"],0)
+        self.assertEqual(item["overlap_next_ms"],4000)
+        with self.assertRaisesRegex(ValueError,"reserve"):
+            publish_plan.schedule([dict(item,out_ms=10000)])
+
+    def test_adaptive_stereo(self):
+        def mix(left,right):
+            return array.array("h",station_node.crossfade(array.array("h",left),array.array("h",right)))
+        same=[30000,-30000]*101
+        self.assertEqual(list(mix(same,same)),same)
+        different=mix([20000,0]*101,[0,20000]*101)
+        self.assertEqual(list(different[:2]),[20000,0])
+        self.assertEqual(list(different[-2:]),[0,20000])
+        self.assertAlmostEqual(sum(v*v for v in different[100:102]),20000**2,delta=50000)
+        with self.assertRaises(ValueError):
+            mix([1,2],[1])
+
+    @unittest.skipUnless(pilot_fixture.decoder(),"requires FFmpeg")
+    def test_fixture_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            fixtures=root/"tones"
+            pilot_fixture.generate(fixtures)
+            with self.assertRaises(FileExistsError):
+                pilot_fixture.generate(fixtures)
+            keys={r:str(i)*48 for i,r in enumerate(("admin","sender","worker"))}
+            (root/"core").mkdir()
+            (root/"sender").mkdir()
+            core=Core(root/"core","local",keys)
+            def fetch(method,path,body=None,role="sender"):
+                code,result=core.dispatch(method,path,"Bearer "+keys[role],body or b"")
+                self.assertEqual(code,200)
+                return result
+            from unittest.mock import patch
+            with patch.dict("os.environ",{"MXT_STATION":"local"}):
+                plan=publish_plan.publish(fixtures/"music",fetch)
+            node=Sender(root/"sender","local",fetch)
+            self.assertTrue(node.sync())
+            now=station_node.timeline(plan,"local",lambda _:10**9)[0]["at"]
+            first=node.take(now)
+            self.assertGreaterEqual(node.reserve_ms(),49*3600000)
+            self.assertEqual(first["artist"],"Pilot")
+
+    def test_each_listener(self):
+        report=pilot_measure.summary([(240000,0,.2,b"")]*9+[(120000,0,.2,b"")],10,[2,70])
+        self.assertFalse(report["audio_ok"])
+        self.assertEqual(report["slowest_kbit_s"],96)
+
+    def test_report(self):
+        rows=[dict(time=0,start=True,clients=1,seconds=10,standalone=True),
+              dict(reserve_ms=49*3600000,sender_free=40),
+              dict(reserve_ms=48*3600000,sender_free=30),
+              dict(free_percent=45,cpu=dict(cpu=75),available_kib=10000,
+                   io=dict(read_kib=1,write_kib=2,rx_bytes=3,tx_bytes=4)),
+              dict(time=10,completed=True,**pilot_measure.summary([(240000,0,.1,b"")],10,[75]))]
+        def run(records):
+            return pilot_report.evaluate(map(json.dumps,records))
+        self.assertEqual(run(rows)["warnings"],[])
+        with self.assertRaises(ValueError):
+            run(rows[:-1])
+        with self.assertRaises(ValueError):
+            run(rows+rows)
+        rows[3].update(free_percent=19,cpu=dict(cpu=76))
+        rows[2]["station_missing"]=True
+        self.assertEqual(len(run(rows)["warnings"]),3)
+
+    def test_sendemonitor(self):
+        root=Path(__file__).resolve().parents[1]
+        subprocess.run(["node","-e", """
+const assert=require("node:assert/strict");
+const fields={};
+const document={getElementById:id=>fields[id]??={dataset:{}}};
+const source=require("fs").readFileSync("dashboard/standalone.js","utf8");
+const paint=new Function("document",source.slice(0,source.indexOf("async function refresh"))+";return paint")(document);
+const services={sender:"Test",next_at:2000,mode:"started",reserve_ms:49*3600000,free_percent:18};
+paint({live:true,services,title:"Test"},1000);
+assert.equal(fields.reserve.textContent,"49 h 0 min");
+assert.match(fields.note.textContent,/20 %/);
+paint({live:true,services},18000);
+assert.equal(fields.reserve.textContent,"–");
+paint({live:true,services,fallback:true},1000);
+assert.equal(fields.signal.textContent,"Ersatzprogramm");
+assert.equal(fields.buffer.value,0);
+"""],cwd=root,check=True)

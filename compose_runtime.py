@@ -8,6 +8,10 @@ if __name__ == "__main__":
     else:
         from dashboard import Monitor, PORT, FILES
 
+        FILES["/"] = ("dashboard/standalone.html", "text/html; charset=utf-8")
+        FILES["/standalone.js"] = ("dashboard/standalone.js", "text/javascript")
+        FILES["/standalone.css"] = ("dashboard/standalone.css", "text/css")
+
         class Handler(Monitor):
             def do_POST(self):
                 self.send_error(405)
