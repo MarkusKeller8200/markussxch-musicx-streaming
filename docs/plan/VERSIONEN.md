@@ -26,7 +26,9 @@ Pro offenem Issue gilt genau ein Status-Label. Vor jeder Veröffentlichung die [
 
 ## Erste Abnahme
 
-Für 0.1.0 zuerst den lokalen Sendeplan, Ersatzrotation, Nachfüllung und den vollständigen 48-Stunden-Test prüfen. Die Untersuchung des Beatversatzes liegt in 0.1.0, die Korrektur und der Hörvergleich der adaptiven Engine in 0.2.0. Die weitere Optimierung der Mixpunkte folgt mit 0.5.0.
+23.12.2026 · Die Projektleitung hat #67, #85 und #90 vor der Freigabe von 0.1.0 nach 0.2.0 verschoben. Für #167 prüft `test_launcher` die festen Neustartdateien und abgelehnte Doppelanforderungen.
+
+0.1.0 umfasst den lokalen Sendeplan, die Ersatzrotation, das Nachfüllen und die Untersuchung des Beatversatzes. Zum Umfang von 0.2.0 gehören der vollständige 48-Stunden-Test, die Windows-Abnahme, die Korrektur und der Hörvergleich der adaptiven Engine. Die weitere Optimierung der Mixpunkte folgt mit 0.5.0.
 
 ## Technischer Prüfnachweis vom 23.12.2026
 
