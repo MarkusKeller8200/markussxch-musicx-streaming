@@ -2,6 +2,7 @@ import csv
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tagstudio_export import export
 
@@ -42,6 +43,33 @@ class TagStudioExport(unittest.TestCase):
         self.assertEqual(report[1][6], "-137")
         self.assertNotEqual(export(self.catalog, self.rows, self.parent)[0], folder)
         self.assertEqual(audio.read_bytes(), b"original")
+
+    @patch("stream_probe.decoder", return_value="ffmpeg")
+    @patch("tagstudio_export.subprocess.run")
+    def test_optional_position(self, run, decoder):
+        self.add("decoder.mp3", "warning", True)
+        self.rows[0]["analysis"]["audioCheck"]["decodedMs"] = 8000
+        export(self.catalog, self.rows, self.parent)
+        run.assert_not_called()
+
+        def stop(*args, stdout, **kwargs):
+            stdout.write(bytes(16000))
+            return unittest.mock.Mock(returncode=1, stderr=b"Header missing")
+
+        run.side_effect = stop
+        folder = export(self.catalog, self.rows, self.parent, locate=True)[0]
+        run.assert_called_once()
+        with (folder / "MusiCX-Befunde.csv").open(encoding="utf-8-sig") as f:
+            _, audio, cover = list(csv.reader(f, delimiter=";"))
+        self.assertEqual(audio[-2:], ["1000", "7000"])
+        self.assertEqual(cover[-2:], ["", ""])
+
+    @patch("tagstudio_export.first_error", return_value=None)
+    def test_unknown_position_is_blank(self, probe):
+        self.add("bad.mp3", "warning")
+        folder = export(self.catalog, self.rows, self.parent, locate=True)[0]
+        with (folder / "MusiCX-Befunde.csv").open(encoding="utf-8-sig") as f:
+            self.assertEqual(list(csv.reader(f, delimiter=";"))[1][-2:], ["", ""])
 
     def test_changed_missing_outside_or_unchecked(self):
         self.add("changed.mp3", "warning").write_bytes(b"new")
