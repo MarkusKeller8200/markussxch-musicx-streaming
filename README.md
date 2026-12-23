@@ -1,5 +1,9 @@
 # MusiCX Streaming
 
+Dieses Repository enthält die Programmplanung (Core) und die eigenständige Ausspielung (Streaming). TagStudioSX verwaltet die Originaldateien. Der lokale Pilot kann Titel selbst auswählen. Für die Übergabe eines freigegebenen Programms gibt es einen isolierten Test.
+
+[Core-Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/core/) · [Streaming-Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) · [Gesamtkonzept](docs/CORE.md) · [Archiv des bisherigen Core-Projekts](docs/archiv/core/README.md)
+
 ### Bibliothek und DJ-Sets
 
 In der [Bibliothek](http://127.0.0.1:18081/#library) Titel mit «+ DJ-Set» auswählen und gemeinsam an den Entwurf anhängen. Im [Set-Editor](http://127.0.0.1:18081/#sets) die Reihenfolge prüfen und als MusiCX-M3U8 mit Mixmarken sichern. Beim Vorhören in der Bibliothek sind eingebettete Liedtexte verfügbar. [Bedienung und Austauschformat](docs/MUSIKBIBLIOTHEK.md).
@@ -132,7 +136,7 @@ Mit Docker Compose und Python 3 startet `python pilot.py up` den [lokalen Testst
 
 - [Streamingkonzept und Speicherbudget](docs/KONZEPT.md)
 - [Betrieb, Störungen und Abnahmetests](docs/BETRIEB.md)
-- [Gemeinsame Schnittstelle im Hauptprojekt](https://github.com/MarkusKeller8200/markussxch-musicx/blob/main/docs/SCHNITTSTELLEN.md)
-- [Beispielplan für den Integrationstest](https://github.com/MarkusKeller8200/markussxch-musicx/blob/main/examples/sendeplan.json)
+- [Gemeinsame Schnittstelle](docs/SCHNITTSTELLEN.md)
+- [Beispielplan für den Integrationstest](examples/sendeplan.json)
 
-[Core](https://github.com/MarkusKeller8200/markussxch-musicx) plant das Programm. Der Streamingserver prüft, aktiviert und protokolliert die Ausspielung. Originale werden in [TagStudioSX](https://github.com/MarkusKeller8200/markussxch-tagstudio) gepflegt. Musik, Backups und Zugangsdaten gehören nicht ins Repository.
+[Core](docs/CORE.md) plant das Programm. Der Streamingserver prüft, aktiviert und protokolliert die Ausspielung. Originale werden in [TagStudioSX](https://github.com/MarkusKeller8200/markussxch-tagstudio) gepflegt. Musik, Backups und Zugangsdaten gehören nicht ins Repository.
