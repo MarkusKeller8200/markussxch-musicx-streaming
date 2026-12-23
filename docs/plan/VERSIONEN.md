@@ -24,6 +24,33 @@ Stand 23.12.2026. Die [GitHub-Meilensteine](https://github.com/MarkusKeller8200/
 
 Pro offenem Issue gilt genau ein Status-Label. Vor jeder Veröffentlichung die [Blueprint-Regeln](../GITHUB-ABLAUF.md) prüfen. Offene Arbeiten bei Bedarf neu planen. Eine Version erst nach ausdrücklicher Release-Freigabe veröffentlichen.
 
+## 0.3.0 · Abnahme vom 23.12.2026
+
+### In Kürze
+
+Im Dashboard siehst du die Restzeit und den nächsten Übergang. Der Hörerplayer zeigt diese Zeiten auch auf eingebetteten Seiten an. Im Live-Studio kannst du zwei Titel vergleichen und verschiedene Übergänge vorhören.
+
+### Geprüfter Umfang
+
+- Zeitangaben und Pegelanzeige in Dashboard, Player und Live-Studio (#30, #31, #34).
+- Zwei Wellenformen, lokale Filter- und Echo-Vorschau sowie Basswechsel nach Beatqualität im Pilotmodus (#40, #78, #125).
+- Auswahl und Anzeige der aktiven Hörquelle, adaptive Weiterleitung und Rückfall auf Liquidsoap (#133, #134, #136, #138).
+- Auswertung des Testsenders und Wiederanlauf der Messung (#132, #137, #142).
+
+Die Version ordnet bereits vorhandene Pilotfunktionen nach technischer Prüfung zu. Der laufende 48-Stunden-Test und die subjektive Klangabnahme sind davon ausgenommen.
+
+### Noch offen
+
+Für [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) bleiben der Lautstärkeausgleich (#16), der Dauertest (#67), die Hörvergleiche und Mixkorrekturen (#68, #75, #102, #127), der Windows-Start und -Stopp (#85, #90), die schwankende WAV-Messung (#164) und die Actions-Anmeldung (#170) offen. Auch der Abhängigkeits-PR #2 ist dort eingeplant.
+
+### Prüfnachweise
+
+- #31 · Beide Python-Zeittests bestanden. Im JavaScript-Test mit simuliertem Audio für Player und iFrame nach Abbruch und erneutem Start wurden mit 3 s Puffer 01:00 / 04:00, Rest 02:40 und Mix in 02:36 angezeigt. Die Regeln für Zeilenumbruch und volle Breite bei schmaler Ansicht wurden am CSS geprüft. Der lokale Browserstart lieferte keine verwertbare Darstellung. Eine visuelle Kontrolle auf einem echten Mobilgerät steht aus.
+- #78 · 92 Studio-Tests bestanden. Die Pegelprüfung mit Sinustönen bestätigt die getrennte Bassübergabe bei 50 Hz und weniger als 1 % Änderung bei 1,5 kHz. Die Tests prüfen Blende, Bass, beide Filter und Echo-Out. Ein separater Test von stopMix mit simuliertem Audiokontext bestätigt Abbruch, Schliessen und Rücksetzen der Anzeige. Kein Eingriff in den Sender.
+
+Echo-Scratch ist lokal mit einem kurzen rückwärts abgespielten Audiopuffer und einer Hüllkurve machbar. Die zwei vorhandenen Echo-Verzögerungen allein können die Abspielrichtung nicht ändern. Geprüft wurde die Machbarkeit. Eine subjektive Klangbewertung erfolgte nicht.
+- Die Einzelprotokolle zu #30, #34, #40, #125, #132–134, #136–138 und #142 stehen in den geschlossenen Issues. Die lokale HTTP-Prüfung war durch Socket-Rechte eingeschränkt. Die Release-Prüfungen laufen auf GitHub.
+
 ## Erste Abnahme
 
 23.12.2026 · Die Projektleitung hat #67, #85 und #90 vor der Freigabe von 0.1.0 nach 0.2.0 verschoben. Für #167 prüft `test_launcher` die festen Neustartdateien und abgelehnte Doppelanforderungen.

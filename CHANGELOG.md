@@ -6,6 +6,25 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.3.0] – 2026-12-23
+
+### In Kürze
+
+Im Dashboard siehst du die Restzeit und den nächsten Übergang. Der Hörerplayer zeigt diese Zeiten auch auf eingebetteten Seiten an. Im Live-Studio kannst du zwei Titel vergleichen und verschiedene Übergänge vorhören.
+
+### Geprüfter Umfang
+
+- Zeitangaben und Pegelanzeige in Dashboard, Player und Live-Studio (#30, #31, #34).
+- Zwei Wellenformen, lokale Filter- und Echo-Vorschau sowie Basswechsel nach Beatqualität im Pilotmodus (#40, #78, #125).
+- Auswahl und Anzeige der aktiven Hörquelle, adaptive Weiterleitung und Rückfall auf Liquidsoap (#133, #134, #136, #138).
+- Auswertung des Testsenders und Wiederanlauf der Messung (#132, #137, #142).
+
+Die Version ordnet bereits vorhandene Pilotfunktionen nach technischer Prüfung zu. Der laufende 48-Stunden-Test und die subjektive Klangabnahme sind davon ausgenommen.
+
+### Noch offen
+
+Für [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) bleiben der Lautstärkeausgleich (#16), der Dauertest (#67), die Hörvergleiche und Mixkorrekturen (#68, #75, #102, #127), der Windows-Start und -Stopp (#85, #90), die schwankende WAV-Messung (#164) und die Actions-Anmeldung (#170) offen. Auch der Abhängigkeits-PR #2 ist dort eingeplant.
+
 ## [0.2.0] – 2026-12-23
 
 ### In Kürze
