@@ -160,6 +160,15 @@ class LauncherTest(unittest.TestCase):
                 self.assertFalse(app.request_restart("dashboard"))
                 self.assertEqual(app.service_status()["dashboard"], "pending")
 
+    def test_restart_files_are_fixed(self):
+        with app.lock("watchdog"), app.lock("player"):
+            (app.HOME / "player.watch").touch()
+            for unknown in ("", "pilot", "watchdog", "other/player"):
+                self.assertFalse(app.request_restart(unknown))
+            self.assertTrue(app.request_restart("player"))
+            self.assertFalse(app.request_restart("player"))
+            self.assertEqual(list(app.HOME.glob("*.restart")), [app.HOME / "player.restart"])
+
     def test_retry_limit_and_fallback(self):
         attempts = []
         self.launch.side_effect = RuntimeError("offline")

@@ -422,7 +422,11 @@ def service_status():
 
 
 def request_restart(name):
-    if name not in PORTS:
+    if name == "dashboard":
+        request = HOME / "dashboard.restart"
+    elif name == "player":
+        request = HOME / "player.restart"
+    else:
         return False
     with lock("launcher") as acquired:
         if not acquired:
@@ -430,7 +434,7 @@ def request_restart(name):
         status = service_status()
         if not status["active"] or status[name] != "managed" or "pending" in status.values():
             return False
-        (HOME / (name + ".restart")).touch(exist_ok=False)
+        request.touch(exist_ok=False)
         return True
 
 
