@@ -951,7 +951,8 @@ function explainMix(s,mix){
  const rows=[
   ["Tempo",tempo],
   ["Länge",s.testSource?p.fade.toFixed(2)+" s · "+p.reason:lengthReason(p,mix)],
-  ["Mixpunkte",s.historyNumber?"Aus Messprotokoll":p?.cue?"Cue berücksichtigt":
+  ["Mixpunkte",s.historyNumber?"Aus Messprotokoll":p?.cue?"Verbindlicher Cue":
+   p?.energyCue?"Energy-Marke · Empfehlung":
    p?.phraseBars?"Geschätzter Phrasenbeginn · A "+p.phraseBars[0]+" / B "+p.phraseBars[1]+" Takte":
    p?.barEstimated?"Geschätzte Takt-Eins":"Automatisch gewählt"],
   ["Outro A",delta===null?"Keine sichere Marke":delta===0?"Start am Outro":(Math.abs(delta)/1000).toFixed(3)+" s "+(delta>0?"nach dem Outro":"vor dem Outro")],
@@ -2198,7 +2199,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
   set("mixMessage","Kein Titelpaar im Sendeplan");set("inspectMode","");return;
  }
  const end=p?.end??a.ms/1000,fade=p?.fade??4,start=p?.start??0;
- const key=JSON.stringify([data.testWindow?.plan.stamp,data.stream_start_iso8601,a.id,b.id,end,fade,start,p?.beats,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
+ const key=JSON.stringify([data.testWindow?.plan.stamp,data.stream_start_iso8601,a.id,b.id,end,fade,start,p?.beats,p?.cue,p?.energyCue,p?.phraseBars,p?.reason,data.mix?.reason,a.outro_ms,data.mix?.analysis?.outro]);
  if(!historyNumber&&!scene?.historyNumber&&scene?.key===key){scene.clock=clockTrack;return}
  stopMix();
  const phase=data.mix?.analysis;
@@ -2236,7 +2237,8 @@ function inspect(data,previewFinished=false,historyNumber=null){
  $("bassPoint").hidden=true;$("styleHint").textContent="";
  const limit=mixBounds(a,b,phase).limit;
  const warning=limit!==null&&end-fade>limit+.0005?" · nach Outro":"";
- set("planReason",(p?.beats?p.beats+" Beats · max. "+p.drift+" ms geplant · "+(p.cue?"Cue":"automatisch"):data.mix?.reason||"Standardblende ohne Beat-Abgleich")+warning);
+ const cueLabel=p?.cue?"Verbindlicher Cue":p?.energyCue?"Energy-Marke · Empfehlung":"Automatische Mixpunkte";
+ set("planReason",(p?.beats?p.beats+" Beats · max. "+p.drift+" ms geplant · "+cueLabel:data.mix?.reason||"Standardblende ohne Beat-Abgleich")+warning);
  $("mixPanel").hidden=false;$("listenMix").disabled=true;$("editMix").disabled=true;$("needle").hidden=true;
  $("mixEditor").inert=true;
  $("mixWaves").getContext("2d").clearRect(0,0,$("mixWaves").width,$("mixWaves").height);
@@ -2249,7 +2251,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
  set("exitA","A · Blende "+clockText(end-fade)+" → "+clockText(end));
  set("enterB","B · Einstieg "+start.toFixed(2)+" s");
  set("difference","Δ "+Math.abs(a.bpm-b.bpm).toFixed(1)+" BPM");
- s.summary=p?.beats?"Geplante Beatabweichung bis "+p.drift+" ms · "+(p.cue?"Cue berücksichtigt":"Automatische Mixpunkte"):
+ s.summary=p?.beats?"Geplante Beatabweichung bis "+p.drift+" ms · "+cueLabel:
   data.mix?.reason||"Standardblende ohne Beat-Abgleich";
  set("mixMessage","Lade Wellenformen …");
  if(s.testWindow){
@@ -3422,7 +3424,7 @@ function levelGap(s,plan){
 function safeIntro(s,plan){
  const info=s.entryAnalysis;
  if(!info||!Number.isFinite(info.intro)||plan.start>info.intro+.05||
-    !Array.isArray(info.breaks)||plan.earlierA||![4,8,16].includes(plan.laterB))return false;
+    !Array.isArray(info.breaks)||![4,8,16].includes(plan.laterB))return false;
  const g=s.grid[1];
  // A tagged grid is checked against five measured bass phases on each deck.
  // An inferred grid additionally needs consistent local attacks and a bar origin.
@@ -3451,6 +3453,18 @@ function rateSyncChoice(s,plan){
 function suggestSync(choices){
  const base=choices[0];
  const clear=r=>r.peak!=null&&r.gridPeak!=null&&r.peak<=20&&r.gridPeak<=40&&r.vocalClash!==true;
+ function laterEntry(anchor){
+  if(anchor.plan.laterB!==0||!(anchor.delta < -4&&anchor.longDelta < -3))return;
+  return choices.filter(r=>r.introSafe&&r.plan.earlierA===anchor.plan.earlierA&&
+   clear(r)&&r.peak<=anchor.peak+5&&Number.isFinite(r.gap)&&
+   r.gap<=Math.min(4,anchor.gap-2)&&Number.isFinite(r.longDelta)&&
+   Math.abs(r.longDelta)<=Math.min(3,-anchor.longDelta-1))
+   .sort((a,b)=>a.plan.laterB-b.plan.laterB)[0];
+ }
+ function levelSuggestion(anchor,pick){
+  return {pick,levelChoice:true,reason:"Quellpegel · Abstand "+anchor.gap.toFixed(1)+" → "+pick.gap.toFixed(1)+" dB"+
+   (pick.introSafe?" · "+pick.plan.variant+" · 8 s geprüft":"")};
+ }
  if(base.vocalClash===true){
   const safe=choices.slice(1).filter(r=>r.plan.laterB!==16&&clear(r)&&r.vocalClash===false&&
    (base.peak==null||r.peak<=base.peak+5));
@@ -3461,18 +3475,8 @@ function suggestSync(choices){
   const alternatives=choices.slice(1).filter(r=>clear(r)&&Number.isFinite(r.gap)&&
    r.gap<=4&&r.gap<=base.gap-2&&r.peak<=base.peak+5&&r.plan.earlierA+r.plan.laterB<=2);
   alternatives.sort((a,b)=>a.gap-b.gap||a.peak-b.peak);
-  if(!alternatives.length&&base.delta < -4&&base.longDelta < -3){
-   const later=choices.slice(1).filter(r=>r.introSafe&&clear(r)&&r.peak<=base.peak+5&&
-    r.gap<=Math.min(4,base.gap-2)&&Number.isFinite(r.longDelta)&&
-    Math.abs(r.longDelta)<=Math.min(3,-base.longDelta-1));
-   later.sort((a,b)=>a.plan.laterB-b.plan.laterB);
-   if(later.length)alternatives.push(later[0]);
-  }
-  if(alternatives.length){
-   const pick=alternatives[0];
-   return {pick,levelChoice:true,reason:"Quellpegel · Abstand "+base.gap.toFixed(1)+" → "+pick.gap.toFixed(1)+" dB"+
-    (pick.introSafe?" · "+pick.plan.variant+" · 8 s geprüft":"")};
-  }
+  const pick=alternatives[0]||laterEntry(base);
+  if(pick)return levelSuggestion(base,pick);
  }
  if(clear(base))return {reason:"Sync-Plan bereits innerhalb der Richtwerte."};
  const candidates=choices.slice(1).filter(r=>r.plan.laterB!==16&&clear(r)).filter(r=>{
@@ -3485,6 +3489,9 @@ function suggestSync(choices){
  const shift=r=>r.plan.earlierA+r.plan.laterB;
  const pick=candidates.filter(r=>r.peak<=best+5)
   .sort((a,b)=>shift(a)-shift(b)||a.peak-b.peak||a.gridPeak-b.gridPeak)[0];
+ // First secure the outgoing bar, then compare only entries on that same bar.
+ const later=laterEntry(pick);
+ if(later&&candidates.includes(later)&&later.peak<=best+5)return levelSuggestion(pick,later);
  return {pick,reason:pick.plan.variant+" · geschätzt maximal "+pick.peak+" ms zwischen den Decks"};
 }
 function pilotChoice(s,ratings,mode,opinion=()=>null){
@@ -3496,7 +3503,7 @@ function pilotChoice(s,ratings,mode,opinion=()=>null){
  const fade=reason=>make({},"none","Klassisch",reason);
  if(!["adaptive","prefer"].includes(mode))return fade("Vorgabe im Adminbereich");
  if(!ratings.length)return fade("Kein sicherer Sync-Plan");
- const suggestion=suggestSync(ratings);
+ const suggestion=s.cue||s.custom?{}:suggestSync(ratings);
  const {plan,peak,gridPeak}=suggestion.pick||ratings[0];
  if(!Number.isFinite(peak)||!Number.isFinite(gridPeak)||peak>40||gridPeak>60)
   return fade("Beatphase unklar oder Abweichung zu gross");
@@ -3555,7 +3562,7 @@ function prepareSync(s){
  choices.replaceChildren();
  s.ratings=options.map(option=>rateSyncChoice(s,option));
  showPilot(s);
- const result=suggestSync(s.ratings);
+ const result=s.cue||s.custom?{reason:s.cue?"Verbindlicher Cue · keine automatische Verschiebung":"Eigene Mixpunkte bleiben erhalten"}:suggestSync(s.ratings);
  const suggestion=document.createElement("div");
  suggestion.className="syncSuggestion";
  const message=document.createElement("span");

@@ -187,6 +187,14 @@ def planned(a,b,x,y):
                 reason=reason+" · Standardblende ab Outro")
 
 
+def cue_window(track, low, high):
+    """Prefer protected marks, including all legacy marks without labels."""
+    marks = [v for v in track["cues"] if low <= v/1000 <= high]
+    energy = track.get("energy_cues") or []
+    fixed = [v for v in marks if v not in energy]
+    return [v/1000 for v in (fixed or marks)], bool(fixed)
+
+
 def decision(a,b,x,y):
     if not x or not y:
         return None, "Audioanalyse fehlt"
@@ -205,8 +213,9 @@ def decision(a,b,x,y):
     def snap(t,phase,period):
         return phase + period*round((t-phase)/period)
     limit = x["seconds"]
-    ends = [v/1000 for v in a["cues"] if limit-6 <= v/1000 <= limit and v/1000>=x["outro"]]
-    starts = [v/1000 for v in b["cues"] if v/1000 <= min(6,y["intro"])]
+    ends, fixed_end = cue_window(a,max(limit-6,x["outro"]),limit)
+    starts, fixed_start = cue_window(b,0,min(6,y["intro"]))
+    protected = fixed_end or fixed_start
     end = snap(max(ends,default=min(limit,x["tail"]+.25)),end_phase,pa)
     if end>limit:
         end-=pa
@@ -232,7 +241,7 @@ def decision(a,b,x,y):
                     and entry+duration <= y["seconds"]-12 and (limit-out-duration<=8 or capped)
                     and not any(r>out and l<out+duration for l,r in x["breaks"])
                     and not any(r>entry and l<entry+duration for l,r in y["breaks"]))
-        if x.get("phrase") and y.get("phrase") and not (starts or ends):
+        if x.get("phrase") and y.get("phrase") and not protected:
             # Never cut a long outro or skip the opening to chase a distant phrase.
             xa,yb = x["phrase"],y["phrase"]
             span = 4*pa*xa["bars"]
@@ -256,7 +265,8 @@ def decision(a,b,x,y):
         exit_time = min(exit_time,round(latest+round(duration,5),5))
     return dict(start=round(start,5),end=exit_time,fade=round(duration,5),
                 startFade=round(duration,5),beats=beats,drift=round(500*beats*abs(pa-pb)),
-                cue=bool(ends or starts),barEstimated=aligned,phraseBars=phrase_bars), None
+                cue=protected,energyCue=bool(ends or starts) and not protected,
+                barEstimated=aligned,phraseBars=phrase_bars), None
 
 
 def media(t):

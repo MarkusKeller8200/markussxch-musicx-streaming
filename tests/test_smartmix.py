@@ -1,4 +1,6 @@
+import base64
 import json
+import dj_tags
 import os
 from pathlib import Path
 import tempfile
@@ -85,6 +87,37 @@ class SmartTest(unittest.TestCase):
         levels = [1]*500+[10]*1400+[2]*600+[12]*1000+[1]*400
         s = m.structure(levels)
         self.assertEqual((s["intro"],s["outro"],s["breaks"]),(5,35,[[19,25]]))
+
+    def test_energy_labels_and_duplicate_manual_marks(self):
+        def frame(*items):
+            raw = b"\x01\x01"
+            for ms,label in items:
+                body = bytes(2)+ms.to_bytes(4,"big")+bytes(6)+label+b"\0"
+                raw += b"CUE\0"+len(body).to_bytes(4,"big")+body
+            return "GEOB",b"\0audio\0\0Serato Markers2\0\x01\x01"+base64.b64encode(raw),0
+        frames = [frame((100,b"Energy 6"),(200,b" energy 10 "),(300,b"Energy 11"),
+                        (400,b"Energy 5 manual"),(500,b""),(600,b"Energy 1")),
+                  frame((100,b"Mix In"),(150000,b"Outro"),(190000,b"Energy 3"))]
+        with patch("music_library.frames",return_value=frames):
+            meta = dj_tags.read(Path(__file__),180000)
+        self.assertEqual(meta["cues"],[100,200,300,400,500,600,150000])
+        self.assertEqual(meta["energy_cues"],[200,600])
+        self.assertEqual(meta["outro_ms"],150000)
+
+    def test_energy_only_is_advisory_and_legacy_or_mixed_cues_win(self):
+        soft = dict(self.track,energy_cues=self.track["cues"])
+        pair = m.transition(soft,soft,self.info,self.info)
+        self.assertFalse(pair["cue"])
+        self.assertTrue(pair["energyCue"])
+        self.assertAlmostEqual(pair["start"],1.02)
+        mixed = dict(soft,cues=[1000,3000,177000,179000])
+        pair = m.transition(mixed,mixed,self.info,self.info)
+        self.assertTrue(pair["cue"])
+        self.assertFalse(pair["energyCue"])
+        self.assertAlmostEqual(pair["start"],3.02)
+        self.assertAlmostEqual(pair["end"],177.02)
+        for a,b in [(self.track,soft),(soft,self.track)]:
+            self.assertTrue(m.transition(a,b,self.info,self.info)["cue"])
 
     def test_phase_and_tempo(self):
         for bpm in (120,121,122,123):

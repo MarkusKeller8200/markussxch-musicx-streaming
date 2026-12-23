@@ -68,6 +68,9 @@ def prepare(a,b,folder,sample):
         detail["failed"] = True
     if not pcm or len(pcm)%8:
         raise ValueError("PCM")
+    for key in ("cue","energyCue","phraseBars"):
+        if key in info["mix"]["pair"]:
+            detail[key] = info["mix"]["pair"][key]
     end,ram = sample()
     detail.update(titles=[a["title"],b["title"]],ids=[a["id"],b["id"]],policy=mode,
                   bpm=[a.get("bpm"),b.get("bpm")],seconds=round(time.monotonic()-begin,2),

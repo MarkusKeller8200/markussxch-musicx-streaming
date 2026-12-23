@@ -241,6 +241,25 @@ test("suggestions favour small cue moves within 5 ms and require a meaningful im
  assert.equal(sync.suggestSync([{...base,peak:1,gridPeak:236},near]).pick,undefined);
  assert.equal(sync.suggestSync([{...base,peak:1,gridPeak:null},near]).pick,undefined);
 });
+test("a phase repair on A keeps that bar when improving the entry on B",()=>{
+ const base={plan:{earlierA:0,laterB:0},peak:null,gridPeak:50};
+ const anchor={plan:{earlierA:4,laterB:0},peak:10,gridPeak:10,gap:8.8,delta:-8.8,longDelta:-8};
+ const late={plan:{earlierA:4,laterB:4,variant:"A -4 / B +4"},peak:13,gridPeak:10,
+  gap:.8,delta:.8,longDelta:.3,introSafe:true};
+ const result=sync.suggestSync([base,anchor,late]);
+ assert.equal(result.pick,late);
+ assert.equal(result.levelChoice,true);
+ for(const patch of [{plan:{earlierA:8,laterB:4}},{peak:16},{introSafe:false},{longDelta:4},{vocalClash:true}])
+  assert.equal(sync.suggestSync([base,anchor,{...late,...patch}]).pick,anchor);
+});
+test("automatic phase alternatives respect fixed cues and manual edits",()=>{
+ const s=syncScene(120),plan={...sync.syncPlan(s),variant:"Basis",earlierA:0,laterB:0};
+ const ratings=[{plan,peak:35,gridPeak:10},{plan:{...plan,start:9,laterB:4},peak:10,gridPeak:10}];
+ for(const flags of [{cue:true},{custom:true}]){
+  assert.equal(sync.pilotChoice({...s,...flags},ratings,"prefer").start,plan.start);
+ }
+ assert.equal(sync.pilotChoice({...s,cue:false,energyCue:true},ratings,"prefer").start,9);
+});
 test("pilot defaults to classic and only exchanges bass with reliable evidence",()=>{
  const s=syncScene(120),plan={...sync.syncPlan(s),variant:"Basis"};
  const choose=(peak,gridPeak,mode="adaptive",vote)=>sync.pilotChoice(s,[{peak,gridPeak,plan}],mode,vote);
