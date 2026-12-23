@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · 0.1.0 umfasst den lokalen Pilotbetrieb mit Sendeplan, Ersatzrotation und Programmreserve. Die Abnahme des 48-Stunden-Laufs sowie der Windows-Start und -Stopp sind in 0.2.0 geplant (#67, #85, #90). Die Reservemessung ersetzt den Dauertest nicht. Feste Neustartdateien und Tests für die beiden verwalteten Dienste ergänzen die Pilotversion (#167). Bereits enthaltene Funktionen späterer Versionen sind Vorschauen.
+
 23.12.2026 · 0.1.0 · Dashboard, Programmreserve und Profilsteuerung geprüft. Nachweise zu #11, #14 und #18 im [Prüfprotokoll](plan/VERSIONEN.md). Für #67 die vollständige 48-Stunden-Messung abwarten. Anschliessend #85 und #90 gemeinsam im Windows-Benutzerkonto prüfen. Bis dahin den Sender unverändert weiterlaufen lassen.
 
 23.12.2026 · Phase 2 · #156, #32 · Bibliothek → + DJ-Set → An DJ-Set anhängen. M3U8-Export mit lokalen Katalog-IDs, Reihenfolge, Mixmarken und Bass-Einstellungen. Lokale Lyrics beim Vorhören. Im separaten Dashboard 1’610 Laufzeiten, 7 einfache Texte und 1 zeitcodierter Text geprüft. 170 Python- und 89 JavaScript-Tests bestanden. Nach regulärem Dashboard-Neustart im Browser prüfen. Live-Sender und Dauertest blieben unverändert.

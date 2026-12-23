@@ -6,6 +6,25 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.1.0] – 2026-12-23
+
+### In Kürze
+
+MusiCX spielt auf dem eigenen Rechner Musik aus der lokalen Bibliothek. Der Auto-DJ plant mindestens 48 Stunden Musik voraus und ergänzt den Plan laufend. Im Dashboard lassen sich der Sender prüfen und Übergänge vorhören.
+
+### Umfang des lokalen Piloten
+
+Die 48 Stunden bezeichnen die Programmreserve. Der Nachweis über 48 Stunden ununterbrochenen Betrieb und der vollständige Windows-Start- und Stopptest folgen in 0.2.0 (#67, #85, #90). Die Installation ist für den lokalen Betrieb bestimmt. Die enthaltenen Vorschaufunktionen haben eigene Abnahmen in späteren Meilensteinen.
+
+### Geändert und behoben
+
+- Neustartanforderungen verwenden feste Dateien für Dashboard und Player (#167).
+- Die Streammessung unterscheidet Pegelsprünge von kurzen Senken. DJ-Sets lassen sich mit eigenen Startzeiten kopieren (#157, #158).
+- Auto-DJ und Inspector vergleichen spätere Einstiege. Energy-Marken dienen als Empfehlung. Die Offline-Analyse verwendet die gemeinsame FFmpeg-Auswahl (#159–162).
+- Die Bibliothek trennt MP3-Decoderwarnungen von Coverfehlern. Lokale TagStudio-Prüflisten können den ersten Decoderstopp ausweisen (#163, #165, #166).
+
+### Weitere Änderungen am Pilotstand
+
 - Bibliotheksauswahl an DJ-Sets anhängen, Mixmarken und Effekte als MusiCX-M3U8 sichern und lokale Liedtexte beim Vorhören anzeigen (#156, #32).
 
 - Pegelunterschiede bei gleichwertigen Mixpunkten berücksichtigen, ohne das Sendesignal zu verstärken (#155).
