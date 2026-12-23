@@ -177,6 +177,9 @@ def analyse(path, bpm, ms):
         raise ValueError("duration")
     issues = []
     bass, level = smartmix.envelope(path, decoder=exe, diagnostics=issues)
+    cover_warning = "cover" in issues
+    if cover_warning:
+        issues.remove("cover")
     decoded = len(level)*10
     delta = decoded-ms
     if not decoded:
@@ -194,6 +197,8 @@ def analyse(path, bpm, ms):
     # A damaged timebase must never feed an estimated beatgrid into planning.
     status = "unreadable" if not decoded else "warning" if issues else "ok"
     result["audioCheck"] = dict(status=status,issues=issues,decodedMs=decoded,deltaMs=delta)
+    if cover_warning:
+        result["audioCheck"]["coverWarning"] = True
     return result
 
 
@@ -215,14 +220,15 @@ def attach(cache, tracks, rows):
             row["analysis"] = json.loads(entry[2])
 
 
-def cached(cache, track, path):
+def cached(cache, track, path, *, refresh=False):
     def unchanged():
         stat = path.stat()
         if (stat.st_size,stat.st_mtime_ns) != (track["size"],track["stamp"]):
             raise ValueError("changed")
     unchanged()
     row = {}
-    attach(cache,[track],[row])
+    if not refresh:
+        attach(cache,[track],[row])
     if "audioCheck" in row.get("analysis",{}):
         return row["analysis"]
     result = analyse(path,track["bpm"],track["ms"])

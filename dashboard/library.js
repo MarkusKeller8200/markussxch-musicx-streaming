@@ -355,6 +355,10 @@
    cover.src=t.cover?"/api/cover/"+t.id:"/symbol.jpg";
    const label=document.createElement("div");
    label.append(cell("b","",t.title||"Titel fehlt"),cell("div","caption",[t.artist,t.album].filter(Boolean).join(" · ")),quality(t),audioQuality(t));
+   if(t.analysis?.audioCheck?.coverWarning){
+    const notice=cell("span","quality","Cover prüfen");
+    notice.dataset.grade="yellow";label.append(notice);
+   }
    if(!t.imported){
     const selected=order.has(t.id);
     row.dataset.picked=String(selected);

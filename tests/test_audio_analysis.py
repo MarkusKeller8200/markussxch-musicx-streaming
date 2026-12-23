@@ -38,6 +38,16 @@ class AnalysisTest(unittest.TestCase):
                 self.assertNotIn("private",str(result))
                 self.assertNotIn("grid",result)
 
+    def test_cover_errors_are_separate_from_audio_errors(self):
+        for extra,expected in [(b"",[]),(b"[mp3float @ 123] Header missing",["header"])]:
+            proc = subprocess.CompletedProcess([],0,b"\x01\x00"*80*500,b"[png @ 123] chunk too big\n"+extra)
+            with patch("stream_probe.decoder",return_value="ffmpeg"), \
+                    patch.object(smartmix.subprocess,"run",return_value=proc):
+                check = audio.analyse(Path("test.mp3"),120,5000)["audioCheck"]
+                self.assertTrue(check["coverWarning"])
+                self.assertEqual(check["issues"],expected)
+                self.assertEqual(check["status"],"warning" if extra else "ok")
+
     def test_decoder_setup_failure_is_not_a_bad_track(self):
         proc = subprocess.CompletedProcess([],1,b"",b"filter not found")
         with patch("stream_probe.decoder",return_value="ffmpeg"), \

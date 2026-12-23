@@ -34,11 +34,17 @@ def envelope(path, *, decoder=None, diagnostics=None):
     raw = result.stdout
     if diagnostics is not None:
         # Only expose categories. FFmpeg messages can contain local paths.
-        if result.returncode and not raw and not any(token in result.stderr.lower() for token in
+        messages = result.stderr.lower().splitlines()
+        artwork = (b"[png @", b"[mjpeg @", b"[webp @", b"[bmp @", b"[gif @")
+        errors = [line for line in messages if line.strip() and not line.lstrip().startswith(artwork)]
+        if any(line.lstrip().startswith(artwork) for line in messages):
+            diagnostics.append("cover")
+        error = b"\n".join(errors)
+        if result.returncode and not raw and not any(token in error for token in
                 (b"invalid data",b"header missing",b"failed to read frame",b"invalid frame",b"error decoding")):
             result.check_returncode()
-        if result.stderr.strip() or result.returncode:
-            diagnostics.append("header" if b"header missing" in result.stderr.lower() else "decoder")
+        if error or result.returncode:
+            diagnostics.append("header" if b"header missing" in error else "decoder")
     bass, level = [], []
     for block in struct.iter_unpack("<80h", raw[:len(raw)//160*160]):
         bass.append(sum(map(abs,block[::2])))
