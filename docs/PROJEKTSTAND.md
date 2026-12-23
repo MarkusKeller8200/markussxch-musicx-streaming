@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · #154 · ID3-Prüfung, Import und Audioanalyse geben ihre Sperren vor Fehlerantworten frei. Weitere Stichprobe #153 mit 60 Titeln, 53 stabile Raster und 18 geschätzte Taktanfänge. Kein sicher wiederkehrendes Phrasenmuster unter den strengen Kriterien. #67 weiterhin ohne Neustart prüfen.
+
 23.12.2026 · #153, #28, #68 · Phrasenerkennung und Streampegel im Messverlauf. In 16 Titeln kein hinreichend sicheres Phrasenpaar. Synthetische Muster über 8, 16 und 32 Takte erkannt. Acht Stereo-Proben mit unterschiedlichen Tempi im Modus prefer ergaben sechs Basswechsel, eine weiche Blende und eine klassische Rückfallblende. Maximal 22 ms an den verwertbaren Punkten vor EQ bei den sieben adaptiven Proben. Kein Nachweis der hörbaren Phase am Ausgang. Neue Pegelmessung nach regulärem Start von Dashboard und Messreihe prüfen. #67 läuft weiter.
 
 23.12.2026 · #152 · Der Auto-DJ verwendet bei der nächsten Planung passende lokale Analysen. Schätzungen der Takt-Eins aus Bassakzenten oder Abschnittswechseln bleiben unbestätigt. Stichprobe mit 16 Titeln, 14 nutzbare Raster, zwei geschätzte Taktanfänge. Bei nächster regulärer Aktualisierung von Dashboard und Sender Hörvergleich durchführen. Keine laufende Rotation ersetzt.

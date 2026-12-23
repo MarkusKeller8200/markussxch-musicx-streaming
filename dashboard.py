@@ -369,20 +369,21 @@ class Monitor(BaseHTTPRequestHandler):
         if not inbox.writer.acquire(blocking=False):
             self.send_error(429)
             return
+        error = None
         try:
             self.connection.settimeout(30)
             body = json.dumps(inbox.receive(self.rfile, size)).encode()
         except inbox.Duplicate:
-            self.send_error(409)
-            return
+            error = 409
         except (ValueError, IndexError):
-            self.send_error(422)
-            return
+            error = 422
         except (OSError, KeyError):
-            self.send_error(503)
-            return
+            error = 503
         finally:
             inbox.writer.release()
+        if error:
+            self.send_error(error)
+            return
         self.headers_for("application/json", len(body))
         self.wfile.write(body)
 
@@ -398,17 +399,19 @@ class Monitor(BaseHTTPRequestHandler):
             if not audio_analysis.worker.acquire(blocking=False):
                 self.send_error(429)
                 return
+            error = None
             try:
                 result = inbox.analyse_track(analysis[2],analysis[1]=="import")
                 body = json.dumps(result,allow_nan=False).encode()
             except (ValueError, StopIteration, IndexError, subprocess.SubprocessError):
-                self.send_error(422)
-                return
+                error = 422
             except (OSError, KeyError, sqlite3.Error):
-                self.send_error(503)
-                return
+                error = 503
             finally:
                 audio_analysis.worker.release()
+            if error:
+                self.send_error(error)
+                return
             self.headers_for("application/json",len(body))
             self.wfile.write(body)
             return
@@ -553,18 +556,20 @@ class Monitor(BaseHTTPRequestHandler):
             if not inbox.reader.acquire(blocking=False):
                 self.send_error(429)
                 return
+            error = None
             try:
                 ids = [quality[1]] if quality else self.path.partition("?ids=")[2].split(",")
                 results = inbox.check_batch(ids)
                 body = json.dumps(results[ids[0]] if quality else results).encode()
             except ValueError:
-                self.send_error(400)
-                return
+                error = 400
             except (OSError, sqlite3.Error, KeyError):
-                self.send_error(503)
-                return
+                error = 503
             finally:
                 inbox.reader.release()
+            if error:
+                self.send_error(error)
+                return
             self.headers_for("application/json", len(body))
             self.wfile.write(body)
             return

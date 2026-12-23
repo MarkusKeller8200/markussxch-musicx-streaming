@@ -335,6 +335,18 @@ class DashboardTest(unittest.TestCase):
             self.assertIn("title",check["missing"])
             self.assertEqual(original.read_bytes(),sample(3))
 
+    def test_quality_lock_released_before_sending_error(self):
+        send = d.Monitor.send_error
+        observed = []
+        def record(handler, status, *args):
+            observed.append((status,d.inbox.reader.locked()))
+            return send(handler,status,*args)
+        with patch.object(d.Monitor,"send_error",record):
+            self.assertEqual(self.get("/api/library/quality?ids=invalid")[0],400)
+            with d.inbox.reader:
+                self.assertEqual(self.get("/api/library/quality?ids="+"a"*24)[0],429)
+        self.assertEqual(observed,[(400,False),(429,True)])
+
     def test_batch_quality_is_bounded_cached_isolated_and_invalidated(self):
         from test_mp3_check import sample
         with tempfile.TemporaryDirectory() as tmp, patch.object(d.inbox,"QUALITY",Path(tmp)/"checks.sqlite3"):
