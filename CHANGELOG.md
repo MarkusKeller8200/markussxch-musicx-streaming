@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- [Betriebskonzept](docs/KONZEPT-SELF-HOSTING.md) um eigenständige Installation, NAS-Vergleich, lokalen Ersatzsender und optionales VPS-Relay ergänzt. Die neuen Betriebsarten sind geplant.
+
 - MusiCX Core mit Planung, Datenaustausch, Beispielplan und eigener Projektseite unter `core/` übernommen. Beide Projektseiten verweisen aufeinander. Die ursprünglichen Git-Stände und Diskussionen sind unter `docs/archiv/core/` gesichert (#175).
 
 ## [0.3.0] – 2026-12-23

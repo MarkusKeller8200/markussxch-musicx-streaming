@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · [Self-Hosting und NAS](KONZEPT-SELF-HOSTING.md) · #177, #180 und #182 präzisiert. 0.3.1 prüft Unabhängigkeit, Compose und NAS einzeln (#194–#196). 0.4.0 vergleicht zwei Hosts und Mischverfahren (#197–#198). 0.7.0 plant Standby und Senderbranding (#199–#200). 0.10.0 umfasst Auslieferung, Einrichtung, Rollback, Relay, Lastgrenzen und Betriebsanbindung (#201–#206). Offen sind Messungen, Rollenzuteilung, Upload, USV und VPS-Entscheid. Keine Beschaffung oder Installation.
+
 23.12.2026 · #193 · Links oben steht die Wortmarke MusiCXtream, darunter «developed by MarKusSX». MusiCXtream erscheint im Dashboard, im Player und auf beiden Projektseiten. Space Grotesk liegt mit OFL-Lizenz unter `site/`. Bestehende Dashboard- und Player-Prozesse liefern die neue Schrift erst nach ihrem nächsten Start aus. Den laufenden Dauertest dafür nicht unterbrechen. Stream-Namen, URLs und Exportformate bleiben stabil.
 
 23.12.2026 · #192 · [MusiCXtream](BRANDING.md) ist als Produktname festgelegt. Dunkle Wortmarke freigegeben, helle Variante als Entwurf dokumentiert. Website und Medienablage verweisen auf das Konzept. Keine Änderungen an Anwendung, URLs oder technischen Namen.

@@ -4,7 +4,7 @@ Entwurf 0.1 vom 21.12.2026 · Planungswerte, keine Messung eines laufenden Serve
 
 ## Aufbau
 
-Als Pilot ist ein Infomaniak VPS Lite mit 4 vCPU, 4 GB RAM und 80 GB NVMe vorgesehen. Verfügbare Ressourcen und Tarif vor der Bereitstellung bestätigen. Am 21.12.2026 wurde die eigenständige Ausspielung mit Liquidsoap und Icecast unter Docker Compose beschlossen. AzuraCast bleibt ein Vergleichssystem. Ein lokaler Dienst übernimmt die [Programmübergabe](SCHNITTSTELLEN.md).
+**Ergänzung 23.12.2026.** Der [Self-Hosting- und NAS-Pilot](KONZEPT-SELF-HOSTING.md) hat Vorrang. Das folgende Budget für einen VPS mit 4 vCPU, 4 GB RAM und 80 GB dient als Vergleich. Eine Bestellung ist offen. Am 21.12.2026 wurde die eigenständige Ausspielung mit Liquidsoap und Icecast unter Docker Compose beschlossen. AzuraCast bleibt ein Vergleichssystem. Ein lokaler Dienst übernimmt die [Programmübergabe](SCHNITTSTELLEN.md).
 
 | Komponente | Verantwortung |
 | --- | --- |
