@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+- Bibliotheksauswahl an DJ-Sets anhängen, Mixmarken und Effekte als MusiCX-M3U8 sichern und lokale Liedtexte beim Vorhören anzeigen (#156, #32).
+
 - Pegelunterschiede bei gleichwertigen Mixpunkten berücksichtigen, ohne das Sendesignal zu verstärken (#155).
 
 - Core-Revisionen vor der Aktivierung lokal prüfen, Ersatzrotation mit synthetischen MP3s simulieren und markierte Gesangsüberschneidungen beim adaptiven Mix berücksichtigen (#9, #10, #29).

@@ -326,6 +326,8 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(json.loads(self.get("/api/imports")[1])["tracks"],[track])
             self.assertEqual(json.loads(self.get("/api/library")[1])["tracks"],[])
             self.assertEqual(self.get("/api/audio/"+track["id"],{"Range":"bytes=0-9"}),(206,audio[:10]))
+            self.assertEqual(self.get("/api/lyrics/"+track["id"]),(200,b"{}"))
+            self.assertEqual(self.get("/api/lyrics/"+track["id"],{"Sec-Fetch-Site":"cross-site"})[0],403)
             original=Path(tmp)/"original.mp3"
             original.write_bytes(sample(3))
             entry=d.library.read_track(original)
@@ -346,6 +348,23 @@ class DashboardTest(unittest.TestCase):
             with d.inbox.reader:
                 self.assertEqual(self.get("/api/library/quality?ids="+"a"*24)[0],429)
         self.assertEqual(observed,[(400,False),(429,True)])
+
+    def test_set_catalog_only_fills_matching_missing_durations(self):
+        from test_mp3_check import sample
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d.rolling,"TIMINGS",Path(tmp)/"times.json"):
+            path=Path(tmp)/"track.mp3"
+            path.write_bytes(sample(4))
+            entry=dict(d.library.read_track(path),ms=None)
+            d.rolling.TIMINGS.write_text(json.dumps([dict(entry,ms=33200)]))
+            with patch.object(d.library,"load",return_value=dict(tracks=[entry],skipped=0)):
+                def row():
+                    return json.loads(self.get("/api/library?sets=1")[1])["tracks"][0]
+                self.assertEqual(row()["ms"],33200)
+                self.assertNotIn("path",row())
+                entry["stamp"]+=1
+                self.assertIsNone(row()["ms"])
+                entry.update(ms=12000,stamp=entry["stamp"]-1)
+                self.assertEqual(row()["ms"],12000)
 
     def test_batch_quality_is_bounded_cached_isolated_and_invalidated(self):
         from test_mp3_check import sample

@@ -2233,6 +2233,34 @@ function inspect(data,previewFinished=false,historyNumber=null){
 window.addEventListener("hashchange",()=>{syncMonitor();inspect(studioData)});
 
 let weeklySet=null;
+function djEffects(data){
+ const {style,bassMode,shift,dbA,dbB}=data;
+ if(!["fade","bass","down","up","echo"].includes(style)||
+    !["none","cross","in","out","swap","blend","manual"].includes(bassMode)||
+    !Number.isInteger(shift)||Math.abs(shift)>80||
+    ![dbA,dbB].every(v=>Number.isFinite(v)&&v>=-36&&v<=0))throw Error("Ungültige Effekte");
+ return {style,bassMode,shift,dbA,dbB};
+}
+function djExport(rows){
+ if(!rows.length||rows.length>500)throw Error("1 bis 500 Titel erforderlich");
+ const lines=["#EXTM3U"];
+ for(const [i,r] of rows.entries()){
+  if(!/^[a-f0-9]{24}$/.test(r.id)||djProblem(rows,i))throw Error("Titel "+(i+1)+" prüfen");
+  const m=r.marks;
+  const title=[r.artist,r.title].filter(Boolean).join(" - ").replace(/[\u0000-\u001f\u007f]/g," ").trim();
+  lines.push("#EXTINF:"+Math.round(r.ms/1000)+","+(title||r.id));
+  const marks=["in","out","fade"].filter(k=>m[k]!=null).map(k=>k.toUpperCase()+"="+Number(m[k].toFixed(3)));
+  if(marks.length)lines.push("#MUSICX:"+marks.join(","));
+  if(["style","bassMode","shift","dbA","dbB"].some(k=>m[k]!=null)){
+   const effects=djEffects({style:"fade",bassMode:"none",shift:0,dbA:-24,dbB:-24,...m});
+   lines.push("#MUSICX-FX:"+JSON.stringify(effects));
+  }
+  lines.push(r.id+".mp3");
+ }
+ const raw=lines.join("\r\n")+"\r\n";
+ if(new TextEncoder().encode(raw).length>1048576)throw Error("Set grösser als 1 MiB");
+ return raw;
+}
 function parsePlaylist(raw){
  const rows=[];
  let label="",marks={},ignored=0;
@@ -2244,6 +2272,12 @@ function parsePlaylist(raw){
    label=line.slice(line.indexOf(",")+1).trim();continue;
   }
   if(/^#EXT-X-/i.test(line))fail("Streaming-Playlist nicht unterstützt");
+  if(/^#MUSICX-FX:/i.test(line)){
+   if("style" in marks)fail("Doppelte Effekte");
+   try{Object.assign(marks,djEffects(JSON.parse(line.slice(11))))}
+   catch{fail("Ungültige Effekte")}
+   continue;
+  }
   if(/^#MUSICX:|^#EXTVLCOPT:(start|stop)-time=/i.test(line)){
    const fields=line.slice(line.indexOf(":")+1).replace(/^start-time=/i,"IN=").replace(/^stop-time=/i,"OUT=");
    for(const token of fields.split(",")){
@@ -2281,6 +2315,7 @@ function djIndex(tracks){
  return index;
 }
 function djMatch(item,index){
+ if(/^[a-f0-9]{24}$/.test(item.stem)&&index.has(item.stem))return index.get(item.stem);
  const key=djKey(item.label);
  const t=index.get(key);
  if(t||t===null)return t;
@@ -2290,6 +2325,7 @@ function djMatch(item,index){
 function djProblem(rows,i){
  const r=rows[i];
  if(!r.id)return r.ambiguous?"Mehrdeutig":"Titel fehlt";
+ if(!(r.ms>0))return "Laufzeit fehlt";
  const m=r.marks,start=m.in??0,end=m.out??r.ms/1000,fade=m.fade??4;
  if(![start,end,fade].every(Number.isFinite)||start<0||end>r.ms/1000||end<=start)return "Einstieg oder Ende ungültig";
  if(fade<1||fade>16)return "Blende muss 1 bis 16 Sekunden dauern";
@@ -2623,6 +2659,7 @@ function djSeconds(rows){
   set("dsStats",rows.length+" Titel · "+(bad?bad+" prüfen":clockText(djSeconds(rows))));
   $("dsForget").disabled=!doc.id||!saved.some(s=>s.id===doc.id);
   $("dsSave").disabled=!ready||!doc.name.trim()||!rows.length||busy;
+  $("dsExport").disabled=!ready||busy||!!bad||!rows.length;
   $("dsPlan").disabled=$("dsSave").disabled||!!bad||djSeconds(rows)>1439*60;
   $("dsUndo").disabled=!undo.length;
   const box=$("dsRows"),scroll=box.scrollTop;
@@ -2708,6 +2745,17 @@ function djSeconds(rows){
   }catch(err){msg("Speichern fehlgeschlagen · "+err.message,true);return false}
  }
  $("dsSave").onclick=save;
+ $("dsExport").onclick=()=>{
+  try{
+   const raw=djExport(doc.rows);
+   const url=URL.createObjectURL(new Blob([raw],{type:"audio/x-mpegurl;charset=utf-8"}));
+   const link=document.createElement("a");link.href=url;
+   link.download=(doc.name.trim().replace(/[\\/:*?"<>|\x00-\x1f]/g,"_")||"MusiCX-Set")+".m3u8";
+   document.body.append(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   msg("MusiCX-M3U8 · "+doc.rows.length+" Titel mit Mixmarken · ohne Audiodateien");
+  }catch(err){msg("Export abgebrochen · "+err.message,true)}
+ };
  $("dsForget").onclick=()=>{
   try{
    if(!doc.id||localStorage.getItem(storage)!==version)throw Error();
@@ -2740,14 +2788,32 @@ function djSeconds(rows){
   }catch(err){msg("Import abgebrochen · "+err.message,true)}
   finally{busy=false;list()}
  };
+ let transfer=null;
+ window.appendLibraryTracks=(ids,done)=>{
+  transfer={ids,done};
+  location.hash="#sets";
+ };
+ function acceptTracks(){
+  if(!transfer)return;
+  const {ids,done}=transfer;transfer=null;
+  if(busy||doc.rows.length+ids.length>500){
+   msg(busy?"Import läuft · Auswahl bleibt erhalten":"Maximal 500 Titel · Auswahl in der Bibliothek verkleinern",true);return;
+  }
+  const tracks=ids.map(id=>byId.get(id));
+  if(tracks.some(t=>!t)){msg("Katalog hat sich geändert · Bibliothek neu laden",true);return}
+  remember();pos=doc.rows.length;
+  doc.rows.push(...tracks.map(t=>assign({},t)));
+  done();
+  msg(tracks.length+" Titel angehängt · Rückgängig stellt den bisherigen Entwurf wieder her");
+ }
  async function route(){
   const visible=location.hash==="#sets";$("sets").hidden=!visible;
   if(!visible){stopPreview();return}
   readPresets();
-  if(ready){render();return}
+  if(ready){acceptTracks();render();return}
   $("sets").inert=true;msg("Lade Musikkatalog …");
   try{
-   const res=await fetch("/api/library",{signal:AbortSignal.timeout(15000)});
+   const res=await fetch("/api/library?sets=1",{signal:AbortSignal.timeout(15000)});
    if(!res.ok)throw Error();
    catalog=(await res.json()).tracks;byId=new Map(catalog.map(t=>[t.id,t]));index=djIndex(catalog);
    version=localStorage.getItem(storage);
@@ -2755,7 +2821,7 @@ function djSeconds(rows){
    const draft=JSON.parse(localStorage.getItem(draftKey)??"null");
    if(draft)doc=restore(draft);
    ready=true;msg("Bibliothek bereit · "+catalog.length+" Titel");
-   if(location.hash==="#sets")render();
+   if(location.hash==="#sets"){acceptTracks();render()}
    $("sets").inert=false;
   }catch{ready=false;msg("Bibliothek oder lokaler Speicher nicht lesbar. Bitte neu laden.",true)}
  }

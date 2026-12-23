@@ -7,6 +7,23 @@
  player.volume=.5;
  let all=[], matches=[], page=0, loaded=false;
  const size=30;
+ const picked=new Set();
+ const visibleTracks=()=>matches.slice(page*size,(page+1)*size);
+ function updatePicked(){
+  el("setCount").textContent=picked.size?picked.size+" / 500 · in Auswahlreihenfolge":"Titel für ein DJ-Set auswählen";
+  el("clearSetSelection").disabled=el("appendSet").disabled=!picked.size;
+  el("selectPage").disabled=picked.size>=500||!visibleTracks().some(t=>!t.imported&&!picked.has(t.id));
+ }
+ el("selectPage").onclick=()=>{
+  for(const t of visibleTracks())if(!t.imported&&picked.size<500)picked.add(t.id);
+  render();
+ };
+ el("clearSetSelection").onclick=()=>{picked.clear();render()};
+ el("appendSet").onclick=()=>{
+  if(!picked.size)return;
+  if(!window.appendLibraryTracks){el("setCount").textContent="Bitte Dashboard neu laden";return}
+  window.appendLibraryTracks([...picked],()=>{picked.clear();render()});
+ };
  let selection=[],busy=false,available=false;
  const corrections={title:"Titel eintragen",artist:"Interpret eintragen",bpm:"BPM prüfen (65–200)",
   key:"Tonart ergänzen oder korrigieren",beatgrid:"Beatgrid prüfen und einbetten",outro:"Outro-Cue setzen und einbetten"};
@@ -229,7 +246,48 @@
  };
  const controls=["search","genre","key","minbpm","maxbpm"];
  const normal=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ let lyricRequest=0;
+ function clearLyrics(){
+  lyricRequest++;
+  player.ontimeupdate=player.onseeked=null;
+  el("trackLyrics").hidden=true;
+  el("lyricText").replaceChildren();
+ }
+ async function loadLyrics(track){
+  clearLyrics();
+  const request=lyricRequest,box=el("trackLyrics"),body=el("lyricText");
+  try{
+   const res=await fetch("/api/lyrics/"+track.id,{signal:AbortSignal.timeout(5000)});
+   if(!res.ok)return;
+   const data=await res.json();
+   if(request!==lyricRequest)return;
+   if(data.lines?.length){
+    const parts=data.lines.map(([,text])=>cell("span","",text));
+    body.replaceChildren(...parts);
+    let activeIndex=-1;
+    player.ontimeupdate=player.onseeked=()=>{
+     const ms=player.currentTime*1000;
+     let lo=0,hi=parts.length;
+     while(lo<hi){
+      const mid=(lo+hi)>>1;
+      if(data.lines[mid][0]<=ms)lo=mid+1;else hi=mid;
+     }
+     if(lo-1===activeIndex)return;
+     parts[activeIndex]?.removeAttribute("aria-current");
+     activeIndex=lo-1;
+     const part=parts[activeIndex];
+     if(!part)return;
+     part.setAttribute("aria-current","true");
+     if(box.open)body.scrollTop+=part.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight/3;
+    };
+    player.ontimeupdate();
+   }else if(data.text)body.textContent=data.text;
+   else return;
+   box.hidden=false;
+  }catch{ /* Missing lyrics must never interrupt playback. */ }
+ }
  function end(){
+  clearLyrics();
   player.pause();player.removeAttribute("src");player.load();el("preview").hidden=true;
  }
  function preview(track){
@@ -239,6 +297,7 @@
   el("previewtitle").textContent=(track.artist||"Interpret fehlt")+" · "+(track.title||"Titel fehlt");
   el("previewstatus").textContent="Nur lokal · keine Ausstrahlung";
   player.src="/api/audio/"+track.id;
+  loadLyrics(track);
   player.volume=.5;
   player.play().catch(err=>{
    if(err.name!=="AbortError")el("previewstatus").textContent="Datei nicht verfügbar · Katalog neu einlesen";
@@ -258,13 +317,29 @@
   el("results").textContent=fmt(matches.length)+" Treffer";
   const list=el("songs");list.replaceChildren();
   if(!matches.length)list.append(cell("p","caption",all.length?"Keine passenden Titel. Filter anpassen oder zurücksetzen.":"Noch kein Katalog. Import mit python music_library.py und dem MP3-Ordner starten."));
-  for(const t of matches.slice(page*size,(page+1)*size)){
+  updatePicked();
+  const order=new Map([...picked].map((id,i)=>[id,i+1]));
+  for(const t of visibleTracks()){
    const row=document.createElement("article");row.className="song";
    const cover=new Image();cover.loading="lazy";cover.alt="";
    cover.onerror=()=>{cover.onerror=null;cover.src="/symbol.jpg"};
    cover.src=t.cover?"/api/cover/"+t.id:"/symbol.jpg";
    const label=document.createElement("div");
    label.append(cell("b","",t.title||"Titel fehlt"),cell("div","caption",[t.artist,t.album].filter(Boolean).join(" · ")),quality(t),audioQuality(t));
+   if(!t.imported){
+    const selected=order.has(t.id);
+    row.dataset.picked=String(selected);
+    const pick=cell("button","setPick",selected?"✓ "+order.get(t.id)+" · DJ-Set":"+ DJ-Set");
+    pick.setAttribute("aria-pressed",String(selected));
+    pick.setAttribute("aria-label","Für DJ-Set auswählen · "+t.artist+" – "+t.title);
+    pick.disabled=!selected&&picked.size>=500;
+    pick.onclick=()=>{
+     if(selected)picked.delete(t.id);else picked.add(t.id);
+     render();
+     el("songs").querySelectorAll?.(".setPick")[visibleTracks().filter(x=>!x.imported).indexOf(t)]?.focus({preventScroll:true});
+    };
+    label.append(pick);
+   }
    const btn=cell("button","listen","");btn.innerHTML=icon("play");
    btn.title="Vorhören: "+(t.title||"Titel fehlt");btn.setAttribute("aria-label",btn.title);
    btn.onclick=()=>preview(t);

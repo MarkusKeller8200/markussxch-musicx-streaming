@@ -1,5 +1,9 @@
 # MusiCX Streaming
 
+### Bibliothek und DJ-Sets
+
+In der [Bibliothek](http://127.0.0.1:18081/#library) Titel mit «+ DJ-Set» auswählen und gemeinsam an den Entwurf anhängen. Im [Set-Editor](http://127.0.0.1:18081/#sets) die Reihenfolge prüfen und als MusiCX-M3U8 mit Mixmarken sichern. Beim Vorhören in der Bibliothek sind eingebettete Liedtexte verfügbar. [Bedienung und Austauschformat](docs/MUSIKBIBLIOTHEK.md).
+
 ### Windows-Start und Dauertest
 
 `Repair-Dauertest.cmd` prüft den Stream und öffnet bei veralteter oder fehlender Messung Tab 04. Nur ein verwalteter Altprozess, der zuletzt zweimal lediglich Zeitstempel schrieb, wird dafür beendet. Manuelle Tests bleiben aktiv. Mit `python live_check.py --status` nach einer Minute die Anzahl der Messpunkte und die Quelle kontrollieren. Nach einer Lücke über 90 Sekunden beginnt der 48-Stunden-Nachweis von vorn.

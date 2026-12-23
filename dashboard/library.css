@@ -46,6 +46,16 @@ body.library footer{display:none}
 #library .quality p{margin:4px 0;color:#c3d2e4;overflow-wrap:anywhere}
 #coverage{margin-top:8px}
 #results{color:var(--b);font-weight:600}
+#trackLyrics{padding:10px 12px;background:#141d2c;border-radius:10px;margin:6px 0}
+#trackLyrics summary{cursor:pointer;color:var(--b);font-weight:600}
+#lyricText{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;max-height:28vh;overflow:auto;margin-top:8px;color:var(--soft)}
+#lyricText span[aria-current=true]{color:var(--b);background:#153946;border-radius:3px}
+.setSelection{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:12px 0}
+#setCount{color:var(--soft);font-size:14px;margin-right:auto}
+#library .setPick{padding:4px 9px;margin:6px 6px 0 0;font-size:13px}
+#library .setPick[aria-pressed=true],#library #appendSet:not(:disabled){border-color:var(--b);color:var(--b);background:#133548}
+.song[data-picked=true]{background:linear-gradient(90deg,transparent,#1c364880,transparent)}
+@media(max-width:620px){#setCount{width:100%}.setSelection button{flex:auto}}
 .collection{margin-top:14px;padding-top:8px}
 .song{padding:11px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:50px minmax(0,2.4fr) minmax(0,1fr) 70px 56px 56px 44px}
 .song img{width:50px;height:50px;border-radius:8px;object-fit:cover}

@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
-const studio = {};
+const studio = {TextEncoder};
 test("test channel follows the buffered listener across prefetch, pause and mix out",()=>{
  const ctx={};
  for(const name of ["testView","liveTime","tempoWarp"]){
@@ -417,7 +417,7 @@ test("meter numbers start hidden and remember the local preference",()=>{
  assert.equal(restored.checked,true);
  restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
 });
-for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","previewTime","liveTime","keepInspector","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -696,6 +696,76 @@ test("M3U8 preserves order, duplicate items, numeric cues and VLC times",()=>{
   assert.equal(data.rows[2].marks.out,undefined);
   assert.equal(data.rows[0].stem,"Song");
   assert.equal(JSON.stringify(data).includes("Music\\"),false);
+});
+test("library lyric cursor follows seeking and ignores a late reply after a switch",async()=>{
+ const script=fs.readFileSync(path.join(__dirname,"../dashboard/library.js"),"utf8");
+ const nodes={},el=id=>nodes[id]??={replaceChildren(...a){this.items=a}};
+ const cell=(_,cls,text)=>({text,setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}});
+ const player={currentTime:2};
+ let reply;
+ const ctx={player,el,cell,AbortSignal,fetch:async url=>({ok:true,json:()=>url.endsWith("a")?
+  new Promise(resolve=>reply=resolve):{lines:[[100,"<tag>"],[1300,"two"]]}})};
+ vm.runInNewContext(script.slice(script.indexOf(" let lyricRequest="),script.indexOf(" function end()")),ctx);
+ const slow=ctx.loadLyrics({id:"a"});
+ await new Promise(resolve=>setImmediate(resolve));
+ await ctx.loadLyrics({id:"b"});
+ reply({text:"stale"});await slow;
+ const [a,b]=el("lyricText").items;
+ assert.equal(b["aria-current"],"true");
+ player.currentTime=.4;player.onseeked();
+ assert.equal(a.text,"<tag>");
+ assert.equal(a["aria-current"],"true");
+ assert.equal(b["aria-current"],undefined);
+ assert.equal(el("lyricText").textContent,undefined);
+ ctx.clearLyrics();
+ assert.equal(player.ontimeupdate,null);
+ assert.equal(el("trackLyrics").hidden,true);
+});
+
+test("appending from the library preserves the existing DJ draft and is undoable",async()=>{
+ const node=()=>({value:"",style:{},options:[],children:[],classList:{toggle(){}},
+  setAttribute(){},append(){},replaceChildren(...a){this.children=a},
+  getBoundingClientRect:()=>({top:0}),getContext:()=>({clearRect(){}})});
+ const nodes={},$=id=>nodes[id]??=node(),tracks=["a","b"].map(id=>({id,title:id,artist:"DJ",ms:60000}));
+ const draft="musicx.setDraft.v1",data={[draft]:JSON.stringify({name:"Nacht",id:"",rows:[{id:"a",marks:{fade:6}}]})};
+ let route;
+ const ctx={...studio,$,qNode:node,qButton:node,clockText:String,set(){},audition:null,
+  window:{addEventListener:(_,cb)=>route=cb},location:{hash:"#library"},structuredClone,AbortSignal,
+  ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>({tracks})}),
+  localStorage:{getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=v}};
+ const start=source.lastIndexOf("(()=>{",source.indexOf('const storage="musicx.sets.v1"'));
+ vm.runInNewContext(source.slice(start,source.indexOf("// Weekly rules",start)),ctx);
+ let accepted=0;
+ ctx.window.appendLibraryTracks(["b"],()=>accepted++);
+ await route();
+ assert.equal(accepted,1);
+ const rows=()=>JSON.parse(data[draft]).rows;
+ assert.deepEqual(rows().map(t=>t.id),["a","b"]);
+ assert.equal(rows()[0].marks.fade,6);
+ $("dsUndo").onclick();
+ assert.deepEqual(rows().map(t=>t.id),["a"]);
+ assert.equal(JSON.parse(data[draft]).name,"Nacht");
+ ctx.window.appendLibraryTracks(Array(500).fill("a"),()=>accepted++);
+ await route();
+ assert.equal(accepted,1);
+ assert.equal(rows().length,1);
+});
+
+test("MusiCX M3U8 roundtrip preserves duplicate titles, order, precise times and bass",()=>{
+ const a={id:"a".repeat(24),ms:123456,title:"Zürich, 夜",artist:"Bär",path:"private/path",
+  marks:{in:.123,out:114.567,fade:7.375,style:"bass",bassMode:"swap",shift:-1,dbA:-24,dbB:-18}};
+ const b={...a,id:"b".repeat(24),marks:{}};
+ const raw=studio.djExport([a,b,a]),index=studio.djIndex([a,b]);
+ assert.match(raw,/Zürich, 夜/);
+ assert.ok(!raw.includes("private"));
+ const {rows,ignored}=studio.parsePlaylist(raw);
+ assert.equal(ignored,0);
+ assert.deepEqual(Array.from(rows,r=>studio.djMatch(r,index).id),[a.id,b.id,a.id]);
+ assert.deepEqual({...rows[0].marks},a.marks);
+ assert.equal(studio.djSeconds(rows.map(t=>({...t,ms:a.ms}))),studio.djSeconds([a,b,a]));
+ assert.throws(()=>studio.djExport([{...a,ms:null}]));
+ assert.throws(()=>studio.parsePlaylist(raw.replace('"shift":-1','"shift":999')));
+ assert.equal(studio.parsePlaylist(studio.djExport([{...a,title:"X\n#MUSICX:IN=12"}])).rows.length,1);
 });
 test("ambiguous titles and missing entries need manual matching",()=>{
   const songs=[{artist:"Duo",title:"Nacht",id:"a"},{artist:"Trio",title:"Nacht",id:"b"}];
@@ -1261,4 +1331,14 @@ test("library checks eight at a time, resumes, filters issues and quotes correct
  assert.match(csv,/Outro-Cue setzen/);
  el("clear").onclick();
  assert.equal(el("songs").children.length,11);
+ const pick=i=>el("songs").children.find(row=>row.children[1].children[0].textContent===tracks[i].title)
+  .children[1].children.at(-1).onclick();
+ pick(2);pick(0);
+ el("search").value="Other";el("search").oninput();
+ el("selectPage").onclick();
+ let ids;
+ ctx.window.appendLibraryTracks=(values,done)=>{ids=Array.from(values);done()};
+ el("appendSet").onclick();
+ assert.deepEqual(ids,[tracks[2].id,tracks[0].id,tracks[10].id]);
+ assert.equal(el("appendSet").disabled,true);
 });

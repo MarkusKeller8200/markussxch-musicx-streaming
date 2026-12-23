@@ -98,8 +98,15 @@
 </select></div>
 </section>
 <section class="collection">
+<div class="setSelection">
+<span id="setCount" role="status">Titel für ein DJ-Set auswählen</span>
+<button type="button" id="selectPage">Seite auswählen</button>
+<button type="button" id="clearSetSelection" disabled>Auswahl leeren</button>
+<button type="button" id="appendSet" disabled>An DJ-Set anhängen →</button>
+</div>
 <div id="preview" hidden><div><b id="previewtitle"></b><div class="caption" id="previewstatus">Nur lokal · keine Ausstrahlung</div></div>
 <audio id="trackaudio" controls preload="none"></audio><button id="endpreview" aria-label="Vorhören beenden">Schliessen</button></div>
+<details id="trackLyrics" hidden><summary>Liedtext</summary><div id="lyricText"></div></details>
 <div id="songs"></div>
 <div class="libline pages"><button id="previous">‹ Zurück</button><div id="page"></div><button id="forward">Weiter ›</button></div>
 </section></div>
@@ -115,7 +122,7 @@
 </div>
 <div class="qBar dsTools">
 <input id="dsName" maxlength="70" placeholder="Set-Name" aria-label="Set-Name">
-<button id="dsSave">Set speichern</button><button id="dsPlan">Im Wochenplan eintragen</button>
+<button id="dsSave">Set speichern</button><button id="dsExport" disabled>M3U8 exportieren</button><button id="dsPlan">Im Wochenplan eintragen</button>
 </div>
 <div id="dsStatus" role="status"></div>
 <div id="dsOverview" hidden>

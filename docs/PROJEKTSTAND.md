@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · Phase 2 · #156, #32 · Bibliothek → + DJ-Set → An DJ-Set anhängen. M3U8-Export mit lokalen Katalog-IDs, Reihenfolge, Mixmarken und Bass-Einstellungen. Lokale Lyrics beim Vorhören. Im separaten Dashboard 1’610 Laufzeiten, 7 einfache Texte und 1 zeitcodierter Text geprüft. 170 Python- und 89 JavaScript-Tests bestanden. Nach regulärem Dashboard-Neustart im Browser prüfen. Live-Sender und Dauertest blieben unverändert.
+
 23.12.2026 · #155 · Pegelvergleich für die Auswahl naher Mixpunkte ohne Eingriff in die Verstärkung. 10 identische Titelpaare im Vorher-Nachher-Vergleich unverändert, bei weiteren 28 Paaren keine Auswahl aus Pegelgründen. Die automatische Auswahl ist synthetisch belegt. Bei neuen Hörproben den tatsächlichen Ausgang kontrollieren, insbesondere Messungen 2 und 5 mit über 4 dB Pegelunterschied. Sender und Dashboard bei nächster regulärer Wartung aktualisieren. 167 Python- und 86 JavaScript-Tests lokal bestanden.
 
 23.12.2026 · #9, #10, #29 · Sendeplanprüfung mit synthetischen MP3s und simuliertem 48-Stunden-Ersatzbetrieb inklusive Sperren, Neustart, beschädigter Revision und Rückkehr. Der Live-Sender bleibt getrennt. Synchronisierte Lyrics liefern Zeit-Hinweise, automatische Gesangskorrektur nur mit beidseitigen Intervallmarken. Ein Titel mit auswertbaren Lyrics-Zeitpunkten und keine Intervalllisten unter 1’610 Titeln. Ressourcenmessung in docs/BETRIEB.md. 167 Python- und 85 JavaScript-Tests lokal bestanden.

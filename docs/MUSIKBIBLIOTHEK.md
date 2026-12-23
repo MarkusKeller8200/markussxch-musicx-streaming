@@ -2,6 +2,19 @@
 
 Der Pilot zeigt eine schreibgeschützte Ansicht der lokalen MP3-Sammlung. TagStudioSX bleibt für die Pflege zuständig. Die Bibliothek ist keine Freigabe für den Sendebetrieb. Die Testschleife läuft unabhängig weiter.
 
+## Aus der Bibliothek ins DJ-Set
+
+1. Mit «+ DJ-Set» Titel in der gewünschten Reihenfolge sammeln. Die Nummer am Titel zeigt seine Position. «Seite auswählen» ergänzt die sichtbaren Katalogtitel in Sortierreihenfolge. Die Auswahl bleibt bei Filter- und Seitenwechseln erhalten, bis die Seite neu geladen wird. Separate MP3-Importe stehen für die Set-Planung noch nicht zur Verfügung.
+2. «An DJ-Set anhängen» öffnet den Editor und ergänzt den aktuellen Entwurf. «Rückgängig» nimmt die gesamte Ergänzung zurück. Für ein leeres Set vorher in DJ-Sets «Neues Set» wählen. Für Wiederholungen denselben Titel später nochmals anhängen. Die Obergrenze liegt bei 500 Einträgen.
+3. Markierte Probleme beheben und die Übergänge vorhören. Bei fehlender Kataloglaufzeit verwendet MusiCX die gemessene Laufzeit nur bei identischer ID, Grösse und Änderungszeit. Ein Set mit fehlenden Laufzeiten bleibt für den Export gesperrt.
+4. «M3U8 exportieren» sichert den Entwurf als UTF-8-Datei. «M3U importieren» lädt ihn wieder. Das Set enthält keine Audiodateien und keine absoluten Pfade. Die Dateinamen sind lokale MusiCX-IDs mit der Endung .mp3. Ohne passende ID versucht der Import die Zuordnung über Interpret und Titel. Gleichnamige Titel müssen bei Mehrdeutigkeit manuell zugeordnet werden.
+
+Das MusiCX-Austauschformat ergänzt EXTINF um optionale Zeilen vor dem zugehörigen Titel. `#MUSICX:IN=0.125,OUT=114.567,FADE=8` enthält Sekunden. `#MUSICX-FX:` enthält ein JSON-Objekt mit Übergang, Bassmodus, Beatverschiebung und beiden Pegeln. Fremde Player können die Erweiterungen ignorieren. Für die Wiedergabe in Fremdsoftware sind die Originaldateien und passende Dateipfade erforderlich.
+
+## Liedtext beim Vorhören
+
+Bei einem Titel mit ID3-Lyrics erscheint unter dem lokalen Vorhörplayer «Liedtext». SYLT mit Millisekunden hat Vorrang vor einfachem USLT. Die Markierung folgt der Abspielposition auch beim Springen. Beim Titelwechsel oder Schliessen wird der vorherige Text entfernt. Der interne Dashboard-Endpunkt liest die MP3 erst beim Vorhören. Der öffentliche Player und der MP3-Stream erhalten keine Texte.
+
 ## Einzelne MP3-Dateien importieren
 
 In der Bibliothek Dateien ablegen oder über «Dateien wählen» auswählen. «Importieren» speichert lokale Kopien unter `~/Music/MusiCX/Import` im Benutzerprofil des Dashboard-Prozesses. Maximal 64 MiB je Datei, mehrere Dateien werden nacheinander geprüft. «Nur Importe» grenzt die Liste auf diese Kopien ein. Die Rotation und der bestehende Katalog bleiben unverändert. Den Importordner ausserhalb des gescannten Musikordners halten.

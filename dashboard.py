@@ -11,6 +11,7 @@ import rolling
 import telemetry
 import re
 import music_library as library
+import lyrics
 import mp3_import as inbox
 import audio_analysis
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -77,6 +78,23 @@ def snapshot(payload):
         except (OSError, ValueError, TypeError, KeyError):
             info["rotation_error"] = "rotation_unavailable"
     return info
+
+
+def set_catalog():
+    catalog = library.load()
+    result = library.public_catalog(catalog)
+    if not any(not t.get("ms") for t in catalog["tracks"]):
+        return result
+    try:
+        times = {t["id"]: t for t in json.loads(rolling.TIMINGS.read_bytes())}
+    except (OSError, ValueError, TypeError, KeyError):
+        return result
+    for track, row in zip(catalog["tracks"],result["tracks"]):
+        timing = times.get(track["id"])
+        if (not row["ms"] and timing and type(timing.get("ms")) is int and timing["ms"]>0
+                and timing.get("size")==track["size"] and timing.get("stamp")==track["stamp"]):
+            row["ms"] = timing["ms"]
+    return result
 
 
 def probe_pair(ids):
@@ -302,6 +320,11 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         with source:
+            if kind == "lyrics":
+                body = json.dumps(lyrics.read(source)).encode()
+                self.headers_for("application/json",len(body))
+                self.wfile.write(body)
+                return
             if kind == "cover":
                 if not track["picture"]:
                     self.send_error(404)
@@ -601,7 +624,7 @@ class Monitor(BaseHTTPRequestHandler):
             self.headers_for("application/json", len(body))
             self.wfile.write(body)
             return
-        match = re.fullmatch(r"/api/(cover|audio)/([a-f0-9]{24})", path)
+        match = re.fullmatch(r"/api/(cover|audio|lyrics)/([a-f0-9]{24})", path)
         if match:
             self.serve_track(*match.groups())
             return
@@ -642,7 +665,12 @@ class Monitor(BaseHTTPRequestHandler):
                 return
         elif path == "/api/library":
             try:
-                data = inbox.quality_catalog() if self.path.endswith("?quality=1") else library.public_catalog(library.load())
+                if self.path.endswith("?sets=1"):
+                    data = set_catalog()
+                elif self.path.endswith("?quality=1"):
+                    data = inbox.quality_catalog()
+                else:
+                    data = library.public_catalog(library.load())
                 body = json.dumps(data).encode()
                 mime = "application/json"
             except (ValueError, KeyError, OSError):
