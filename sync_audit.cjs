@@ -45,7 +45,7 @@ function render({files,analysis,bounds,pair,mode,levelAware=false}){
  bass.set(waves[0].bass,skip*100);
  waves[0].bass=bass;
  const scene={...pair,bounds,grid,waves,detected,vocals:analysis.map(a=>a.vocals),
-  levelAware:levelAware&&!pair.phraseBars,levelOffset:skip};
+  levelAware:levelAware&&!pair.phraseBars,levelOffset:skip,entryAnalysis:analysis[1]};
  let plan=sync.syncPlan(scene);
  if(process.argv[3]==="--pilot"||process.argv[3]==="--stereo"){
   const ratings=plan.error?[]:sync.syncChoices(scene,plan).map(p=>sync.rateSyncChoice(scene,p));

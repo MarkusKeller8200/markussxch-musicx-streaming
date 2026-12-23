@@ -94,6 +94,43 @@ test("quieter level change requires a clear nearby alternative and no manual cue
  b.fill(-16);
  assert.equal(sync.levelGap(s,plan),null);
 });
+test("late intro needs two sustained improvements and a verified grid",()=>{
+ const s={...syncScene(120),levelAware:true,entryAnalysis:{intro:36,breaks:[]}};
+ const plans=sync.syncChoices(s,sync.syncPlan(s));
+ const at=n=>plans.find(p=>p.earlierA===0&&p.laterB===n);
+ assert.ok(at(16));
+ assert.equal(plans.filter(p=>p.laterB===16).length,1);
+ s.waves[0].levels=Array(9000).fill(Math.log(1.6));
+ s.waves[1].levels=Array(9000).fill(Math.log(.16));
+ const rating=n=>{
+  const p=at(n),delta=sync.levelDelta(s,p,2);
+  return {plan:p,peak:10,gridPeak:10,delta,gap:Math.abs(delta),longDelta:sync.levelDelta(s,p,8),
+   introSafe:sync.safeIntro(s,p)};
+ };
+ const choose=()=>sync.suggestSync([rating(0),rating(4),rating(8),rating(16)]).pick;
+ const begin=Math.round((at(16).start+at(16).fade)*50);
+ s.waves[1].levels.fill(Math.log(1.6),begin,begin+100);
+ assert.equal(choose(),undefined);
+ s.waves[1].levels.fill(Math.log(1.6),begin);
+ assert.equal(choose().plan,at(16));
+ s.entryAnalysis.phrase={bars:8,first:at(0).start};
+ assert.equal(choose().plan,at(16));
+ s.entryAnalysis.phrase.first+=2;
+ assert.equal(choose(),undefined);
+ delete s.entryAnalysis.phrase;
+ for(const patch of [{cue:true},{custom:true},{barShift:0},{barShiftA:0},{levelAware:false},
+  {vocals:[null,{onsets:[1000]}]},{vocals:[null,{ranges:[[0,2000]]}]},
+  {entryAnalysis:{intro:30,breaks:[]}},{entryAnalysis:{intro:36,breaks:[[35,39]]}}]){
+  const saved={...s};Object.assign(s,patch);
+  assert.equal(choose(),undefined);
+  for(const k of Object.keys(patch))s[k]=saved[k];
+ }
+ const base=rating(0),late=rating(16);
+ for(const patch of [{peak:16},{gridPeak:41},{vocalClash:true},{longDelta:null},{introSafe:false}])
+  assert.equal(sync.suggestSync([base,{...late,...patch}]).pick,undefined);
+ assert.equal(sync.suggestSync([{...base,delta:10},late]).pick,undefined);
+ assert.equal(sync.suggestSync([{...base,peak:50},late]).pick,undefined);
+});
 test("vocal ranges follow the warp, lyric hints never move a mix",()=>{
  const s={vocals:[{ranges:[[91000,92000]]},{ranges:[[3200,3600]]}]};
  const plan={end:100,start:2,fade:10,variant:"A",earlierA:0,laterB:0};
