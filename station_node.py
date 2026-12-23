@@ -216,6 +216,18 @@ def pcm(root, entry, tail=b"", measured=None):
                 proc.kill()
 
 
+def source_lock(root):
+    # Linux Compose volumes are local. A process exit releases the lock even on SIGKILL.
+    import fcntl
+    stream=(root/"source.lock").open("a+b")
+    try:
+        fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        return stream
+    except BaseException:
+        stream.close()
+        raise
+
+
 def broadcast(node):
     now = int(time.time()*1000)
     if now < (node.radio.state["next"] or 0):
@@ -230,7 +242,7 @@ def broadcast(node):
                 raise OSError("source rejected")
         cmd = [decoder(),"-v","error","-nostdin","-re","-f","s16le","-ar","44100","-ac","2",
                "-i","pipe:0","-c:a","libmp3lame","-b:a","192k","-write_xing","0","-f","mp3","pipe:1"]
-        with subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE) as enc:
+        with source_lock(node.root), subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE) as enc:
             def relay():
                 try:
                     while block := enc.stdout.read(4096):

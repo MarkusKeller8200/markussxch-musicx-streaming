@@ -1,5 +1,6 @@
 """Disposable Linux test using only tracked files, random keys and synthetic music."""
 import json
+import array
 from http.client import HTTPException
 from pathlib import Path
 import secrets
@@ -103,18 +104,18 @@ def check(root):
             resumed=status()
             assert resumed["live"] and listener.read(4096)
         before=resumed["services"]["next_at"]
-        compose("stop","-t","2","sender")
-        for _ in range(15):
-            time.sleep(1)
-            if status().get("fallback"):
-                break
-        else:
-            raise RuntimeError("No Liquidsoap fallback")
         with get(18082,"/musicx.mp3") as reserve:
-            backup=reserve.read(48000)
+            assert reserve.read(4096)
+            compose("stop","-t","2","sender")
+            backup=reserve.read(6*24000)
         decoded=compose("exec","-T","player","ffmpeg","-v","error","-f","mp3","-i","pipe:0",
                         "-ac","1","-ar","8000","-f","s16le","pipe:1",data=backup,capture=True)
-        assert len(decoded)>25000 and any(decoded), "Missing backup audio"
+        samples=array.array("h",decoded)[-16000:]
+        crossings=sum(a<=0<b for a,b in zip(samples,samples[1:]))
+        assert len(samples)==16000 and abs(crossings-660)<18 and max(samples)-min(samples)>500, crossings
+        fallback=status()
+        print("Reserve status",fallback.get("server_name"),fallback.get("fallback"),fallback.get("live"))
+        assert fallback.get("fallback") and fallback.get("live"), "Reserve missing from monitor"
         print("Liquidsoap backup audio OK")
         compose("start","sender")
         for _ in range(35):

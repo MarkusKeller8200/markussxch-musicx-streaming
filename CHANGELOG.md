@@ -14,6 +14,8 @@ Unter «Hilfe & Info» findest du die installierte Version, Änderungen und Lize
 
 ### Technik
 
+- Der Sendemonitor gleicht den Hauptkanal mit einer lokalen Dateisperre des verbundenen Senders ab. Der Test kontrolliert den Ersatzton über dieselbe Hörverbindung.
+
 - [NAS-Prüfablauf](docs/pruefung/NAS-PILOT.md) mit Testtonerzeugung, Lastmessung pro Hörer und vergleichbarer Auswertung ergänzt.
 
 - Der Linux-Test wartet nach dem Neustart auf eine Antwort der WebApp.

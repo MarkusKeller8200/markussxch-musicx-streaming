@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · #195 · Beim Senderstopp fehlte die Reserveanzeige im [Linux-Test](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/51413893708). Der Sender hält jetzt eine Dateisperre während seiner Verbindung. Der Hörertest prüft den 330-Hz-Ton am selben Anschluss. Lokale Messung mit vier Testtiteln ergab 148 Sekunden Audio bei 192,05 kbit/s, drei Überblendungen mit 106–115 ms Rechenzeit und keine erkannte Stille ab zwei Sekunden. Das ist keine NAS-Messung.
+
 23.12.2026 · 0.3.1 · #180, #194–#196 · [NAS-Test und vorläufige Entscheide](pruefung/NAS-PILOT.md). Der [Linux-Lauf](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/51381896201) bestätigte Wiederanlauf und Core-Ausfall nach der Bereitschaftskorrektur. Der neue Stand korrigiert Pufferzeiten mit Einstiegspunkten, ergänzt einen lesenden Sendemonitor, pegelangepasste Übergänge und Einzelmessungen pro Hörer. Lokale Testmusik ergab 4704 Einträge über rund 49 Stunden. Hardwaremessungen, Windows-Rückweg und Hörabnahme bleiben offen.
 
 23.12.2026 · #177, #179, #195 · Linux-Pilot mit 6295 Einträgen über 49,01 Stunden geplant. Der Testhörer empfing während des 37-sekündigen Ausfalls von Core und WebApp beide Titel und dekodierbares Audio. Der erste Lauf scheiterte danach beim sofortigen Statusabruf. Der Wiederanlauftest wartet jetzt auf die WebApp.

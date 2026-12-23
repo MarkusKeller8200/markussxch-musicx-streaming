@@ -1,6 +1,9 @@
 import array
 import json
 import station_node
+import station_read
+import os
+from unittest.mock import patch
 import pilot_fixture
 import tempfile
 from station_api import Core
@@ -52,7 +55,6 @@ class LabTest(unittest.TestCase):
                 code,result=core.dispatch(method,path,"Bearer "+keys[role],body or b"")
                 self.assertEqual(code,200)
                 return result
-            from unittest.mock import patch
             with patch.dict("os.environ",{"MXT_STATION":"local"}):
                 plan=publish_plan.publish(fixtures/"music",fetch)
             node=Sender(root/"sender","local",fetch)
@@ -61,6 +63,17 @@ class LabTest(unittest.TestCase):
             first=node.take(now)
             self.assertGreaterEqual(node.reserve_ms(),49*3600000)
             self.assertEqual(first["artist"],"Pilot")
+
+    @unittest.skipUnless(os.name=="posix","Linux Compose volumes")
+    def test_stale_mount(self):
+        payload={"icestats":{"source":[{"listenurl":"http://localhost/musicx.mp3"},
+                                       {"listenurl":"http://localhost/smart.mp3"}]}}
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,{"MXT_STATUS":str(Path(folder)/"status.json")}):
+            with station_node.source_lock(Path(folder)):
+                self.assertNotIn("fallback",station_read.snapshot(payload))
+            self.assertTrue(station_read.snapshot(payload)["fallback"])
+            with station_node.source_lock(Path(folder)):
+                self.assertNotIn("fallback",station_read.snapshot(payload))
 
     def test_each_listener(self):
         report=pilot_measure.summary([(240000,0,.2,b"")]*9+[(120000,0,.2,b"")],10,[2,70])

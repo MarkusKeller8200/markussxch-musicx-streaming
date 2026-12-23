@@ -41,6 +41,22 @@ def installed_services():
         return {}
 
 
+def sender_active():
+    path = os.getenv("MXT_STATUS")
+    if not path or os.name!="posix":
+        return None
+    import fcntl
+    try:
+        with Path(path).with_name("source.lock").open("rb") as stream:
+            try:
+                fcntl.flock(stream,fcntl.LOCK_SH|fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            return False
+    except OSError:
+        return None
+
+
 def snapshot(payload):
     stats = payload["icestats"]
     sources = stats.get("source") or []
@@ -48,6 +64,10 @@ def snapshot(payload):
         sources = [sources]
     info = {"online": True, "live": False, "server": stats.get("server_id")}
     mounts = {urlsplit(s.get("listenurl") or "").path: s for s in sources}
+    # A configured fallback mount can still be listed after the source exits.
+    # Trust the local sender lifetime over a stale primary mount in Compose.
+    if sender_active() is False:
+        mounts.pop(MOUNT,None)
     for path in (MOUNT, "/smart.mp3"):
         if path in mounts:
             source = mounts[path]

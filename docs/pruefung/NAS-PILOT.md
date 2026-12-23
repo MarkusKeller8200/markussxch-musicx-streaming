@@ -61,7 +61,7 @@ Der Bericht gibt je Datei eine Zeile in Eingabereihenfolge aus. Rückgabewert 1 
 
 - [ ] Während der Wiedergabe mit `radio up -d --no-deps --force-recreate --no-build web` die WebApp ersetzen. Die Hörer-Verbindung bleibt bestehen. Danach Hilfe, Lizenzen und Versionsangaben prüfen.
 - [ ] `radio stop core` ausführen. Mindestens zwei Wechsel hören. Der Sender bleibt im Plan. Danach `radio start core` ausführen und kontrollieren, ob die Ereignisse nachgetragen werden.
-- [ ] `radio stop sender` ausführen. Den tiefen Ersatztongenerator mit 330 Hz über Liquidsoap prüfen. Nach `radio start sender` die Rückkehr zum Programm abwarten. Der lokale Ersatz nach Planende ist ein separater Test.
+- [ ] `radio stop sender` ausführen. Den 330-Hz-Ersatzton über Liquidsoap am bereits verbundenen Player und die Anzeige «Ersatzprogramm» prüfen. Das lokale Sender-Volume muss gemeinsame Dateisperren zwischen den Containern unterstützen. Nach `radio start sender` die Rückkehr zum Programm abwarten. Der lokale Ersatz nach Planende ist ein separater Test.
 - [ ] `radio restart sender` ausführen. Prüfen, ob der gespeicherte Plan nach der nächsten Grenze weiterläuft. Einen erneuten Import und einen normalen Backup-Lauf parallel zur Wiedergabe messen.
 - [ ] Vergleich mit freigegebenen Musikdateien und identischen Mixmarken. Überblendungen bei ähnlichem und unterschiedlichem Tempo, leisen Intros und kurzen Outros abhören. Testtöne allein reichen für die Beurteilung nicht aus.
 - [ ] Einen geplanten Kaltstart im Testfenster durchführen. Wiederherstellung aus separater Sicherung prüfen. Für den Rückweg `radio down` ohne Volume-Löschung nutzen und den getrennten Windows-Piloten gemäss README prüfen. Betriebssystem und Stromversorgung nur im vereinbarten Wartungsfenster testen.
