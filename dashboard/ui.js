@@ -812,6 +812,7 @@ function selectMix(custom,save=false){
  $("bassPoint").inert=locked;$("bassManual").inert=locked;$("bassMode").disabled=locked;
  $("listenMix").disabled=!s.waves?.every(Boolean)||!!(custom&&error);
  $("pilotListen").disabled=locked;
+ showEntryCompare(locked?null:s);
  if(locked){s.ratings=null;set("pilotReason","")}
  $("syncListen").disabled=true;
  $("syncBeatA").disabled=$("syncBeat").disabled=locked||custom;
@@ -1046,6 +1047,28 @@ function recordedView(s){
  const {barTimes,warp,tail}=s.recording;
  return {...s,barTimes,warp,tail,replay:true,
   grid:s.grid.map((grid,i)=>grid?{...grid,first:i?s.start:s.end-s.fade}:grid)};
+}
+function entryPreview(s,bars){
+ if(!s?.historyNumber||!s.recording||s.custom||![4,8,16].includes(bars))return null;
+ const bpm=s.grid[1]?.bpm;
+ if(!Number.isFinite(bpm)||bpm<65||bpm>200||s.grid[1].weak)return null;
+ const start=s.start+bars*240/bpm;
+ const {warp,tail}=s.recording;
+ if(!(start+warp.at(s.fade+tail)+.05<=s.tracks[1].ms/1000))return null;
+ // Keep the measured tempo curve and bass point. Never attach a simulated take to a probe.
+ return {...recordedView({...s,start}),entryBars:bars,probe:null};
+}
+function showEntryCompare(s){
+ let visible=false;
+ for(const n of [4,8,16]){
+  const button=$("entry"+n),view=entryPreview(s,n);
+  button.hidden=!view;
+  if(!view)continue;
+  visible=true;
+  button.textContent="+"+n+" Takte · "+view.start.toFixed(2)+" s";
+ }
+ $("entryCompare").hidden=!visible;
+ $("listenMix").textContent=visible?"Basis vorhören":"Mix vorhören";
 }
 async function openProbe(row){
  const p=probePoints(row);
@@ -2012,7 +2035,7 @@ function stopMix(){
  if(run?.queue===$("dsListen")){run.queue.textContent="▶ Mix";set("dsAudio","Vorschau beendet")}
  else if(run?.queue){$("axisHear").textContent="▶ Mix";run.queue.textContent="▶ Mix";set("qStatus","Vorschau beendet")}
  if(run){run.abort.abort();run.ctx.close().catch(()=>{})}
- $("listenMix").textContent="Mix vorhören";
+ showEntryCompare(scene?.waves?.every(Boolean)?scene:null);
  $("syncListen").textContent="Sync vorhören";
  $("pilotListen").textContent="Auto-DJ vorhören";
  if(run?.view?.pilot&&scene?.ratings)showPilot(scene);
@@ -2044,11 +2067,16 @@ $("pinMix").onclick=()=>{
 };
 function beginComparison(sync){
  if(!audition)return true;
- const switchMode=!!audition.view&&(audition.view.pilot?"pilot":!audition.view.replay&&!!audition.view.warp)!==sync;
+ const switchMode=!!audition.view&&(audition.view.entryBars||(audition.view.pilot?"pilot":!audition.view.replay&&!!audition.view.warp))!==sync;
  stopMix();
  set("mixMessage",scene.summary);
  return switchMode;
 }
+for(const n of [4,8,16])$("entry"+n).onclick=()=>{
+ if(!beginComparison(n))return;
+ const view=entryPreview(scene,n);
+ if(view)playTransition(view);
+};
 $("pilotListen").onclick=()=>{
  if(!beginComparison("pilot")||!scene?.ratings)return;
  playTransition(showPilot(scene));
@@ -2081,7 +2109,7 @@ async function playTransition(s,queue=null){
   $("needle").hidden=true;
   drawMix();
  }
- previewLoading(run,queue||$(s.pilot?"pilotListen":s.warp&&!s.replay?"syncListen":"listenMix"));
+ previewLoading(run,queue||$(s.entryBars?"entry"+s.entryBars:s.pilot?"pilotListen":s.warp&&!s.replay?"syncListen":"listenMix"));
  set(outputId,"Lade Stereovorschau …");
  try{
   const ctx=run.ctx;
@@ -2120,8 +2148,8 @@ async function playTransition(s,queue=null){
   previewReady(run);
   if(!queue&&scene){
    scene.heardProbe=null;
-   scene.heardKey=voteKey(s);
-   scene.heardLabel=s.pilot?"Auto-DJ · "+s.pilot:s.warp&&!s.replay?"Sync · "+s.variant:"Mix";
+   scene.heardKey=voteKey(s)+(s.entryBars?":entry-preview:"+s.entryBars:"");
+   scene.heardLabel=s.entryBars?"Hörprobe · B +"+s.entryBars+" Takte":s.pilot?"Auto-DJ · "+s.pilot:s.warp&&!s.replay?"Sync · "+s.variant:"Mix";
    run.pendingProbe=heardMeasurement(s);
    if(run.pendingProbe){
     run.owner=scene;
@@ -2134,7 +2162,8 @@ async function playTransition(s,queue=null){
     $("voteStatus").textContent="Bewertung ab dem Wechsel möglich";
    }
   }
-  set(outputId,s.replay?"Messung #"+s.historyNumber+" · aufgezeichneter Tempoverlauf · Rückführung "+s.warp.ramp.toFixed(1)+" s":
+  set(outputId,s.entryBars?"Hörprobe zu #"+s.historyNumber+" · B +"+s.entryBars+" Takte ab "+s.start.toFixed(2)+" s · Tempoverlauf wie gemessen":
+   s.replay?"Messung #"+s.historyNumber+" · aufgezeichneter Tempoverlauf · Rückführung "+s.warp.ramp.toFixed(1)+" s":
    s.warp?"Sync-Hörprobe · "+(s.variant||"Sync-Plan")+" · B folgt A und kehrt über 8 Takte zurück":"Lokale Vorschau · Lautstärke über Now Playing");
  }catch{if(audition===run){stopMix();set(outputId,"Vorschau nicht verfügbar")}}
 };
@@ -2182,6 +2211,7 @@ function inspect(data,previewFinished=false,historyNumber=null){
   vocals:[phase?.vocals,next?.vocals],entryAnalysis:next,cue:!!p?.cue,levelAware:!historyNumber&&!p?.phraseBars};
  s.recordedMode=historyNumber?p?.mode:null;
  s.recording=historyNumber?p?.recording:null;
+ showEntryCompare(null);
  s.probe=historyNumber?p?.probe:null;
  $("restoreProbe").hidden=!historyNumber;
  $("restoreProbe").disabled=true;

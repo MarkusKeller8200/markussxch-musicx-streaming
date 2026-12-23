@@ -485,7 +485,7 @@ test("inspector opens recorded bass modes, restores after edits and clears them 
   animateInspector(){},studioGrid:()=>null,explainMix(){},mixBounds:()=>({limit:null}),
   stopMix(){},clockText:String,reference:async()=>[1],prepareEditor(){},drawMix(){},
   syncQueue(){},audition:null,selectMix(custom){assert.equal(custom,false)}};
- for(const name of ["applyProbePreset","restorePlan","inspect"]){
+ for(const name of ["applyProbePreset","restorePlan","entryPreview","showEntryCompare","inspect"]){
   const start=source.indexOf("function "+name+"(");
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
  }
@@ -513,7 +513,7 @@ test("inspector opens recorded bass modes, restores after edits and clears them 
 test("probe playback reproduces renderer clocks, point and ramp without changing a custom mix",()=>{
  const els={},$=id=>els[id]??={value:"swap"};
  const ctx={...studio,$,vote(){},drawMix(){}};
- for(const name of ["tempoWarp","probeReplay","recordedView","updateStyle"]){
+ for(const name of ["tempoWarp","probeReplay","recordedView","entryPreview","showEntryCompare","updateStyle"]){
   const start=source.indexOf("function "+name+"(");
   vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
  }
@@ -532,7 +532,27 @@ test("probe playback reproduces renderer clocks, point and ramp without changing
  assert.equal(view.tail,18);
  assert.equal(view.grid[1].first,1);
  assert.equal(s.grid[1].first,.2);
+ Object.assign(s,{historyNumber:10,probe:{number:10},tracks:[{}, {ms:50000}]});
+ ctx.showEntryCompare(s);
+ assert.equal($("entryCompare").hidden,false);
+ assert.equal($("entry16").hidden,true);
+ assert.equal($("entry8").hidden,false);
+ const later=ctx.entryPreview(s,4);
+ assert.equal(later.start,1+960/119);
+ assert.equal(later.grid[1].first,later.start);
+ assert.equal(later.warp,recording.warp);
+ assert.equal(later.swap.point,view.swap.point);
+ assert.equal(later.probe,null);
+ assert.equal(s.probe.number,10);
+ assert.equal(s.start,1);
+ assert.equal(ctx.entryPreview(s,16),null);
+ assert.equal(ctx.entryPreview(s,2),null);
+ assert.equal(ctx.entryPreview({...s,recording:null},4),null);
+ assert.equal(ctx.entryPreview({...s,historyNumber:null},4),null);
+ assert.equal(ctx.entryPreview({...s,grid:[null,{bpm:119,weak:true}]},4),null);
  s.custom=true;
+ ctx.showEntryCompare(s);
+ assert.equal($("entryCompare").hidden,true);
  ctx.updateStyle(s);
  assert.equal(ctx.recordedView(s).warp,undefined);
  assert.notEqual(s.swap.point,2.01);
@@ -1278,6 +1298,11 @@ test("switching audition mode starts the other version, same button stops",()=>{
  const ctx={scene:{},set(){},stopMix(){ctx.audition=null}};
  const start=source.indexOf("function beginComparison(");
  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ for(const [from,to,play] of [[4,4,false],[4,8,true],[8,false,true],[0,4,true]]){
+  ctx.audition={view:{entryBars:from,replay:true}};
+  assert.equal(ctx.beginComparison(to),play);
+  assert.equal(ctx.audition,null);
+ }
  for(const sync of [false,true]){
   for(const switchMode of [false,true]){
    ctx.audition={view:{warp:sync?{}:null}};
