@@ -1105,8 +1105,15 @@ function probeLevels(row){
  const v=row.streamDbfs;
  if(row.reliable!==true||!Number.isFinite(row.deck_b_ms)||Math.abs(row.deck_b_ms)>60||
     !Array.isArray(v)||v.length!==3||!v.every(x=>Number.isFinite(x)&&x>=-91&&x<=0))return null;
- const check=Math.max(...v)-Math.min(...v)>4;
- const text="Stream vor / Mitte / nach · "+v.map(x=>x.toFixed(1)).join(" / ")+" dBFS RMS"+(check?" · Pegel prüfen":"");
+ const [before,mid,after]=v.map(x=>Math.round(x*10));
+ const check=Math.max(before,mid,after)-Math.min(before,mid,after)>40;
+ const findings=[];
+ const delta=after-before;
+ if(Math.abs(delta)>40)findings.push("danach "+(Math.abs(delta)/10).toFixed(1)+" dB "+(delta<0?"leiser":"lauter"));
+ if(mid<Math.min(before,after)-40)findings.push("Senke in der Mitte");
+ if(mid>Math.max(before,after)+40)findings.push("Spitze in der Mitte");
+ const text="Stream vor / Mitte / nach · "+v.map(x=>x.toFixed(1)).join(" / ")+" dBFS RMS"+
+   (check?" · Pegel prüfen · "+(findings.join(" · ")||"Schwankung über 4 dB"):"");
  return {text,check};
 }
 function phaseReadings(phase){
@@ -2659,14 +2666,16 @@ function djSeconds(rows){
   set("dsStats",rows.length+" Titel · "+(bad?bad+" prüfen":clockText(djSeconds(rows))));
   $("dsForget").disabled=!doc.id||!saved.some(s=>s.id===doc.id);
   $("dsSave").disabled=!ready||!doc.name.trim()||!rows.length||busy;
+  $("dsCopy").disabled=!ready||busy||!rows.length;
   $("dsExport").disabled=!ready||busy||!!bad||!rows.length;
   $("dsPlan").disabled=$("dsSave").disabled||!!bad||djSeconds(rows)>1439*60;
   $("dsUndo").disabled=!undo.length;
-  const box=$("dsRows"),scroll=box.scrollTop;
+  const box=$("dsRows"),scroll=box.scrollTop,slots=bad?null:djLayout(rows);
   box.replaceChildren(...rows.map((r,i)=>{
    const why=djProblem(rows,i),button=qButton((i+1)+" · "+r.label,"Titel "+(i+1)+" · "+r.label,()=>{pos=i;render()});
    button.className="dsRow"+(why?" problem":"");button.setAttribute("aria-pressed",String(pos===i));
-   button.append(qNode("span",why||[clockText(r.ms/1000),(r.bpm||"–")+" BPM",r.key||"–",i<rows.length-1?(r.marks.fade??4)+" s Mix":"Ende"].join(" · ")));
+   const start=slots?"ab "+clockText(slots[i].at)+" · ":"";
+   button.append(qNode("span",why||start+[clockText(r.ms/1000),(r.bpm||"–")+" BPM",r.key||"–",i<rows.length-1?(r.marks.fade??4)+" s Mix":"Ende"].join(" · ")));
    return button;
   }));
   box.scrollTop=scroll;
@@ -2745,6 +2754,19 @@ function djSeconds(rows){
   }catch(err){msg("Speichern fehlgeschlagen · "+err.message,true);return false}
  }
  $("dsSave").onclick=save;
+ $("dsCopy").onclick=()=>{
+  if(!ready||busy||!doc.rows.length)return;
+  const base=doc.name.trim()||"DJ-Set",used=new Set(saved.map(s=>djKey(s.name)));
+  used.add(djKey(base));
+  let name,n=1;
+  do{
+   const suffix=" – Kopie"+(n===1?"":" "+n);
+   name=base.slice(0,70-suffix.length).replace(/[\uD800-\uDBFF]$/,"").trimEnd()+suffix;
+   n++;
+  }while(used.has(djKey(name)));
+  remember();doc={...copy(),id:"",name};render();
+  msg("Kopie als Entwurf angelegt · mit «Set speichern» separat sichern");
+ };
  $("dsExport").onclick=()=>{
   try{
    const raw=djExport(doc.rows);

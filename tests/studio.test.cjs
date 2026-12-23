@@ -587,6 +587,13 @@ test("history renders old and new data, retaining context when filtered",()=>{
  assert.equal(ctx.probeLevels({...rows[1],streamDbfs:[-15,-15,-9]}),null);
  assert.equal(ctx.probeLevels({...rows[0],streamDbfs:[-15,0,1]}),null);
  assert.equal(ctx.probeLevels({...rows[0],streamDbfs:[-15,-11,-15]}).check,false);
+ const levels=streamDbfs=>ctx.probeLevels({...rows[0],streamDbfs});
+ assert.equal(levels([-16.1,-20.1,-17]).check,false);
+ assert.match(levels([-16.5,-20.4,-24.2]).text,/danach 7.7 dB leiser/);
+ assert.match(levels([-23,-19,-17]).text,/danach 6.0 dB lauter/);
+ assert.match(levels([-16,-22,-17]).text,/Senke/);
+ assert.match(levels([-16,-10,-17]).text,/Spitze/);
+ assert.match(levels([-16,-21,-19]).text,/Schwankung/);
  $("probeFilter").checked=true;
  ctx.renderProbes([{...rows[0],streamDbfs:[-15,-9,-15]}],true);
  assert.match(list.children[0].children[2].textContent,/Pegel prüfen/);
@@ -727,9 +734,11 @@ test("appending from the library preserves the existing DJ draft and is undoable
   setAttribute(){},append(){},replaceChildren(...a){this.children=a},
   getBoundingClientRect:()=>({top:0}),getContext:()=>({clearRect(){}})});
  const nodes={},$=id=>nodes[id]??=node(),tracks=["a","b"].map(id=>({id,title:id,artist:"DJ",ms:60000}));
- const draft="musicx.setDraft.v1",data={[draft]:JSON.stringify({name:"Nacht",id:"",rows:[{id:"a",marks:{fade:6}}]})};
+ const draft="musicx.setDraft.v1",data={[draft]:JSON.stringify({name:"Nacht",id:"",rows:[{id:"a",marks:{in:2,out:55,fade:6}}]})};
  let route;
- const ctx={...studio,$,qNode:node,qButton:node,clockText:String,set(){},audition:null,
+ let seq=0;
+ const ctx={...studio,$,qNode:(_,textContent)=>({...node(),textContent}),qButton:()=>({...node(),append(el){this.children.push(el)}}),
+  crypto:{randomUUID:()=>String(++seq)},clockText:String,set(){},audition:null,
   window:{addEventListener:(_,cb)=>route=cb},location:{hash:"#library"},structuredClone,AbortSignal,
   ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>({tracks})}),
   localStorage:{getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=v}};
@@ -742,6 +751,26 @@ test("appending from the library preserves the existing DJ draft and is undoable
  const rows=()=>JSON.parse(data[draft]).rows;
  assert.deepEqual(rows().map(t=>t.id),["a","b"]);
  assert.equal(rows()[0].marks.fade,6);
+ const second=()=>$("dsRows").children[1].children[0].textContent;
+ assert.match(second(),/^ab 47 ·/);
+ $("dsIn").onfocus();
+ $("dsIn").valueAsNumber=61;$("dsIn").oninput();
+ assert.doesNotMatch(second(),/^ab /);
+ $("dsUndo").onclick();
+ assert.match(second(),/^ab 47 ·/);
+ assert.equal($("dsSave").onclick(),true);
+ $("dsCopy").onclick();
+ assert.equal(JSON.parse(data[draft]).id,"");
+ assert.equal(JSON.parse(data[draft]).name,"Nacht – Kopie");
+ assert.equal($("dsSave").onclick(),true);
+ const sets=()=>JSON.parse(data["musicx.sets.v1"]);
+ assert.deepEqual(sets().map(s=>s.id),["1","2"]);
+ assert.deepEqual(sets()[0].rows,sets()[1].rows);
+ $("dsUndo").onclick();
+ assert.equal(JSON.parse(data[draft]).id,"1");
+ $("dsCopy").onclick();
+ assert.equal(JSON.parse(data[draft]).name,"Nacht – Kopie 2");
+ $("dsUndo").onclick();
  $("dsUndo").onclick();
  assert.deepEqual(rows().map(t=>t.id),["a"]);
  assert.equal(JSON.parse(data[draft]).name,"Nacht");
