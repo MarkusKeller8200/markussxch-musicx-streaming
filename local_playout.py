@@ -132,6 +132,7 @@ class LocalPlayout:
         if s["next"] is not None and now<s["next"]:
             return None
         active,pending,index = s["active"],s["pending"],s["index"]
+        switched = False
         if pending and pending["events"][0]["at"]<=now:
             try:
                 timeline(pending["plan"],self.station,self.duration)
@@ -140,9 +141,10 @@ class LocalPlayout:
             else:
                 events = pending["events"]
                 first = next((i for i,e in enumerate(events)
-                              if e["at"]+e["out_ms"]-e["in_ms"]>now),None)
+                              if e["at"]+e["out_ms"]-e["in_ms"]-e["overlap_next_ms"]>now),None)
                 if first is not None:
                     active,index = pending,first
+                    switched = True
                 pending = None
         blocked = set(s["blocked"])
         for item in s["approved"]:
@@ -156,6 +158,11 @@ class LocalPlayout:
             except (ValueError,OSError,subprocess.SubprocessError):
                 return False
         entry = None
+        if switched and s["history"]:
+            last = s["history"][-1]
+            while index<len(active["events"]) and any(
+                    active["events"][index][k]==last[k] for k in ("track_id","sha256")):
+                index += 1
         if active and index<len(active["events"]):
             e = active["events"][index]
             index += 1
@@ -183,7 +190,11 @@ class LocalPlayout:
                 break
         history = (s["history"]+[played])[-6:]
         next_at = now+entry["out_ms"]-entry["in_ms"]-entry["overlap_next_ms"]
-        self.save(active=active,pending=pending,index=index,history=history,next=next_at,
+        event = dict(event_id=f"{self.station}-{s['sequence']+1}",
+                     occurred_at=datetime.fromtimestamp(now/1000,timezone.utc).isoformat(timespec="milliseconds"),
+                     type="fallback" if fallback else "recovered" if s["fallback"] else "started",
+                     revision=active["plan"]["revision"] if active else 0,track_id=entry["track_id"])
+        self.save(last_event=event,active=active,pending=pending,index=index,history=history,next=next_at,
                   fallback=fallback,sequence=s["sequence"]+1,cursor=cursor)
         return dict(entry,started=now,next_at=next_at,sequence=self.state["sequence"],
                     revision=active["plan"]["revision"] if active else None,

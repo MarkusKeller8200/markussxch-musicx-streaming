@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · #179 · Nach einem Neustart stellt der Sender die letzte Meldung erneut zu. Beim Planwechsel überspringt er direkte Wiederholungen.
+
 23.12.2026 · Entwicklung 0.3.1 · [Standalone-Pilot](plan/STANDALONE.md) und [API v1](API.md) für #177–#179, #194 und #195. #183, #184, #189 und #191 ergänzen Hilfe & Info. Lokaler Audiotest mit synthetischen Titeln, Core-Ausfall, Ersatz und neuer Revision bestanden. Die WebApp im Compose-Piloten dient der Überwachung. Windows-Studio bleibt separat. Offene Nachweise umfassen Linux-Integration, Windows-Rückweg, echte Ausfallmessung sowie Last und Dauerbetrieb auf NAS und gegebenenfalls VPS (#180, #196). Keine Hardwarefreigabe.
 
 23.12.2026 · [Self-Hosting und NAS](KONZEPT-SELF-HOSTING.md) · #177, #180 und #182 präzisiert. 0.3.1 prüft Unabhängigkeit, Compose und NAS einzeln (#194–#196). 0.4.0 vergleicht zwei Hosts und Mischverfahren (#197–#198). 0.7.0 plant Standby und Senderbranding (#199–#200). 0.10.0 umfasst Auslieferung, Einrichtung, Rollback, Relay, Lastgrenzen und Betriebsanbindung (#201–#206). Offen sind Messungen, Rollenzuteilung, Upload, USV und VPS-Entscheid. Keine Beschaffung oder Installation.

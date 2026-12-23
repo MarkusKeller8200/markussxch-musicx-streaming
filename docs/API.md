@@ -24,7 +24,7 @@ curl -fsS -H "Authorization: Bearer $MXT_SENDER" http://core:8080/v1/stations/lo
 
 JSON als UTF-8 mit Content-Length bis 4 MiB senden. Für eine neue Revision UTC-Zeit mit Z oder +00:00, höchstens drei Nachkommastellen und ganzzahlige Millisekunden verwenden. Pro Plan sind 1 bis 10 000 eindeutige Einträge zulässig. Der letzte hat keine Überlappung. Die übrigen dürfen maximal 15 Sekunden überlappen. Die Beispielsummen im Vertrag sind Platzhalter.
 
-HTTP 200 meldet Erfolg. Bei identischem Plan liefert der Core `changed=false`, bei wiederholtem Ereignis `accepted=false`. Ein Konflikt mit derselben Ereignis-ID oder eine alte Planrevision ergibt 409. Ungültige Eingaben ergeben 400, fehlende oder falsche Rechte 403, unbekannte Routen oder Stationen 404, zu grosse Nutzdaten 413 und vorübergehende Betriebsfehler 503. Nach Zeitüberschreitung dieselbe Anfrage mit derselben ID wiederholen. Der Sender hält unbestätigte Ereignisse lokal vor. Der Core dedupliziert den Empfang. Ein Prozessabbruch zwischen Fortschrittssicherung und Ereignisdatei bleibt ein mögliches Verlustfenster.
+HTTP 200 meldet Erfolg. Bei identischem Plan liefert der Core `changed=false`, bei wiederholtem Ereignis `accepted=false`. Ein Konflikt mit derselben Ereignis-ID oder eine alte Planrevision ergibt 409. Ungültige Eingaben ergeben 400, fehlende oder falsche Rechte 403, unbekannte Routen oder Stationen 404, zu grosse Nutzdaten 413 und vorübergehende Betriebsfehler 503. Nach Zeitüberschreitung dieselbe Anfrage mit derselben ID wiederholen. Der Sender hält unbestätigte Ereignisse lokal vor. Der Core dedupliziert den Empfang. Der Sender speichert das letzte Ereignis zusammen mit dem Planfortschritt und stellt es beim Neustart erneut zu.
 
 ## Bestehende Oberflächen
 

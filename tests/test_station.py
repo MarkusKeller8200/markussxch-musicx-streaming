@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import build_info
+import pilot_measure
 from local_playout import utc_ms
 from radio_files import decoder
 from station_api import API, ROUTES, Core, digest, encode
@@ -110,6 +111,23 @@ class StationTest(unittest.TestCase):
                 self.assertNotIn(str(root),rendered)
 
     @unittest.skipUnless(decoder(),"requires FFmpeg")
+    def test_silence(self):
+        for source in ("sine=d=3","anullsrc=d=3"):
+            audio = subprocess.check_output([decoder(),"-v","error","-f","lavfi",
+                                             "-i",source,"-f","mp3","pipe:1"])
+            alerts = []
+            def listen():
+                with pilot_measure.monitor(lambda **row:alerts.append(row)) as output:
+                    output.write(audio)
+            if source.startswith("sine"):
+                listen()
+                self.assertFalse(alerts)
+            else:
+                with self.assertRaisesRegex(ValueError,"Silence"):
+                    listen()
+                self.assertEqual(len(alerts),1)
+
+    @unittest.skipUnless(decoder(),"requires FFmpeg")
     def test_real_audio_offline_recovery(self):
         entries = []
         for i in range(3):
@@ -158,6 +176,8 @@ class StationTest(unittest.TestCase):
         self.assertAlmostEqual(len(played)/176400,5.5,delta=.1)
         fallback = node.take(clock)
         self.assertTrue(fallback["fallback"])
+        # Simulate a crash after saving the cursor but before persisting the notification.
+        (node.outbox/f"{fallback['sequence']:020d}.json").unlink()
         node = Sender(node.root,"local",self.fetch)
         publish(dict(p,revision=2,starts_at="2026-12-23T12:00:08Z"))
         node.sync()
@@ -169,3 +189,8 @@ class StationTest(unittest.TestCase):
         self.assertFalse(json.loads(self.fetch("POST",PREFIX+"/events",encode(events[0])))["accepted"])
         with self.assertRaises(OSError):
             publish(p)
+        Sender(node.root,"local",self.fetch).sync()
+        self.assertEqual(len(json.loads(self.fetch("GET",PREFIX+"/events",None,"admin"))),5)
+        publish(dict(p,revision=3,starts_at="2026-12-23T12:00:10Z"))
+        node.sync()
+        self.assertEqual(node.take(node.radio.state["next"])["track_id"],"1")

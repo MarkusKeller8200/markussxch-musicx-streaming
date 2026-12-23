@@ -80,6 +80,10 @@ def check(root):
                 print("Standalone listener, outage and restart OK")
                 return
         raise RuntimeError("Sender failed to recover")
+    except Exception:
+        compose("ps","-a")
+        compose("logs","--tail","12","web","sender","liquidsoap","player")
+        raise
     finally:
         compose("down","-v","--remove-orphans","-t","2")
 

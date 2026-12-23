@@ -61,7 +61,7 @@ Den gleichen Bestand und dieselben Testtitel auf DS918+ und DS1817+ verwenden. B
 python3 pilot_measure.py --clients 1 --seconds 60 --output pilot-1.jsonl
 ```
 
-Je Stufe eine neue Datei verwenden. Der Test misst über Loopback die Zustellung, Pausen über zwei Sekunden, CPU unter Linux und freien Platz am Arbeitsort. Er dekodiert nur die erste Audioprobe je Hörer. Zusätzlich Docker-Statistik, Volume-Belegung, DSM-Ressourcenmonitor und einen unabhängigen Mitschnitt über den gesamten Zeitraum auswerten. Gerätekennungen, private Pfade und Konten aus Berichten entfernen.
+Je Stufe eine neue Datei verwenden. Der Test misst über Loopback die Zustellung, Pausen über zwei Sekunden, CPU unter Linux und freien Platz am Arbeitsort. Der erste Hörer dekodiert durchgehend und meldet Stille ab zwei Sekunden unter −50 dB. Bei den weiteren Hörern wird die erste Audioprobe geprüft. Der Test protokolliert Titelwechsel ohne Namen im Abstand von rund zehn Sekunden. Stille kann zum Programm gehören und muss geprüft werden. Zusätzlich Docker-Statistik, Volume-Belegung, DSM-Ressourcenmonitor und einen unabhängigen Mitschnitt über den gesamten Zeitraum auswerten. Gerätekennungen, private Pfade und Konten aus Berichten entfernen.
 
 192 kbit/s ergeben bei durchgehender Nutzung in 30 Tagen rund 62,2 GB je Hörer oder 6,22 TB für 100 Hörer vor Protokollaufschlägen. 48 Stunden Musik bei 320 kbit/s benötigen rund 6,91 GB je Kopie. Für den Referenzbestand von rund 23 GB zusätzlich Platz für Originale, Core, Sender, neue Revisionen und Backups einplanen. Der Pilot räumt alte Medien noch nicht automatisch auf.
 

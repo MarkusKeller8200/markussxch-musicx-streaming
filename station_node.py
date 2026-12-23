@@ -9,7 +9,6 @@ import socket
 import subprocess
 import threading
 import time
-from datetime import datetime, timezone
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
 from build_info import metadata
@@ -50,6 +49,14 @@ class Sender:
         self.lock = threading.Lock()
         self.core_build = None
         self.radio.repeat_emergency = True
+        # Replay the last committed event after a crash, even if its acknowledgement
+        # was lost. The Core uses event_id as a unique key.
+        self.journal()
+
+    def journal(self):
+        state = self.radio.state
+        if state.get("last_event"):
+            atomic(self.outbox/f"{state['sequence']:020d}.json",encode(state["last_event"]).decode())
 
     def sync(self):
         for f in sorted(self.outbox.glob("*.json"))[:100]:
@@ -113,12 +120,8 @@ class Sender:
                     self.radio.save(index=i)
             e = self.radio.take(now)
         if e:
-            seq = e["sequence"]
-            stamp = datetime.fromtimestamp(now/1000,timezone.utc).isoformat(timespec="milliseconds")
-            event = dict(event_id=f"{self.radio.station}-{seq}",occurred_at=stamp,
-                         type="fallback" if e["fallback"] else "recovered" if e["recovered"] else "started",
-                         revision=e["revision"] or 0,track_id=e["track_id"])
-            atomic(self.outbox/f"{seq:020d}.json",encode(event).decode())
+            event = self.radio.state["last_event"]
+            self.journal()
             atomic(self.root/"status.json",encode(dict(event,build=self.version,core=self.core_build,
                                                        title=e.get("title"),artist=e.get("artist"),
                                                        next_at=e["next_at"])).decode())

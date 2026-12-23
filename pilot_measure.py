@@ -1,5 +1,7 @@
 """Bounded listener test against an isolated local Docker pilot only."""
 import argparse
+import tempfile
+from contextlib import contextmanager, nullcontext
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
@@ -30,11 +32,36 @@ def usage(a,b):
             for key,(total,idle) in b.items() if key in a and total>a[key][0]}
 
 
-def listener(until,stop):
+@contextmanager
+def monitor(log):
+    with tempfile.TemporaryFile() as report:
+        cmd=[decoder(),"-nostdin","-hide_banner","-nostats","-xerror","-f","mp3",
+             "-i","pipe:0","-af","silencedetect=noise=-50dB:d=2","-f","null","-"]
+        with subprocess.Popen(cmd,stdin=subprocess.PIPE,stderr=report) as proc:
+            try:
+                yield proc.stdin
+                proc.stdin.close()
+                if proc.wait(timeout=15):
+                    raise ValueError("MP3 decoder failed")
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+        report.seek(0)
+        gaps=0
+        for line in report:
+            if b"silence_start:" in line:
+                gaps+=1
+                log(silence_start_seconds=float(line.split(b"silence_start:")[1].split()[0]))
+        if gaps:
+            raise ValueError("Silence detected, review programme")
+
+
+def listener(until,stop,log=None):
     audio=bytearray()
     gaps=total=0
     longest=0
-    with build_opener(ProxyHandler({})).open("http://127.0.0.1:18082/musicx.mp3",timeout=10) as stream:
+    sampling=monitor(log) if log else nullcontext()
+    with sampling as sink, build_opener(ProxyHandler({})).open("http://127.0.0.1:18082/musicx.mp3",timeout=10) as stream:
         previous=time.monotonic()
         while previous<until and not stop.is_set():
             data=stream.read(4096)
@@ -44,6 +71,8 @@ def listener(until,stop):
             longest=max(longest,now-previous)
             gaps+=int(now-previous>2)
             previous=now
+            if sink:
+                sink.write(data)
             total+=len(data)
             if len(audio)<192000:
                 audio.extend(data)
@@ -59,15 +88,18 @@ def main():
     if not 10<=args.seconds<=259200 or not decoder():
         parser.error("10..259200 seconds and FFmpeg required")
     with args.output.open("x",encoding="utf8") as out:
+        guard=threading.Lock()
         def log(**fields):
-            print(json.dumps(dict(time=int(time.time()),**fields)),file=out,flush=True)
+            with guard:
+                print(json.dumps(dict(time=int(time.time()),**fields)),file=out,flush=True)
         first=cpu()
         start=time.monotonic()
         end=start+args.seconds
         loads=[]
         with ThreadPoolExecutor(args.clients) as pool:
             stop=threading.Event()
-            jobs=[pool.submit(listener,end,stop) for _ in range(args.clients)]
+            jobs=[pool.submit(listener,end,stop,log if i==0 else None) for i in range(args.clients)]
+            previous=None
             while time.monotonic()<end:
                 time.sleep(min(10,max(0,end-time.monotonic())))
                 last=cpu()
@@ -79,6 +111,14 @@ def main():
                 mem=Path("/proc/meminfo")
                 available=next((int(x.split()[1]) for x in mem.read_text().splitlines()
                                 if x.startswith("MemAvailable:")),None) if mem.exists() else None
+                try:
+                    with build_opener(ProxyHandler({})).open("http://127.0.0.1:18082/now",timeout=2) as reply:
+                        meta=json.loads(reply.read(65536))
+                    song=(meta.get("artist"),meta.get("title"))
+                    log(live=bool(meta.get("live")),has_title=bool(song[1]),changed=song!=previous)
+                    previous=song
+                except (OSError,ValueError,AttributeError):
+                    log(metadata_error=True)
                 log(cpu=now,free_percent=round(100*disk.free/disk.total,2),available_kib=available)
                 if any(j.done() and j.exception() for j in jobs):
                     # Other listeners have a common deadline. Stop the experiment on first failure.
