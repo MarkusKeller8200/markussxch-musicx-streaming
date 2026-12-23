@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · [Versionsplanung](plan/VERSIONEN.md) · Für die Abnahme gelten die GitHub-Meilensteine 0.1.0 bis 0.10.0 und der Blueprint-Ablauf Planen, Freigeben, Testen, Fertig. Die Zuordnung ändert keine Freigaben. 0.1.0 bleibt bis zur Abnahme einschliesslich des vollständigen Dauertests offen.
+
 23.12.2026 · #166 · Optional `python -B tagstudio_export.py --locate ZIELORDNER` verwenden. FFmpeg liest nur Titel mit Header- oder Decoderwarnung einzeln bis zum ersten Fehler. Position geschätzt aus ausgegebenen PCM-Samples, Restzeit bezogen auf die vollständig dekodierte Länge. Leere Werte bedeuten unbekannt. 25/25 lokal eingegrenzt, davon 7 am Ende (<0,1 s), 12 mit 6,9 bis 25,7 s Rest und 6 mit rund 210 bis 216 s Rest. Keine Aussage über Hörbarkeit oder Beatversatz. Für die Hörprobe vor dem angegebenen Zeitpunkt starten. 181 Python-Tests bestanden.
 
 23.12.2026 · #165 · Lokaler TagStudio-Export mit `python -B tagstudio_export.py ZIELORDNER` in ein vorhandenes privates Verzeichnis ausserhalb des Repos. Jeder Lauf erstellt einen neuen Unterordner mit MusiCX-Audio.m3u8, MusiCX-Cover.m3u8 und MusiCX-Befunde.csv. Die Listen enthalten absolute Pfade, nur lokal in TagStudio öffnen. Der Export nutzt den Analyse-Cache und prüft bei Treffern Grösse und Zeitstempel. Bei übersprungenen Dateien Katalog und Analyse aktualisieren. 25 Audioeinträge und ein separater Covereintrag geprüft. TagStudio #493 und #494 für die Nachprüfung. Keine automatischen Reparaturen. 179 Python- und 92 JS-Tests bestanden.
