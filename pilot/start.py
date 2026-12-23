@@ -27,9 +27,12 @@ def icecast_config(key, adaptive=False):
     <fallback-mount>/smart.mp3</fallback-mount>
     <fallback-override>1</fallback-override>
   </mount>""" if adaptive else ""
+    clients = int(os.getenv("MXT_CLIENTS","12"))
+    if not 2 <= clients <= 512:
+        raise ValueError("Invalid pilot limit")
     return f"""<icecast>
   <location>Local</location><admin>radio@example.invalid</admin>
-  <limits><clients>12</clients><sources>{2 if adaptive else 1}</sources><burst-size>4096</burst-size></limits>
+  <limits><clients>{clients}</clients><sources>{2 if adaptive else 1}</sources><burst-size>4096</burst-size></limits>
   {fallback}
   <authentication>
     <source-password>{key}</source-password>

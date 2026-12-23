@@ -6,7 +6,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
-- [Betriebskonzept](docs/KONZEPT-SELF-HOSTING.md) um eigenständige Installation, NAS-Vergleich, lokalen Ersatzsender und optionales VPS-Relay ergänzt. Die neuen Betriebsarten sind geplant.
+### In Kürze
+
+Unter «Hilfe & Info» findest du die installierte Version, Änderungen und Lizenzen. Für einen getrennten Test kannst du die Musik auf einem Linux-Rechner vorbereiten und senden. Der Sender speichert sein Programm lokal und kann bei einem Ausfall der Planung auf Ersatzmusik wechseln.
+
+### Technik
+
+- [API v1](docs/API.md), [Compose-Pilot und Lastmessung](docs/plan/STANDALONE.md) ergänzt. Der Dauerbetrieb auf Zielhardware ist noch offen.
+
+- [Betriebskonzept](docs/KONZEPT-SELF-HOSTING.md) um eigenständige Installation, NAS-Vergleich, lokalen Ersatzsender und optionales VPS-Relay ergänzt. Die Hardwareprüfung steht aus.
 
 - MusiCX Core mit Planung, Datenaustausch, Beispielplan und eigener Projektseite unter `core/` übernommen. Beide Projektseiten verweisen aufeinander. Die ursprünglichen Git-Stände und Diskussionen sind unter `docs/archiv/core/` gesichert (#175).
 

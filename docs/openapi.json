@@ -1,0 +1,637 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MusiCXtream Core",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/status": {
+      "get": {
+        "summary": "public · Status",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
+    },
+    "/v1/tracks/{track_id}": {
+      "put": {
+        "summary": "worker · Track",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Track"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
+    },
+    "/v1/media/{sha256}": {
+      "put": {
+        "summary": "worker · Audio",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "audio/mpeg": {
+              "schema": {
+                "$ref": "#/components/schemas/Audio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      },
+      "get": {
+        "summary": "sender · Audio",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Audio"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
+    },
+    "/v1/stations/{station_id}/plans/latest": {
+      "put": {
+        "summary": "admin · Plan",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Plan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      },
+      "get": {
+        "summary": "sender · Plan",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
+    },
+    "/v1/stations/{station_id}/events": {
+      "post": {
+        "summary": "sender · Event",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      },
+      "get": {
+        "summary": "admin · History",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Track": {
+        "type": "object",
+        "required": [
+          "schema_version",
+          "sha256",
+          "duration_ms"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "0.1"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "example": {
+          "schema_version": "0.1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "duration_ms": 30000
+        }
+      },
+      "Plan": {
+        "type": "object",
+        "required": [
+          "station_id",
+          "revision",
+          "schema_version",
+          "starts_at",
+          "entries"
+        ],
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "schema_version": {
+            "const": "0.1"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entries": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "required": [
+                "track_id",
+                "entry_id",
+                "sha256",
+                "in_ms",
+                "out_ms",
+                "overlap_next_ms"
+              ],
+              "properties": {
+                "track_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                },
+                "entry_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "in_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "out_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "overlap_next_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 15000
+                },
+                "expires_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        },
+        "example": {
+          "schema_version": "0.1",
+          "station_id": "local",
+          "revision": 1,
+          "starts_at": "2026-12-23T12:00:00Z",
+          "entries": [
+            {
+              "track_id": "tone",
+              "entry_id": "e1",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "in_ms": 0,
+              "out_ms": 29000,
+              "overlap_next_ms": 0
+            }
+          ]
+        }
+      },
+      "Event": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "occurred_at",
+          "revision",
+          "type"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "enum": [
+              "ready",
+              "activated",
+              "rejected",
+              "started",
+              "finished",
+              "skipped",
+              "fallback",
+              "recovered"
+            ]
+          }
+        },
+        "example": {
+          "event_id": "local-1",
+          "occurred_at": "2026-12-23T12:00:00Z",
+          "type": "started",
+          "revision": 1,
+          "track_id": "tone"
+        }
+      },
+      "History": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Event"
+        }
+      },
+      "Audio": {
+        "type": "string",
+        "format": "binary"
+      },
+      "Status": {
+        "type": "object",
+        "required": [
+          "api",
+          "build"
+        ],
+        "properties": {
+          "api": {
+            "const": 1
+          },
+          "build": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "api": 1,
+          "build": "Entwicklung"
+        }
+      }
+    }
+  }
+}

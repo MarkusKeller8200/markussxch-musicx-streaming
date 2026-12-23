@@ -66,6 +66,22 @@
       "use": "Basisimage, separate Paketlizenzen",
       "license": "siehe /usr/share/doc/*/copyright",
       "url": "https://www.debian.org/"
+    },
+    {
+      "id": "nodejs",
+      "group": "laufzeit",
+      "name": "Node.js",
+      "use": "Audioverarbeitung und Tests",
+      "license": "MIT und enthaltene Komponenten",
+      "url": "https://nodejs.org/"
+    },
+    {
+      "id": "space-grotesk",
+      "group": "laufzeit",
+      "name": "Space Grotesk",
+      "use": "Wortmarke",
+      "license": "SIL OFL 1.1",
+      "url": "https://github.com/floriankarsten/space-grotesk"
     }
   ]
 }

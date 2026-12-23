@@ -485,3 +485,11 @@ main#dashboard select option:disabled{color:#8899ad}
 #sourceBadge,#studioSource{color:#56dfc3}
 #sourceBadge.testSource,#studioSource.testSource,#air.testSource{color:#f8c175;border-color:#886439}
 @media(max-width:550px){#phaseGrid{font-size:11px;gap:2px;grid-template-columns:15px repeat(5,minmax(0,1fr))}#phasePanel{padding:9px}}
+
+#info{max-width:850px;overflow-wrap:anywhere;line-height:1.65}
+#info h2{margin:1.2em 0 .5em}
+#info h2:first-of-type{margin-top:0}
+#info details{border-top:1px solid var(--line);padding:.7em 0}
+#info summary{cursor:pointer;color:var(--green);font-weight:600}
+#info pre{max-height:24rem;overflow:auto;white-space:pre-wrap;font-size:14px}
+#info #versions:not(:empty){margin-bottom:1rem;color:var(--soft)}

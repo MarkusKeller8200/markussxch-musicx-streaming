@@ -49,7 +49,10 @@ def main():
         print("Nur Anzeige und Dokumentation geändert. Docker-Audiotest entfällt.")
         return 0
     print("Vollständiger Docker-Audiotest", flush=True)
-    return subprocess.call([sys.executable, "pilot.py", "test"])
+    result = subprocess.call([sys.executable, "pilot.py", "test"])
+    if result or os.getenv("GITHUB_ACTIONS") != "true" or not sys.platform.startswith("linux"):
+        return result
+    return subprocess.call([sys.executable, "ci_standalone.py"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,81 @@
+name: musicxtream-standalone
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile.standalone
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  networks: [radio]
+x-keys: &keys
+  MXT_STATION: ${MXT_STATION:-local}
+  MXT_SENDER: ${MXT_SENDER:?Generate keys first}
+  MXT_WORKER: ${MXT_WORKER:?Generate keys first}
+  MXT_ADMIN: ${MXT_ADMIN:?Generate keys first}
+services:
+  core:
+    <<: *app
+    command: ["python3","station_api.py"]
+    environment: *keys
+    volumes: [core-data:/data]
+  import:
+    <<: *app
+    profiles: [tools]
+    restart: "no"
+    command: ["python3","publish_plan.py","/music"]
+    environment:
+      MXT_STATION: ${MXT_STATION:-local}
+      MXT_WORKER: ${MXT_WORKER}
+      MXT_ADMIN: ${MXT_ADMIN}
+    volumes: ["${MXT_MUSIC:-./music}:/music:ro"]
+  sender:
+    <<: *app
+    command: ["python3","station_node.py"]
+    environment:
+      MXT_STATION: ${MXT_STATION:-local}
+      MXT_SENDER: ${MXT_SENDER}
+      MUSICX_SOURCE: ${MUSICX_SOURCE:?Generate keys first}
+    volumes: [sender-data:/data, "./emergency:/emergency:ro"]
+    depends_on:
+      icecast: {condition: service_healthy}
+  icecast:
+    build: {context: ./pilot, target: server}
+    restart: unless-stopped
+    networks: [radio]
+    environment: {MXT_CLIENTS: "${MXT_CLIENTS:-12}", MUSICX_ADAPTIVE: "1", MUSICX_SOURCE: "${MUSICX_SOURCE}"}
+    healthcheck:
+      test: ["CMD","python3","-c","import socket;socket.create_connection(('localhost',8000),2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  liquidsoap:
+    build: {context: ./pilot, target: source}
+    restart: unless-stopped
+    networks: [radio]
+    environment: {MUSICX_SOURCE: "${MUSICX_SOURCE}"}
+    command: ["liquidsoap","/opt/musicx/standalone.liq"]
+    volumes: ["./pilot/standalone.liq:/opt/musicx/standalone.liq:ro","./emergency:/emergency:ro"]
+    depends_on:
+      icecast: {condition: service_healthy}
+  web:
+    <<: *app
+    command: ["python3","compose_runtime.py","web"]
+    environment: {MXT_ICECAST: "http://icecast:8000", MXT_STATUS: "/state/status.json"}
+    volumes: [sender-data:/state:ro]
+    ports: ["127.0.0.1:18081:18081"]
+    networks: [radio, front]
+  player:
+    <<: *app
+    command: ["python3","compose_runtime.py","player"]
+    environment: {MXT_ICECAST: "http://icecast:8000", MXT_STATUS: "/state/status.json"}
+    volumes: [sender-data:/state:ro]
+    ports: ["127.0.0.1:18082:18082"]
+    networks: [radio, front]
+volumes:
+  core-data:
+  sender-data:
+networks:
+  radio:
+    internal: true
+  front: {}

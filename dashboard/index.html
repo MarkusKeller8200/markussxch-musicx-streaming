@@ -29,6 +29,7 @@
 <a href="#stream"><i data-icon="radio"></i>Streaming</a>
 <a href="#system"><i data-icon="monitor"></i>Monitoring</a>
 <a href="#admin"><i data-icon="lock"></i>Admin</a>
+<a href="#info" aria-label="Hilfe &amp; Info"><i data-icon="code"></i>Hilfe &amp; Info</a>
 </nav>
 <a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
 </aside>
@@ -448,23 +449,12 @@
 <section id="upNext" data-pages="dashboard"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
 <section data-pages="stream"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">-</output></div><div class="row">Audioquelle <output id="source">-</output></div><div class="row">Sendestart <output id="start">-</output></div></section>
 </div>
+<section id="info" data-pages="info" hidden>
+<div id="versions" role="status"></div>
+<!-- build-info --><!-- /build-info -->
+</section>
 <section id="admin" data-pages="admin" hidden>
-<details id="notes030">
-  <summary><i data-icon="list" aria-hidden="true"></i>Was ist neu in MusiCX 0.3.0?</summary>
-  <p>Im Dashboard siehst du die Restzeit und den nächsten Übergang. Der Hörerplayer zeigt diese Zeiten auch auf eingebetteten Seiten an. Im Live-Studio kannst du zwei Titel vergleichen und verschiedene Übergänge vorhören.</p>
-  <p>Der Pegel zeigt das Sendesignal auch bei stummem Vorhören. Im Sendervergleich siehst du, für welche Zeiten Messwerte fehlen. Der Dauertest läuft weiter.</p>
-</details>
-<details id="notes020">
-  <summary><i data-icon="list" aria-hidden="true"></i>Was ist neu in MusiCX 0.2.0?</summary>
-  <p>Im Live-Studio kannst du die Beats von zwei Titeln vergleichen. Die Messung zeigt, ob der zweite Titel zu früh oder zu spät einsetzt. Unsichere Werte zählen beim Vergleich nicht mit.</p>
-  <p>Diese Funktionen konntest du bereits in der Vorschau testen. Jetzt prüfen wir auch Änderungen an der Anzeige schneller. Die Hörproben und der Dauertest laufen weiter.</p>
-</details>
-<details id="releaseNotes">
-  <summary><i data-icon="list" aria-hidden="true"></i>Was ist neu in MusiCX 0.1.0?</summary>
-  <p>Du kannst auf deinem Rechner einen eigenen Radiosender starten. Der Auto-DJ wählt Musik aus deiner Bibliothek und plant mindestens 48 Stunden voraus.</p>
-  <p>Im Dashboard siehst du, was läuft. Im Live-Studio kannst du den nächsten Übergang vorhören. Die Hörer hören weiter das laufende Programm.</p>
-  <p>Die 48 Stunden zeigen, wie viel Musik bereitsteht. Der Dauertest und der vollständige Start- und Stopptest unter Windows stehen noch aus. Erweiterte Mixfunktionen und DJ-Sets sind als Vorschau enthalten.</p>
-</details>
+<p><a href="#info">Hilfe &amp; Info · Version, Neuigkeiten und Quellcode</a></p>
 <h2><i data-icon="repeat" aria-hidden="true"></i>Auto-DJ · Pilotbetrieb</h2>
 <p class="caption">Gilt für «Auto-DJ vorhören» und den MP3-Test. Der Sender bleibt unverändert. Bei unsicherem Beatgrid blendet der Pilot klassisch über.</p>
 <div class="syncPreview"><label>Übergang <select id="pilotMode" disabled>

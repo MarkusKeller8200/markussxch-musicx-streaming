@@ -3673,3 +3673,16 @@ function stretchDeck(ctx,buffer,start,warp,seconds){
 }
 setInterval(paintClock,500);
 refresh();
+
+async function serviceVersions(){
+ if(location.hash!=="#info")return;
+ const box=document.getElementById("versions");
+ try{
+  const r=await fetch("/api/status",{cache:"no-store",signal:AbortSignal.timeout(4500)});
+  const s=(await r.json()).services||{};
+  box.textContent="Core · "+(s.core||"nicht gemeldet")+" | Sender · "+(s.sender||"nicht gemeldet");
+  if(s.sender&&Date.now()>s.next_at+15000)box.textContent+=" · Letzter Senderstand ist veraltet";
+ }catch{box.textContent="Dienstversionen zurzeit nicht erreichbar."}
+}
+window.addEventListener("hashchange",serviceVersions);
+serviceVersions();

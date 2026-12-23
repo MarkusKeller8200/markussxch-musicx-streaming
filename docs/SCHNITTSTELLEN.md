@@ -1,5 +1,7 @@
 # Datenaustausch v0.1
 
+Für den Standalone-Piloten gilt [API v1](API.md) mit [OpenAPI-Vertrag](openapi.json). Die folgenden Entwürfe beschreiben zusätzlich geplante Funktionen.
+
 Gemeinsamer Entwurf vom 21.12.2026 für TagStudioSX, Core und Streaming. Die Endpunkte sind Vorschläge. Alle Zeitstempel in UTC, Positionen und Dauern in ganzzahligen Millisekunden ab Audiobeginn. Für die redaktionelle Anzeige gilt Europe/Zurich.
 
 ## 1 · Import in Core

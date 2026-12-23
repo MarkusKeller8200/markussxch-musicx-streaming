@@ -6,7 +6,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import dashboard
+import station_read as dashboard
 import telemetry
 import stream_probe as probe
 
@@ -136,7 +136,7 @@ class Listener(BaseHTTPRequestHandler):
                     pass
             return
         elif re.fullmatch(r"/cover/[a-f0-9]{24}",path) and current().get("cover")==path[7:]:
-            dashboard.Monitor.serve_track(self,"cover",path[7:])
+            dashboard.serve_track(self,"cover",path[7:])
             return
         else:
             self.send_error(404)

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from rolling import atomic
+from radio_files import atomic, decoder
 
 
 def utc_ms(value):
@@ -61,6 +61,7 @@ class LocalPlayout:
             "active":None,"pending":None,"index":0,"next":None,"history":[],
             "approved":[],"blocked":[],"fallback":False,"sequence":0,"cursor":0}
         self.checked = {}
+        self.repeat_emergency = False
 
     def duration(self, digest):
         if not isinstance(digest,str) or not re.fullmatch("[0-9a-f]{64}",digest):
@@ -77,7 +78,6 @@ class LocalPlayout:
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest()!=digest:
             raise ValueError("checksum mismatch")
-        from stream_probe import decoder
         exe = decoder()
         if not exe:
             raise OSError("FFmpeg fehlt")
@@ -100,7 +100,6 @@ class LocalPlayout:
         self.state = candidate
 
     def submit(self, plan):
-        self.checked.clear()
         events = timeline(plan,self.station,self.duration)
         current = self.state["pending"] or self.state["active"]
         if current:
@@ -135,7 +134,6 @@ class LocalPlayout:
         active,pending,index = s["active"],s["pending"],s["index"]
         if pending and pending["events"][0]["at"]<=now:
             try:
-                self.checked.clear()
                 timeline(pending["plan"],self.station,self.duration)
             except (ValueError,OSError,subprocess.SubprocessError):
                 pending = None
@@ -171,7 +169,7 @@ class LocalPlayout:
             for _ in pool:
                 candidate = pool[cursor]
                 cursor = (cursor+1)%len(pool)
-                if any(candidate[k]==h.get(k) for h in s["history"] for k in ("track_id","sha256","artist")):
+                if not (self.repeat_emergency and len(pool)==1) and any(candidate[k]==h.get(k) for h in s["history"] for k in ("track_id","sha256","artist")):
                     continue
                 if allowed(candidate):
                     entry = candidate

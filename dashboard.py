@@ -2,7 +2,9 @@
 import musicx_launcher as launcher
 import channel_control
 import json
-from html import unescape
+import build_info
+import station_read
+from station_read import upstream, snapshot, MOUNT, ICECAST
 import sqlite3
 from contextlib import closing
 import threading
@@ -17,12 +19,9 @@ import audio_analysis
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import build_opener, ProxyHandler
 
 HOST = "127.0.0.1"
 PORT = 18081
-ICECAST = "http://127.0.0.1:18000"
-MOUNT = "/musicx.mp3"
 ROOT = Path(__file__).resolve().parent
 FILES = {"/library.js": ("dashboard/library.js", "text/javascript"),
          "/monitor.js": ("dashboard/monitor.js", "text/javascript"),
@@ -33,52 +32,6 @@ FILES = {"/library.js": ("dashboard/library.js", "text/javascript"),
          "/ui.js": ("dashboard/ui.js", "text/javascript"),
          "/SpaceGrotesk.ttf": ("site/SpaceGrotesk.ttf", "font/ttf"),
          "/symbol.jpg": ("site/symbol.jpg", "image/jpeg")}
-
-
-def snapshot(payload):
-    stats = payload["icestats"]
-    sources = stats.get("source") or []
-    if isinstance(sources, dict):
-        sources = [sources]
-    info = {"online": True, "live": False, "server": stats.get("server_id")}
-    mounts = {urlsplit(s.get("listenurl") or "").path: s for s in sources}
-    for path in (MOUNT, "/smart.mp3"):
-        if path in mounts:
-            source = mounts[path]
-            if path != MOUNT:
-                info["fallback"] = True
-            elif source.get("server_name") == "MusiCX Adaptive":
-                info["adaptive"] = True
-            info.update(live=True, **{k: source.get(k) for k in (
-                "listeners", "bitrate", "listener_peak", "channels", "samplerate",
-                "title", "artist", "server_name", "stream_start_iso8601", "server_type")})
-            break
-    smart = info.get("server_name") in ("MusiCX Smart", "MusiCX Adaptive")
-    radio = smart or info.get("server_name") == "MusiCX Radio"
-    if radio or info.get("server_name") == "MusiCX Auto-DJ":
-        try:
-            plan = rolling.load() if radio else json.loads(library.CACHE.with_name("rotation.json").read_text(encoding="utf8"))
-            tracks = plan["tracks"]
-            info["rotation"] = {"count": len(tracks), "ms": sum(t["ms"]-4000 for t in tracks)}
-            title = unescape(info.get("title") or "").strip().casefold()
-            for i, t in enumerate(tracks):
-                name = t["title"].casefold()
-                if name and (title == name or title.endswith(" - " + name)):
-                    info["current"] = t
-                    info["queue"] = [tracks[(i+j) % len(tracks)] for j in (1, 2, 3)]
-                    if radio:
-                        info["rotation"].update(ms=rolling.duration(tracks[i+1:]), count=len(tracks)-i-1)
-                        info["radio"] = dict(rolling.status, mode=plan["mode"], index=i,
-                                             preview=tracks[i:i+12])
-                        if smart:
-                            import smartmix
-                            info["mix"],info["rotation"]["ms"] = smartmix.metrics(plan,i)
-                    break
-            else:
-                info["rotation_error"] = "title_unmatched"
-        except (OSError, ValueError, TypeError, KeyError):
-            info["rotation_error"] = "rotation_unavailable"
-    return info
 
 
 def set_catalog():
@@ -112,10 +65,6 @@ def probe_pair(ids):
             public["analysis"] = {k: analysis.get(k) for k in ("seconds", "bpm", "intro", "outro", "in", "out", "studio")}
         pair.append(public)
     return pair
-
-
-def upstream(path):
-    return build_opener(ProxyHandler({})).open(ICECAST + path, timeout=4)
 
 
 def probe_status():
@@ -301,76 +250,7 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(size))
         self.end_headers()
 
-    def serve_track(self, kind, uid):
-        try:
-            catalog = library.load()
-            track = next((t for t in catalog["tracks"] if t["id"] == uid), None)
-            if track is None:
-                track = inbox.find(uid)
-                root = inbox.ROOT.resolve(strict=True)
-            else:
-                root = Path(catalog["root"]).resolve(strict=True)
-            path = Path(track["path"]).resolve(strict=True)
-            if not path.is_relative_to(root) or path.suffix.lower() != ".mp3":
-                raise ValueError()
-            stat = path.stat()
-            if stat.st_size != track["size"] or stat.st_mtime_ns != track["stamp"]:
-                raise ValueError()
-            source = path.open("rb")
-        except (StopIteration, OSError, KeyError, ValueError):
-            self.send_error(404)
-            return
-        with source:
-            if kind == "lyrics":
-                body = json.dumps(lyrics.read(source)).encode()
-                self.headers_for("application/json",len(body))
-                self.wfile.write(body)
-                return
-            if kind == "cover":
-                if not track["picture"]:
-                    self.send_error(404)
-                    return
-                start, length, mime = track["picture"]
-                self.headers_for(mime, length)
-            else:
-                size = track["size"]
-                start, end = 0, size - 1
-                spec = self.headers.get("Range")
-                if spec:
-                    parts = re.fullmatch(r"bytes=(\d{0,18})-(\d{0,18})", spec)
-                    if parts and parts[1]:
-                        start = int(parts[1])
-                        if parts[2]:
-                            end = min(int(parts[2]), end)
-                    elif parts and parts[2]:
-                        start = max(0, size - int(parts[2]))
-                    else:
-                        start = size
-                    if start > end:
-                        self.send_response(416)
-                        self.send_header("Content-Range", f"bytes */{size}")
-                        self.end_headers()
-                        return
-                length = end - start + 1
-                self.send_response(206 if spec else 200)
-                self.send_header("Accept-Ranges", "bytes")
-                if spec:
-                    self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-                self.send_header("Content-Type", "audio/mpeg")
-                self.send_header("Content-Length", str(length))
-                self.send_header("Cross-Origin-Resource-Policy", "same-origin")
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-            try:
-                source.seek(start)
-                while length > 0:
-                    chunk = source.read(min(length, 65536))
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
-                    length -= len(chunk)
-            except OSError:
-                pass
+    serve_track = station_read.serve_track
 
     def upload_mp3(self, host):
         self.close_connection = True
@@ -727,6 +607,8 @@ class Monitor(BaseHTTPRequestHandler):
         elif path in FILES:
             name, mime = FILES[path]
             body = (ROOT / name).read_bytes()
+            if path == "/":
+                body = build_info.render(body.decode("utf8")).encode("utf8")
         else:
             self.send_error(404)
             return

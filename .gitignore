@@ -1,0 +1,8 @@
+.env
+.env.standalone
+BUILD.json
+/music/
+/emergency/
+__pycache__/
+*.pyc
+*.jsonl

@@ -15,7 +15,8 @@ import sys
 import time
 from urllib.request import build_opener, ProxyHandler
 
-import dashboard
+from radio_files import decoder
+import station_read as dashboard
 import rolling
 import smartmix
 
@@ -26,20 +27,6 @@ WINDOW = 2 * RATE
 def check_stop():
     if __name__ == "__main__" and stopped():
         raise SystemExit(0)
-
-
-def decoder():
-    explicit = os.environ.get("MUSICX_FFMPEG")
-    if explicit:
-        return explicit
-    binary = shutil.which("ffmpeg")
-    if sys.platform == "win32" and (not binary or Path(binary).parent.name.lower() == "windowsapps"):
-        root = os.environ.get("ProgramFiles")
-        if root:
-            bundled = Path(root)/"DJOID/resources/python_executable/kopf/_internal/ffmpeg.exe"
-            if bundled.is_file():
-                return str(bundled)
-    return binary
 
 
 @contextmanager

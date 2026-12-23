@@ -440,7 +440,7 @@ test("mini player renders the same direct SVG on load and after stopping",()=>{
 });
 test("menu title and content follow the active page",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../dashboard/index.html"),"utf8");
- const links=Array.from(html.match(/<nav[\s\S]*?<\/nav>/)[0].matchAll(/href="(#\w+)"><i[^>]*><\/i>([^<]+)/g),
+ const links=Array.from(html.match(/<nav[\s\S]*?<\/nav>/)[0].matchAll(/href="(#\w+)"[^>]*><i[^>]*><\/i>([^<]+)/g),
   ([,hash,textContent])=>({hash,textContent,classList:{toggle(){}},setAttribute(){},removeAttribute(){}}));
  const panels=Array.from(html.matchAll(/<[^>]*data-pages="([^"]+)"[^>]*>/g),
   ([tag,pages])=>({tag,dataset:{pages}}));
@@ -449,7 +449,7 @@ test("menu title and content follow the active page",()=>{
   $:()=>heading,requestAnimationFrame(){}};
  const start=source.indexOf("function navigation(");
  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
- assert.equal(links.length,11);
+ assert.equal(links.length,12);
  for(const link of links){
   location.hash=link.hash;
   ctx.navigation();
