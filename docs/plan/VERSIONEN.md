@@ -28,7 +28,7 @@ Pro offenem Issue gilt genau ein Status-Label. Vor jeder Veröffentlichung die [
 
 23.12.2026 · Die Projektleitung hat #67, #85 und #90 vor der Freigabe von 0.1.0 nach 0.2.0 verschoben. Für #167 prüft `test_launcher` die festen Neustartdateien und abgelehnte Doppelanforderungen.
 
-0.1.0 umfasst den lokalen Sendeplan, die Ersatzrotation, das Nachfüllen und die Untersuchung des Beatversatzes. Zum Umfang von 0.2.0 gehören der vollständige 48-Stunden-Test, die Windows-Abnahme, die Korrektur und der Hörvergleich der adaptiven Engine. Die weitere Optimierung der Mixpunkte folgt mit 0.5.0.
+23.12.2026 · 0.2.0 dokumentiert den geprüften Umfang der adaptiven Übergänge aus dem Pilotstand und beschleunigt die CI für reine Anzeigeänderungen. Die 17 noch offenen Aufgaben wurden in [0.3.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/11) weitergeplant. Dazu gehören der laufende 48-Stunden-Test (#67), die Windows-Abnahme (#85, #90), der Hörvergleich und die schwankende Messung der synthetischen WAV-Blende (#164). Die Freigabe bestätigt keine abgeschlossene Langzeitprüfung. Den Sender während der Messung weiterlaufen lassen.
 
 ## Technischer Prüfnachweis vom 23.12.2026
 

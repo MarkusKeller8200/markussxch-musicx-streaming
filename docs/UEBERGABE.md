@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 23.12.2026
 
+23.12.2026 · 0.2.0 dokumentiert den geprüften Umfang der adaptiven Übergänge aus dem Pilotstand und beschleunigt die CI für reine Anzeigeänderungen. Die 17 noch offenen Aufgaben wurden in [0.3.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/11) weitergeplant. Dazu gehören der laufende 48-Stunden-Test (#67), die Windows-Abnahme (#85, #90), der Hörvergleich und die schwankende Messung der synthetischen WAV-Blende (#164). Die Freigabe bestätigt keine abgeschlossene Langzeitprüfung. Den Sender während der Messung weiterlaufen lassen.
+
 23.12.2026 · #171 · Die Pflichtprüfung bleibt auf Ubuntu. Bei Änderungen am Dashboard-Layout, an CSS, monitor.js oder library.js reichen Python- und Studio-Tests. Die Datei dashboard/ui.js enthält auch Mixlogik und löst weiterhin den Audiotest aus. Für Release-Branches, manuelle Läufe, unbekannte Dateilisten und sonstige Codeänderungen läuft die vollständige Prüfung. Die Dokumentationsprüfung bleibt beim Blueprint.
 
 23.12.2026 · Release 0.1.0 für den lokalen Pilotbetrieb. #67, #85 und #90 sind dem [Meilenstein 0.2.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/5) zugeordnet. Den laufenden Dauertest nicht durch einen Neustart unterbrechen. Erst danach Start und Stopp im Windows-Benutzerkonto prüfen. Der Starter verwendet für Dashboard und Player feste Anforderungsdateien (#167). Hinweise im Dashboard unter Admin → Was ist neu in MusiCX 0.1.0?

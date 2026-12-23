@@ -6,7 +6,24 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-12-23
+
+### In Kürze
+
+MusiCX zeigt, wie genau die Beats zweier Titel zusammenpassen. Bei Änderungen an der Anzeige prüfen wir das Programm jetzt schneller. Der Langzeittest und die Hörproben laufen weiter.
+
+### Geprüfter Umfang
+
+Die bereits im Pilotstand enthaltenen Messungen für Taktanfang, Beatphase, Übergangszeit und Tempoanpassung sind dieser Version zugeordnet. Die Freigabe umfasst die Messwerkzeuge und die Offline-Vorschau. Sie bestätigt keine durchgehend synchronen Live-Übergänge.
+
+### Geändert
+
 - Die CI führt die Studio-Tests zusätzlich aus. Bei reinen Layout- und ausgewählten Dashboard-Änderungen entfällt der Docker-Audiotest (#171).
+- Die CI berücksichtigt den gesamten Pull Request. Änderungen an der Mixlogik, unklare Vergleiche und manuelle Läufe behalten den vollständigen Audiotest. Für den regulären Release-PR und die Versionsänderung auf main bleibt der Audiotest ebenfalls aktiv.
+
+### Noch offen
+
+Der 48-Stunden-Lauf, die Windows-Abnahme und der Hörvergleich folgen in 0.3.0. Die synthetische WAV-Blende kann im Test 45 ms statt der erlaubten 40 ms erreichen (#164). Der Grenzwert bleibt unverändert.
 
 ## [0.1.0] – 2026-12-23
 

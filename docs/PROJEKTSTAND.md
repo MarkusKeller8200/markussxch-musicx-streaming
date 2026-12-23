@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+23.12.2026 · 0.2.0 dokumentiert den geprüften Umfang der adaptiven Übergänge aus dem Pilotstand und beschleunigt die CI für reine Anzeigeänderungen. Die 17 noch offenen Aufgaben wurden in [0.3.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/11) weitergeplant. Dazu gehören der laufende 48-Stunden-Test (#67), die Windows-Abnahme (#85, #90), der Hörvergleich und die schwankende Messung der synthetischen WAV-Blende (#164). Die Freigabe bestätigt keine abgeschlossene Langzeitprüfung. Den Sender während der Messung weiterlaufen lassen.
+
 23.12.2026 · 0.1.0 umfasst den lokalen Pilotbetrieb mit Sendeplan, Ersatzrotation und Programmreserve. Die Abnahme des 48-Stunden-Laufs sowie der Windows-Start und -Stopp sind in 0.2.0 geplant (#67, #85, #90). Die Reservemessung ersetzt den Dauertest nicht. Feste Neustartdateien und Tests für die beiden verwalteten Dienste ergänzen die Pilotversion (#167). Bereits enthaltene Funktionen späterer Versionen sind Vorschauen.
 
 23.12.2026 · 0.1.0 · Dashboard, Programmreserve und Profilsteuerung geprüft. Nachweise zu #11, #14 und #18 im [Prüfprotokoll](plan/VERSIONEN.md). Für #67 die vollständige 48-Stunden-Messung abwarten. Anschliessend #85 und #90 gemeinsam im Windows-Benutzerkonto prüfen. Bis dahin den Sender unverändert weiterlaufen lassen.
