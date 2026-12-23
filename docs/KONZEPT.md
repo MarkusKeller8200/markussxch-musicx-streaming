@@ -4,7 +4,7 @@ Entwurf 0.1 vom 21.12.2026 · Planungswerte, keine Messung eines laufenden Serve
 
 ## Aufbau
 
-Als Pilot ist ein Infomaniak VPS Lite mit 4 vCPU, 4 GB RAM und 80 GB NVMe vorgesehen. Verfügbare Ressourcen und Tarif vor der Bereitstellung bestätigen. Am 21.12.2026 wurde die eigenständige Ausspielung mit Liquidsoap und Icecast unter Docker Compose beschlossen. AzuraCast bleibt ein Vergleichssystem. Ein lokaler Dienst übernimmt die [Programmübergabe](https://github.com/MarkusKeller8200/markussxch-musicx/blob/main/docs/SCHNITTSTELLEN.md).
+Als Pilot ist ein Infomaniak VPS Lite mit 4 vCPU, 4 GB RAM und 80 GB NVMe vorgesehen. Verfügbare Ressourcen und Tarif vor der Bereitstellung bestätigen. Am 21.12.2026 wurde die eigenständige Ausspielung mit Liquidsoap und Icecast unter Docker Compose beschlossen. AzuraCast bleibt ein Vergleichssystem. Ein lokaler Dienst übernimmt die [Programmübergabe](SCHNITTSTELLEN.md).
 
 | Komponente | Verantwortung |
 | --- | --- |
@@ -13,7 +13,7 @@ Als Pilot ist ein Infomaniak VPS Lite mit 4 vCPU, 4 GB RAM und 80 GB NVMe vorges
 | Liquidsoap | Sendereihenfolge abspielen, Übergänge und Ersatzquelle steuern |
 | Icecast | Audiostream an Hörende verteilen |
 
-Der [erste interne Test](TESTSTREAM.md) spielt zwei synthetische Töne als lokale Schleife ab. Die Prüfung eines Core-Plans, die Ersatzrotation mit mehreren Titeln und der Neustart mit gespeichertem Plan stehen noch aus. Nur eine Komponente darf den jeweils nächsten Titel auswählen. Im Normalbetrieb gilt die Core-Reihenfolge, im Ersatzbetrieb ausschliesslich die lokale Rotation.
+Der [erste interne Test](TESTSTREAM.md) spielt zwei synthetische Töne als lokale Schleife ab. Der [isolierte Test](BETRIEB.md) prüft die Übergabe aus der [Programmplanung](CORE.md) und den Ersatzbetrieb getrennt vom laufenden Sender. Nur eine Komponente darf den jeweils nächsten Titel auswählen. Im Normalbetrieb gilt die Core-Reihenfolge, im Ersatzbetrieb ausschliesslich die lokale Rotation.
 
 ## Speicherbudget
 
