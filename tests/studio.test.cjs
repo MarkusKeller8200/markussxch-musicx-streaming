@@ -1413,11 +1413,12 @@ test("library checks eight at a time, resumes, filters issues and quotes correct
     return {ok:true,json:async()=>Object.fromEntries(ids.map(id=>[id,Number(id)===1?
      {grade:"yellow",cues:2,missing:["outro"]}:{grade:"green",cues:1,missing:[]}]))};
    }
-   return {ok:true,json:async()=>({tracks:url==="/api/imports"?[]:tracks,skipped:0})};
+   return {ok:true,json:async()=>({tracks:url==="/api/imports"?[]:tracks,skipped:0,analysisUnavailable:url==="/api/imports"})};
   }};
  el("order").value="artist";
  vm.runInNewContext(script,ctx);
  await new Promise(resolve=>setImmediate(resolve));
+ assert.match(el("coverage").textContent,/Analyse-Speicher nicht lesbar/);
  el("search").value="DJ";el("search").oninput();
  await el("checkSelection").onclick();
  assert.match(el("qualityStatus").textContent,/Gestoppt.*8 von 10/);

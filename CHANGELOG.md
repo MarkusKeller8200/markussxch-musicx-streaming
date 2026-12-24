@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### In Kürze
+
+Die Musikbibliothek bleibt sichtbar, wenn gespeicherte Prüfergebnisse beschädigt sind. Einen einzelnen fehlerhaften Eintrag kannst du über «Audio prüfen» neu berechnen. Deine MP3-Dateien bleiben unverändert.
+
+### Technik
+
+- Importliste, ID3-Prüfung und Audioanalyse behandeln beschädigte Cache-Einträge getrennt. Bei einem nicht lesbaren SQLite-Speicher erscheint ein Hinweis in der Bibliothek (#149, #151).
+
 ## [0.3.1] – 2026-12-24
 
 ### In Kürze

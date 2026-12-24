@@ -422,7 +422,7 @@
    }
    el("libraryTotals").textContent=fmt(all.length)+" Titel · "+fmt(Math.round(bytes/1e7)/100)+" GB";
    data.skipped+=imports.skipped;
-   el("coverage").textContent=fmt(all.filter(t=>t.cover).length)+" Cover · "+(el("genre").options.length-1)+" Genres · "+data.skipped+" übersprungen";
+   el("coverage").textContent=fmt(all.filter(t=>t.cover).length)+" Cover · "+(el("genre").options.length-1)+" Genres · "+data.skipped+" übersprungen"+(imports.analysisUnavailable?" · Analyse-Speicher nicht lesbar":"");
    filter();
   }catch{
    el("coverage").textContent="Katalog nicht erreichbar. Dashboard mit python dashboard.py neu starten.";
