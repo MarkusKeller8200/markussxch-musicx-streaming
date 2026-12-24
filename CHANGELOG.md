@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.3.1] – 2026-12-24
+
 ### In Kürze
 
 Der Sendemonitor zeigt, wie lange das Programm noch reicht und ob Ersatzmusik läuft. Die Berechnung zieht übersprungene Titelanfänge ab. Beim Übergang gleicht der Sender die Lautstärke abhängig von beiden Tonspuren an.
