@@ -19,6 +19,7 @@ DIGEST = r"[a-f0-9]{64}"
 ID = r"[A-Za-z0-9_.-]{1,128}"
 ROUTES = [
     ("GET", "/v1/status", "public", "Status"),
+    ("POST", "/v1/uploads/{sha256}", "worker", "Upload"),
     ("PUT", "/v1/tracks/{track_id}", "worker", "Track"),
     ("PUT", "/v1/media/{sha256}", "worker", "Audio"),
     ("GET", "/v1/media/{sha256}", "sender", "Audio"),
@@ -107,6 +108,9 @@ class Core:
         obj = json.loads(data) if verb != "GET" else {}
         if not isinstance(obj, dict):
             raise ValueError()
+        if kind == "Upload":
+            from transfer import receive
+            return receive(self, key, obj)
         if kind == "Plan":
             if verb == "GET":
                 p = self.radio.state["pending"]
@@ -134,7 +138,10 @@ class Core:
                 for cue in obj.get("cues",[]):
                     if not 0<=cue["pos_ms"]<obj["duration_ms"]:
                         raise ValueError()
-                db.execute("INSERT OR REPLACE INTO tracks VALUES (?,?)",(key,encode(obj)))
+                old = db.execute("SELECT data FROM tracks WHERE id=?", (key,)).fetchone()
+                if old and json.loads(old[0]) != obj:
+                    return 409, b"{}"
+                db.execute("INSERT OR IGNORE INTO tracks VALUES (?,?)",(key,encode(obj)))
                 return 200, encode({"upload":not (self.root/(sha+".mp3")).is_file()})
             if kind == "History":
                 return 200, encode([json.loads(r[0]) for r in db.execute(

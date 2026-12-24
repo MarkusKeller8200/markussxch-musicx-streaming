@@ -1,0 +1,6 @@
+# Combine with compose.standalone.yaml on the sender only.
+services:
+  sender:
+    networks: [radio, front]
+    environment:
+      MXT_CORE: ${MXT_CORE:?HTTPS URL of controller required}

@@ -7,6 +7,10 @@ import secrets
 import sys
 import subprocess
 
+import transfer
+import worker_analysis
+from station_api import atomic_bytes
+from urllib.error import HTTPError
 import music_library
 import smartmix
 import time
@@ -63,17 +67,37 @@ def schedule(sequence, target_ms=49*3600000):
 
 
 def publish(folder, fetch=request):
+    jobs = os.getenv("MXT_JOBS")
+    state = dict(done=0,total=0,remaining=0,errors=0,conflicts=0)
+    def report(**fields):
+        state.update(fields)
+        if jobs:
+            Path(jobs).mkdir(exist_ok=True, parents=True)
+            atomic_bytes(Path(jobs)/"progress.json",encode(dict(state,at=int(time.time()))))
+    try:
+        plan = build(folder, fetch, report)
+    except Exception as exc:
+        report(phase="Fehler",errors=1,conflicts=int(isinstance(exc,HTTPError) and exc.code==409))
+        raise
+    report(phase="Übertragen",done=state["total"],remaining=0)
+    return plan
+
+
+def build(folder, fetch, report):
     files = sorted(p for p in folder.rglob("*") if p.suffix.lower()==".mp3" and p.is_file())
     pool = {}
-    for f in files:
+    report(total=len(files),phase="Prüfen")
+    for index,f in enumerate(files):
+        report(done=index,phase="Prüfen",remaining=0)
         if f.is_symlink() or not f.resolve().is_relative_to(folder.resolve()) or not 0<f.stat().st_size<=MAX:
             raise ValueError("invalid media")
         data = f.read_bytes()
         sha = digest(data)
         if sha in pool:
             continue
-        result = json.loads(fetch("PUT","/v1/media/"+sha,data,"worker"))
-        ms = result["duration_ms"]
+        report(phase="Übertragung",remaining=len(data))
+        ms = transfer.upload(fetch,sha,data,lambda n: report(remaining=n))
+        report(phase="Analyse",remaining=0)
         if ms < 2000:
             raise ValueError("use tracks of at least 2 seconds")
         track = dict(track_id=sha[:24],sha256=sha,duration_ms=ms,schema_version="0.1")
@@ -81,11 +105,13 @@ def publish(folder, fetch=request):
         tags = music_library.read_track(f,allow_filename=False)
         tags.update(ms=ms,cues=tags.get("cues") or [])
         analysis = None
-        if tags.get("bpm") and ms>=30000:
+        if ms>=30000:
             try:
-                analysis = smartmix.analyse(f,tags)
+                analysis = worker_analysis.analyse(f,sha,tags)
             except (ValueError,KeyError,TypeError,OSError,subprocess.SubprocessError):
                 pass
+        if digest(f.read_bytes()) != sha:
+            raise ValueError("source changed")
         item = dict(track_id=track["track_id"],sha256=sha,in_ms=0,out_ms=ms,
                     title=tags.get("title","")[:120],artist=tags.get("artist","")[:120],
                     overlap_next_ms=min(4000,ms//4))

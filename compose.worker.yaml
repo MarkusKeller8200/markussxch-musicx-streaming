@@ -1,0 +1,6 @@
+# Optional external worker. No remote network shares are required.
+services:
+  import:
+    networks: [radio, front]
+    environment:
+      MXT_CORE: ${MXT_CORE:?HTTPS URL of controller required}

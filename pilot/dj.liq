@@ -1,5 +1,7 @@
 settings.log.file.set(false)
 settings.log.stdout.set(true)
+# Keep two processing frames comfortably below the 40 ms timing budget.
+settings.frame.duration.set(0.01)
 
 def following()
   path = process.read("python3 /opt/musicx/next_track.py")

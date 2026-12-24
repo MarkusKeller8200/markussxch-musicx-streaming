@@ -493,3 +493,5 @@ main#dashboard select option:disabled{color:#8899ad}
 #info summary{cursor:pointer;color:var(--green);font-weight:600}
 #info pre{max-height:24rem;overflow:auto;white-space:pre-wrap;font-size:14px}
 #info #versions:not(:empty){margin-bottom:1rem;color:var(--soft)}
+
+#studioLyrics pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:8rem;overflow:auto;font:inherit;line-height:1.45}

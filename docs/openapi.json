@@ -432,6 +432,106 @@
           }
         }
       }
+    },
+    "/v1/uploads/{sha256}": {
+      "post": {
+        "summary": "worker · Stand abfragen oder nächsten Block senden",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "size"
+                ],
+                "properties": {
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 67108864
+                  },
+                  "chunk": {
+                    "type": "string",
+                    "contentEncoding": "base64"
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "checksum": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "dependentRequired": {
+                  "chunk": [
+                    "offset",
+                    "checksum"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Byteposition, nach erfolgreicher Prüfung auch Dauer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "offset"
+                  ],
+                  "properties": {
+                    "offset": {
+                      "type": "integer"
+                    },
+                    "duration_ms": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eingabe ungültig"
+          },
+          "403": {
+            "description": "Keine Berechtigung"
+          },
+          "404": {
+            "description": "Nicht vorhanden"
+          },
+          "409": {
+            "description": "Konflikt"
+          },
+          "413": {
+            "description": "Zu gross"
+          },
+          "503": {
+            "description": "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
     }
   },
   "components": {
