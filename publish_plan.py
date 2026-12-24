@@ -7,6 +7,7 @@ import secrets
 import sys
 import subprocess
 
+import dj_tags
 import transfer
 import worker_analysis
 from station_api import atomic_bytes
@@ -96,14 +97,16 @@ def build(folder, fetch, report):
         if sha in pool:
             continue
         report(phase="Übertragung",remaining=len(data))
-        ms = transfer.upload(fetch,sha,data,lambda n: report(remaining=n))
+        receipt = transfer.upload(fetch,sha,data,lambda n: report(remaining=n))
+        ms = receipt["duration_ms"]
         report(phase="Analyse",remaining=0)
         if ms < 2000:
             raise ValueError("use tracks of at least 2 seconds")
         track = dict(track_id=sha[:24],sha256=sha,duration_ms=ms,schema_version="0.1")
-        fetch("PUT","/v1/tracks/"+track["track_id"],encode(track),"worker")
         tags = music_library.read_track(f,allow_filename=False)
-        tags.update(ms=ms,cues=tags.get("cues") or [])
+        tags.update(ms=ms,**dj_tags.read(f,ms))
+        if not tags.get("bpm") and tags["grid"]:
+            tags["bpm"] = tags["grid"]["bpm"]
         analysis = None
         if ms>=30000:
             try:
@@ -112,6 +115,13 @@ def build(folder, fetch, report):
                 pass
         if digest(f.read_bytes()) != sha:
             raise ValueError("source changed")
+        if analysis:
+            period = 60/analysis["bpm"]
+            track["analysis"] = dict(version=worker_analysis.VERSION,bpm=analysis["bpm"],
+                intro=analysis["intro"],outro=min(analysis["outro"],ms/1000),
+                phase_in=analysis["in"]["phase"]%period,phase_out=analysis["out"]["phase"]%period)
+        if receipt.get("track_checksum") != digest(encode(track)):
+            fetch("PUT","/v1/tracks/"+track["track_id"],encode(track),"worker")
         item = dict(track_id=track["track_id"],sha256=sha,in_ms=0,out_ms=ms,
                     title=tags.get("title","")[:120],artist=tags.get("artist","")[:120],
                     overlap_next_ms=min(4000,ms//4))

@@ -15,6 +15,8 @@ def evaluate(lines):
     first = final = None
     cpu, free, reserve, sender, ram = [],[],[],[],[]
     io = {}
+    cores = []
+    timestamps = []
     warnings = set()
     samples = 0
     mixes = []
@@ -37,6 +39,9 @@ def evaluate(lines):
             warnings.add("Statuslücke")
         if "free_percent" in row:
             samples+=1
+            if "time" in row:
+                timestamps.append(number(row["time"]))
+            cores.extend(number(v) for k,v in row["cpu"].items() if k.startswith("cpu") and k[3:].isdigit())
             free.append(number(row["free_percent"]))
             if "cpu" in row["cpu"]:
                 cpu.append(number(row["cpu"]["cpu"]))
@@ -57,6 +62,9 @@ def evaluate(lines):
         raise ValueError("inconsistent run")
     if len(reserve)!=samples+1 or len(cpu)!=samples or not ram or len(io)!=4:
         warnings.add("Messwerte fehlen")
+    times=[first["time"],*timestamps,final["time"]]
+    if len(timestamps)!=samples or any(not 0<=b-a<=20 for a,b in zip(times,times[1:])):
+        warnings.add("Messlücke")
     if not reserve or reserve[0]<48*3600000:
         warnings.add("Startreserve unter 48 h")
     p95=sorted(cpu)[math.ceil(.95*len(cpu))-1] if cpu else None
@@ -70,6 +78,7 @@ def evaluate(lines):
                 cpu_p95=p95,free=min(free+sender),slow=number(final["slowest_kbit_s"]),
                 hours=round(reserve[0]/3600000,2) if reserve else None,
                 tb=number(final["projected_tb_30_days"]),ram_mib=min(ram)//1024 if ram else None,
+                cpu_max=max(cpu,default=None),core_max=max(cores,default=None),
                 io=io,mix_max=max(mixes,default=None),warnings=sorted(warnings))
 
 
@@ -77,19 +86,20 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("logs",nargs="+",type=Path)
     args=parser.parse_args()
-    print("| Lauf | Hörer | Sekunden | CPU p95 % | RAM frei MiB (min.) | Platz frei % (min.) | Startpuffer h | kbit/s (min.) | Mix max. ms | TB/30 Tage | Befund |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    print("| Lauf | Hörer | Sekunden | CPU p95 % | CPU max. % | Kern max. % | Lesen KiB | Schreiben KiB | RAM frei MiB (min.) | Platz frei % (min.) | Startpuffer h | kbit/s (min.) | Mix max. ms | TB/30 Tage | Befund |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     failed=False
     for index,path in enumerate(args.logs,1):
         try:
             with path.open(encoding="utf8") as f:
                 r=evaluate(f)
             failed |= bool(r["warnings"])
-            values=[index]+[r[k] for k in ("clients","seconds","cpu_p95","ram_mib","free","hours","slow","mix_max","tb")]
+            values=[index]+[r[k] for k in ("clients","seconds","cpu_p95","cpu_max","core_max","ram_mib","free","hours","slow","mix_max","tb")]
+            values[6:6]=[r["io"].get("read_kib"),r["io"].get("write_kib")]
             print("| "+" | ".join("–" if x is None else str(x) for x in values)+" | "+
                   (", ".join(r["warnings"]) or "Messwerte unauffällig")+" |")
         except (OSError,ValueError,KeyError,TypeError,OverflowError):
-            print(f"| {index} | – | – | – | – | – | – | – | – | – | Messung unvollständig |")
+            print(f"| {index} | – | – | – | – | – | – | – | – | – | – | – | – | – | Messung unvollständig |")
             failed=True
     print("\nKurztests belegen keinen Dauerbetrieb. Mixfristen, OOM und externe Erreichbarkeit separat beurteilen.")
     return int(failed)

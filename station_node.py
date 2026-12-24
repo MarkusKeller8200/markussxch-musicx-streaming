@@ -177,7 +177,7 @@ def crossfade(old,new):
     return new.tobytes()
 
 
-def pcm(root, entry, tail=b"", measured=None):
+def pcm(root, entry, tail=b"", measured=None, mixer=crossfade):
     """Stream stereo PCM with a bounded linear overlap, holding only the outgoing tail."""
     path = root/(entry["sha256"]+".mp3")
     frames = samples(entry["out_ms"]-entry["in_ms"])
@@ -195,7 +195,9 @@ def pcm(root, entry, tail=b"", measured=None):
                 old = array.array("h",tail)
                 new = array.array("h",proc.stdout.read(len(tail)))
                 started = time.monotonic()
-                mixed = crossfade(old,new)
+                mixed = mixer(old,new)
+                if len(mixed) != len(tail):
+                    raise ValueError("wrong overlap size")
                 elapsed = round(1000*(time.monotonic()-started),2)
                 if measured:
                     measured(elapsed)

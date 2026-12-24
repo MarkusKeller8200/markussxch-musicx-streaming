@@ -41,7 +41,7 @@ class TransferTest(unittest.TestCase):
                 transfer.upload(self.fetch,self.sha,self.data,abort)
             self.assertFalse((self.root/(self.sha+".mp3")).exists())
             for _ in range(2):
-                self.assertEqual(transfer.upload(self.fetch,self.sha,self.data,lambda n:None),46000)
+                self.assertEqual(transfer.upload(self.fetch,self.sha,self.data,lambda n:None)["duration_ms"],46000)
         self.assertEqual(self.offsets,[0,transfer.BLOCK])
         self.assertEqual((self.root/(self.sha+".mp3")).read_bytes(),self.data)
 
@@ -67,6 +67,22 @@ class TransferTest(unittest.TestCase):
         self.assertEqual(send(),409)
         self.assertEqual(send(cues=[{"pos_ms":10}]),200)
 
+    def test_analysis_version_and_conflict(self):
+        uid=self.sha[:24]
+        def send(**fields):
+            info=dict(version="audio-1",bpm=120,phase_in=0,phase_out=.2,intro=1,outro=16)
+            info.update(fields)
+            body=encode(dict(track_id=uid,sha256=self.sha,duration_ms=20000,schema_version="0.1",analysis=info))
+            return self.core.dispatch("PUT","/v1/tracks/"+uid,self.auth,body)[0]
+        with patch.object(self.core.radio,"duration",return_value=20000):
+            self.assertEqual(send(version="old"),400)
+            self.assertEqual(send(outro=23),400)
+            self.assertEqual(send(),200)
+            self.assertEqual(send(),200)
+            self.assertEqual(send(intro=2),409)
+        with patch.object(self.core.radio,"duration",return_value=20100):
+            self.assertEqual(send(),400)
+
     def test_cache(self):
         path=self.root/"track.mp3"
         path.write_bytes(self.data)
@@ -80,6 +96,33 @@ class TransferTest(unittest.TestCase):
             (self.root/(self.sha+".json")).write_bytes(b"{")
             run()
             self.assertEqual(analyse.call_count,2)
+
+    def test_cached_grid_avoids_second_decode(self):
+        path=self.root/"track.mp3"
+        path.write_bytes(self.data)
+        with patch.dict(os.environ,MXT_JOBS=str(self.root)), patch("audio_analysis.analyse",
+                return_value={"audioCheck":{"status":"ok"}}) as analyse, patch(
+                "smartmix.analyse",return_value={"bpm":120}) as grid:
+            for _ in range(2):
+                result=worker_analysis.analyse(path,self.sha,dict(ms=41000,bpm=120))
+                self.assertEqual(result["bpm"],120)
+            analyse.assert_called_once()
+            grid.assert_called_once()
+
+    def test_prepared(self):
+        import array
+        from mix_benchmark import render
+        def mix(mode, cue=1, value=100):
+            return render(self.root,mode,[cue],array.array("h",[value,40]*20),array.array("h",[30,90]*20))
+        live = mix("live")[0]
+        self.assertEqual(mix("prepared")[1],"fallback")
+        self.assertEqual(mix("prepare")[0],live)
+        self.assertEqual(mix("prepared"),(live,"hit"))
+        self.assertEqual(mix("hybrid"),(live,"live"))
+        self.assertEqual(mix("prepared",cue=2)[1],"fallback")
+        self.assertEqual(mix("prepared",value=101)[1],"fallback")
+        next(self.root.glob("*.pcm")).write_bytes(b"corrupt")
+        self.assertEqual(mix("prepared"),(mix("simple")[0],"fallback"))
 
     def test_permission(self):
         uid = self.sha[:24]

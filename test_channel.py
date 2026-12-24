@@ -61,7 +61,9 @@ def prepare(a,b,folder,sample):
     info = dict(current=a,queue=[b],mix=mix)
     try:
         detail,pcm = shadow_mix.render(info,mode,raw=True)
-    except (ValueError,TypeError,KeyError,subprocess.SubprocessError):
+        if not pcm or len(pcm)%8:
+            raise ValueError("incomplete stereo frame")
+    except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError):
         info["mix"] = dict(pair=dict(end=a["ms"]/1000,start=0,fade=4,next=smartmix.media(b)))
         detail,pcm = shadow_mix.render(info,"classic",raw=True)
         detail["reason"] = "Ersatzblende nach Fehler"

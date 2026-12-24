@@ -9,6 +9,13 @@ import live_check
 
 
 class StatusTest(unittest.TestCase):
+    def test_source_change_breaks_continuity(self):
+        rows=[dict(time=i*60,source=s,ms=live_check.TARGET+1000*i) for i,s in enumerate("aaabbaa")]
+        result=live_check.summary(rows)
+        self.assertEqual(result["source_changes"],2)
+        self.assertEqual(result["longest_ok_seconds"],120)
+        self.assertFalse(result["passed"])
+
     def test_managed_resume_and_disarm(self):
         with tempfile.TemporaryDirectory() as tmp, patch("musicx_launcher.HOME",Path(tmp)), \
                 patch("rolling.STATE",Path(tmp)/"rolling.json"), patch("live_check.time.time",return_value=1060):

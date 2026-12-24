@@ -1,4 +1,5 @@
 """Private, resumable Core transfer. Core dispatch serialises mutations."""
+from contextlib import closing
 import base64
 import json
 import os
@@ -18,7 +19,18 @@ def receive(core, sha, job):
     if dest.exists():
         if dest.stat().st_size != size:
             return 409, b"{}"
-        return 200, encode(dict(offset=size, duration_ms=core.radio.duration(sha)))
+        reply = dict(offset=size, duration_ms=core.radio.duration(sha))
+        with closing(core.db()) as db:
+            uid = sha[:24]
+            row = db.execute("SELECT data FROM tracks WHERE id=?", (uid,)).fetchone()
+            if row:
+                track = json.loads(row[0])
+                version = db.execute("SELECT data FROM analyses WHERE track=? AND version=?",
+                                     (uid,"audio-1")).fetchone()
+                if version:
+                    track["analysis"] = json.loads(version[0])
+                reply["track_checksum"] = digest(encode(track))
+        return 200, encode(reply)
     offset = part.stat().st_size if part.exists() else 0
     if offset > size or part.is_symlink():
         return 409, b"{}"
@@ -72,4 +84,4 @@ def upload(fetch, sha, data, progress):
             time.sleep(max(0, len(block)/rate-(time.monotonic()-start)))
     if reply["offset"] != size:
         raise ValueError("file size mismatch")
-    return reply["duration_ms"]
+    return reply

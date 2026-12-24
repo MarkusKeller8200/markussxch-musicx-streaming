@@ -1460,3 +1460,19 @@ test("library checks eight at a time, resumes, filters issues and quotes correct
  assert.deepEqual(ids,[tracks[2].id,tracks[0].id,tracks[10].id]);
  assert.equal(el("appendSet").disabled,true);
 });
+
+test("listener lyrics follow buffer and disappear on pause and change",()=>{
+ const src=fs.readFileSync(path.join(__dirname,"../site/player.js"),"utf8");
+ const fields={};
+ const ctx={$:id=>fields[id]??={},performance:{now:()=>0},stamp:String,
+   timing:{at:0,position:6,end:20,fade:4,length:20},
+   player:{currentTime:3,buffered:{length:1,end:()=>6},paused:false}};
+ vm.runInNewContext(src.slice(src.indexOf("let words"),src.indexOf("setInterval(paintTime")),ctx);
+ vm.runInNewContext('words={lines:[[2000,"<b>Test"],[5000,"Später"]]};paintTime()',ctx);
+ assert.equal(fields.words.textContent,"<b>Test");
+ ctx.player.paused=true;
+ ctx.paintTime();
+ assert.equal(fields.words.hidden,true);
+ vm.runInNewContext("words={};paintTime()",ctx);
+ assert.equal(fields.words.textContent,"");
+});

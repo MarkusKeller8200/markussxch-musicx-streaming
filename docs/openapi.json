@@ -506,6 +506,10 @@
                     },
                     "duration_ms": {
                       "type": "integer"
+                    },
+                    "track_checksum": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
                     }
                   }
                 }
@@ -560,6 +564,47 @@
           "duration_ms": {
             "type": "integer",
             "minimum": 1
+          },
+          "analysis": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Sekunden ab Titelanfang, Phasen innerhalb der Beatperiode. Nur nach vollständigem Upload.",
+            "required": [
+              "version",
+              "bpm",
+              "intro",
+              "outro",
+              "phase_in",
+              "phase_out"
+            ],
+            "properties": {
+              "version": {
+                "const": "audio-1"
+              },
+              "bpm": {
+                "type": "number",
+                "minimum": 40,
+                "maximum": 300
+              },
+              "intro": {
+                "type": "number",
+                "minimum": 0
+              },
+              "outro": {
+                "type": "number",
+                "minimum": 0
+              },
+              "phase_in": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1.5
+              },
+              "phase_out": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1.5
+              }
+            }
           }
         },
         "example": {

@@ -28,19 +28,29 @@ def analyse(path, sha, tags):
                 estimate = value
         except (ValueError, TypeError, KeyError, OSError, RecursionError):
             pass
+    started = time.monotonic()
+    if estimate is not None and "result" in job:
+        result = job["result"]
+        if digest(encode([source,estimate,result])) == job.get("result_checksum"):
+            if result:
+                tags["bpm"] = tags.get("bpm") or result["bpm"]
+            return result
     if estimate is None:
-        start = time.monotonic()
         estimate = audio_analysis.analyse(path, tags.get("bpm"), ms)
         if digest(path.read_bytes()) != sha:
             raise ValueError("media changed during analysis")
-        if target:
-            target.parent.mkdir(exist_ok=True, parents=True)
-            atomic_bytes(target, encode(dict(source=source, analysis=estimate,
-                checksum=digest(encode([source,estimate])), seconds=round(time.monotonic()-start,3))))
-    if estimate.get("audioCheck",{}).get("status") != "ok":
-        return None
-    measured = smartmix.library_info(tags, estimate)
-    if measured:
-        tags["bpm"] = measured["bpm"]
-        return smartmix.verify_grid(path, tags, measured)
-    return smartmix.analyse(path,tags) if tags.get("bpm") else None
+    result = None
+    if (estimate.get("audioCheck") or {}).get("status") == "ok":
+        measured = smartmix.library_info(tags, estimate)
+        if measured:
+            tags["bpm"] = measured["bpm"]
+            result = smartmix.verify_grid(path, tags, measured)
+        elif tags.get("bpm"):
+            result = smartmix.analyse(path,tags)
+    if target:
+        target.parent.mkdir(exist_ok=True, parents=True)
+        atomic_bytes(target, encode(dict(source=source, analysis=estimate, result=result,
+            checksum=digest(encode([source,estimate])),
+            result_checksum=digest(encode([source,estimate,result])),
+            seconds=round(time.monotonic()-started,3))))
+    return result

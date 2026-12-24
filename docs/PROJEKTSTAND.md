@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+24.12.2026 · **0.4.0 in Entwicklung** · [Prüfstand und Entscheide](pruefung/ABNAHME-040.md). Blocktransfer, lokale Analyse, optionale getrennte Hosts, Songtexte und Mixvergleich. Der Windows-Langzeittest enthält einen Quellenwechsel. Für die Abnahme bleiben ein neuer durchgehender Lauf, die Hörproben, die NAS-Messungen, der externe Taktvertrag und die Actions-Berechtigung offen. Kein Release.
+
 24.12.2026 · **Entwicklung 0.4.0** · Teil von #149 und #151. Defekte Einträge im lokalen Prüf- und Analysespeicher werden einzeln übersprungen. Ein nicht lesbarer SQLite-Speicher verhindert die Anzeige der importierten Titel nicht mehr. Einzelne ungültige Analysen lassen sich über «Audio prüfen» erneut berechnen. Die Anwendung überschreibt keine defekte Datenbank. Import, Wiederanlauf und Hörprobe mit eigenen Dateien bleiben zur Abnahme offen.
 
 24.12.2026 · **Version 0.3.1** · Softwareumfang freigegeben, alle Issues des Meilensteins geschlossen. [Linux-Test](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/51415548560) mit Senderausfall und Wiederanlauf bestanden. Die Grenzen der Abnahme sind im [Prüfplan](pruefung/NAS-PILOT.md) dokumentiert. Für 0.4.0 zuerst MP3-Import und lokale Analyse (#110, #149, #151) abgleichen. NAS-Vergleich und VPS-Bedarf folgen separat (#196, #180).
