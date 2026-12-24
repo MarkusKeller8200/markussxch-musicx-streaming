@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 24.12.2026
 
+24.12.2026 · **Entwicklung 0.4.0** · Teil von #149 und #151. Defekte Einträge im lokalen Prüf- und Analysespeicher werden einzeln übersprungen. Ein nicht lesbarer SQLite-Speicher verhindert die Anzeige der importierten Titel nicht mehr. Einzelne ungültige Analysen lassen sich über «Audio prüfen» erneut berechnen. Die Anwendung überschreibt keine defekte Datenbank. Import, Wiederanlauf und Hörprobe mit eigenen Dateien bleiben zur Abnahme offen.
+
 24.12.2026 · **Version 0.3.1** · Softwareumfang freigegeben, alle Issues des Meilensteins geschlossen. [Linux-Test](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/51415548560) mit Senderausfall und Wiederanlauf bestanden. Die Grenzen der Abnahme sind im [Prüfplan](pruefung/NAS-PILOT.md) dokumentiert. Für 0.4.0 zuerst MP3-Import und lokale Analyse (#110, #149, #151) abgleichen. NAS-Vergleich und VPS-Bedarf folgen separat (#196, #180).
 
 **Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) gehören zu 0.4.0. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.

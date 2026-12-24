@@ -75,7 +75,11 @@ def listing():
         except (OSError, ValueError, IndexError):
             skipped += 1
     rows = [public(t) for t in tracks]
-    audio_analysis.attach(QUALITY, tracks, rows)
+    try:
+        audio_analysis.attach(QUALITY, tracks, rows)
+    except sqlite3.Error:
+        # The MP3s and their embedded tags remain readable without the optional index.
+        return dict(tracks=rows, skipped=skipped, analysisUnavailable=True)
     return dict(tracks=rows, skipped=skipped)
 
 
@@ -116,7 +120,11 @@ def quality_catalog():
             for track, row in zip(catalog["tracks"], result["tracks"]):
                 entry = cached.get(track["id"])
                 if entry and entry[:2] == (track["size"], track["stamp"]):
-                    row["check"] = json.loads(entry[2])
+                    check = audio_analysis.cached_object(entry[2])
+                    if (check and check.get("grade") in ("green","yellow","red","error")
+                            and isinstance(check.get("missing"),list)
+                            and all(isinstance(k,str) for k in check["missing"])):
+                        row["check"] = check
         except (sqlite3.Error, ValueError):
             pass  # The original catalogue stays usable without the quality cache.
     return result

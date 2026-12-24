@@ -1,5 +1,7 @@
 # MusiCXtream
 
+**In Entwicklung für 0.4.0** · Die Musikbibliothek zeigt importierte Titel auch dann an, wenn der lokale Analysespeicher nicht lesbar ist. Nach einem fehlerhaften Eintrag kannst du die betroffene Datei mit «Audio prüfen» erneut analysieren. Die Originaldatei bleibt unverändert.
+
 **Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) gehören zu 0.4.0. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
 
 [Standalone auf NAS oder Linux testen](docs/pruefung/NAS-PILOT.md) · Testmusik erzeugen, Sendemonitor und Ersatzton prüfen und Lastmessungen vergleichen.

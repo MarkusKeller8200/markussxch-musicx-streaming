@@ -202,6 +202,48 @@ def analyse(path, bpm, ms):
     return result
 
 
+def cached_object(payload):
+    """A corrupt cache entry is a miss for that track only."""
+    try:
+        data = json.loads(payload)
+        if isinstance(data,dict):
+            json.dumps(data,allow_nan=False)
+            return data
+    except (ValueError,TypeError,RecursionError):
+        pass
+    return None
+
+
+def valid_analysis(data):
+    if not data:
+        return False
+    if not all(data.get(k) is None or type(data[k]) in (int,float) for k in ("intro","outro","bpm","seconds")):
+        return False
+    for k in ("grid","phrase","downbeat"):
+        obj = data.get(k)
+        if obj is not None and (not isinstance(obj,dict) or type(obj.get("first")) not in (int,float)):
+            return False
+    grid = data.get("grid")
+    if grid is not None:
+        if any(type(grid.get(k)) not in (int,float) for k in ("last","driftMs")):
+            return False
+        if grid.get("stable"):
+            strength = data.get("strength")
+            if (not isinstance(data.get("structure"),dict) or not data.get("seconds")
+                    or not data.get("bpm") or "downbeat" not in data
+                    or not isinstance(strength,list) or len(strength)!=2
+                    or any(type(s) not in (int,float) for s in strength)):
+                return False
+    # Older grid-only estimates remain usable until a decoder check is requested.
+    if "audioCheck" not in data:
+        return isinstance(data.get("structure"),dict)
+    check = data["audioCheck"]
+    if not isinstance(check,dict) or check.get("status") not in ("ok","warning","unreadable"):
+        return False
+    issues = check.get("issues",[])
+    return isinstance(issues,list) and all(isinstance(issue,str) for issue in issues)
+
+
 def attach(cache, tracks, rows):
     if not cache.is_file():
         return
@@ -217,7 +259,9 @@ def attach(cache, tracks, rows):
     for t,row in zip(tracks,rows):
         entry = entries.get(t["id"])
         if entry and entry[:2] == (t["size"],t["stamp"]):
-            row["analysis"] = json.loads(entry[2])
+            data = cached_object(entry[2])
+            if valid_analysis(data):
+                row["analysis"] = data
 
 
 def cached(cache, track, path, *, refresh=False):
