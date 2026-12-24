@@ -1,6 +1,16 @@
 # MusiCXtream · Test auf NAS und Linux
 
-Stand 23.12.2026 · [Einrichtung](../plan/STANDALONE.md) · [Architektur](../KONZEPT-SELF-HOSTING.md) · #180, #194, #195, #196
+**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Offen sind der Offline-Test der gesamten Installation, der Rückweg zum Windows-Piloten (#194) und die Hörprobe mit eigenen Titeln (#195). Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) gehören zu 0.4.0. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
+
+Stand 24.12.2026 · [Einrichtung](../plan/STANDALONE.md) · [Architektur](../KONZEPT-SELF-HOSTING.md) · #180, #194, #195, #196
+
+## Softwareabnahme 0.3.1
+
+- [ ] Auf einem getrennten Linux-Testhost nach dem Build das Internet sperren. Import, Planung, Neustart, WebApp und Player prüfen.
+- [ ] Den Windows-Piloten mit den bisherigen Startbefehlen und eigenen Testdaten wieder starten.
+- [ ] Übergänge mit freigegebenen eigenen Titeln anhören. Pegelsprünge, Stille und Tempoabweichungen dokumentieren.
+
+Für diese Prüfungen genügt ein separater Testrechner. Die folgenden NAS-Messungen und der VPS-Vergleich sind für 0.4.0 vorgesehen.
 
 ## Entscheide für die Erprobung
 
@@ -68,14 +78,14 @@ Der Bericht gibt je Datei eine Zeile in Eingabereihenfolge aus. Rückgabewert 1 
 
 ## Dauerlauf und Entscheid
 
-Mit einem frischen Plan auf dem geeigneteren Gerät 72 Stunden unter der gewählten Last messen. Zuerst den Core für 48 Stunden anhalten und den lokalen Arbeitsrechner trennen. Die WebApp während dieser Messung für die Statusabfrage laufen lassen. Danach Core starten und vor Ablauf der Reserve erneut importieren. Die Messung läuft weiter. Einen unabhängigen Hörer ausserhalb des Hosts zusätzlich beobachten.
+Mit einem frischen Plan auf dem geeigneteren Gerät 72 Stunden mit mindestens zehn gleichzeitigen Hörern messen. Zuerst den Core für 48 Stunden anhalten und den lokalen Arbeitsrechner trennen. Die WebApp während dieser Messung für die Statusabfrage laufen lassen. Danach Core starten und vor Ablauf der Reserve erneut importieren. Die Messung läuft weiter. Einen unabhängigen Hörer ausserhalb des Hosts zusätzlich beobachten.
 
 ```sh
 python3 pilot_measure.py --standalone --clients 10 --seconds 259200 --output dauer.jsonl
 python3 pilot_report.py dauer.jsonl
 ```
 
-Die 10 Hörer sind ein Beispiel. Für ein realistisches Profil die höchste unauffällige Stufe und den erwarteten Bedarf berücksichtigen. Den Referenzbestand mit etwa 1610 Titeln und 23 GB separat von den Testtönen prüfen. Nur aggregierte Messdaten weitergeben.
+Zehn gleichzeitige Hörer sind das Minimum für die gesamten 72 Stunden. Besteht das System die Kurzprüfung mit zehn Hörern nicht, zuerst den Engpass untersuchen. Die Kurzstufen mit 50 und 100 Hörern dienen zur Ermittlung der Reserve. Den Referenzbestand mit etwa 1610 Titeln und 23 GB separat von den Testtönen prüfen. Nur aggregierte Messdaten weitergeben.
 
 | Befund | DS918+ | DS1817+ | VPS bei Bedarf |
 | --- | --- | --- | --- |

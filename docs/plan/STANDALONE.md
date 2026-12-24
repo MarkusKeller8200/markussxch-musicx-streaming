@@ -47,7 +47,7 @@ radio restart sender
 
 Bei Updates vor dem Build den Stempel erneuern. Vor Rückbau beide Volumes konsistent sichern, Wiederherstellung in einem eigenen Testprojekt prüfen. `radio down` behält die benannten Volumes. Für den Rückweg bisherigen Windows-Checkout und dessen eigene Daten mit den [Startbefehlen](../../README.md) verwenden. Keine Testdaten in den laufenden Sender übernehmen.
 
-## Messprotokoll für NAS und VPS
+## Messprotokoll für NAS und VPS in 0.4.0
 
 Den gleichen Bestand und dieselben Testtitel auf DS918+ und DS1817+ verwenden. Beide haben gemäss Inventar vier Kerne und 16 GB RAM und stehen am selben Standort. Vorab DSM- und Container-Manager-Version, Compose-Unterstützung, Speichertest, freie Kapazität, USV, Upload und normale Hintergrundlast dokumentieren. Projektordner mit relativen Mounts übernehmen, Container Manager und Compose-Konfiguration abgleichen, Neustart und Rechte prüfen. Wo der Projektimport die Variablen nicht übernimmt, die obigen Compose-Befehle mit expliziter Umgebungsdatei verwenden.
 
@@ -56,7 +56,7 @@ Den gleichen Bestand und dieselben Testtitel auf DS918+ und DS1817+ verwenden. B
 | Leerlauf und Radio mit Monitor | CPU je Kern und Dienst, verfügbarer RAM, I/O, Netz, Renderzeit, Restpuffer, freier Platz auf beiden Volumes |
 | Import und paralleles Backup | Spitzen separat, Mixfristen, lokale Analyse gegen Analyse auf dem Host |
 | 1, 10, 50, 100 Hörer | Erst im isolierten Netz MXT_CLIENTS=110 setzen und Icecast neu erstellen. Standardlimit 12. Bei Fehlern abbrechen |
-| 72 h auf besserem NAS | Darin 48 h mit bestätigter Reserve ohne Controller und Arbeitsrechner. Audio extern auf Stille, Lücken und Metadaten prüfen. Danach neue Revision, Ereignisse und Wiederanlauf prüfen |
+| 72 h auf besserem NAS | Durchgehend mindestens zehn gleichzeitige Hörer. Davon 48 h mit bestätigter Reserve ohne Controller und Arbeitsrechner. Audio extern auf Stille, Lücken und Metadaten prüfen. Danach neue Revision, Ereignisse und Wiederanlauf prüfen |
 | VPS bei Bedarf | Dasselbe Profil mit 48 h Ziellast, Traffic, Kosten und Standortausfall vergleichen |
 
 ```sh

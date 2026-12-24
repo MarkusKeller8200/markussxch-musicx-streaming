@@ -1,5 +1,7 @@
 # MusiCXtream
 
+**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Offen sind der Offline-Test der gesamten Installation, der Rückweg zum Windows-Piloten (#194) und die Hörprobe mit eigenen Titeln (#195). Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) gehören zu 0.4.0. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
+
 [Standalone auf NAS oder Linux testen](docs/pruefung/NAS-PILOT.md) · Testmusik erzeugen, Sendemonitor und Ersatzton prüfen und Lastmessungen vergleichen.
 
 **Entwicklung 0.3.1** · [Standalone installieren und testen](docs/plan/STANDALONE.md) · [API v1](docs/API.md) · Im Dashboard zeigt «Hilfe & Info» Version, Änderungen und Lizenzen.

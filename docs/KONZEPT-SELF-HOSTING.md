@@ -1,6 +1,8 @@
 # MusiCXtream auf einem Server, auf NAS und mit externem Relay
 
-Stand 23.12.2026 · Entwurf für 0.3.1 und Folgeversionen · [#177](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/177)
+**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Offen sind der Offline-Test der gesamten Installation, der Rückweg zum Windows-Piloten (#194) und die Hörprobe mit eigenen Titeln (#195). Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) gehören zu 0.4.0. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
+
+Stand 24.12.2026 · Entwurf für 0.3.1 und Folgeversionen · [#177](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/177)
 
 **Planung.** Zuerst eine unabhängige Installation auf einem Gerät nachweisen. Danach zwei wenig ausgelastete NAS am selben Standort vergleichen und getrennte Rollen testen. Über einen VPS erst nach den Messungen entscheiden. Dieser Entwurf ersetzt die Annahme in [Ausspielung und Kapazität](KONZEPT.md), dass der erste Pilot einen VPS benötigt. Er gibt weder eine Bestellung noch eine öffentliche Freischaltung frei.
 
@@ -63,7 +65,7 @@ flowchart LR
 
 1. Auf beiden Geräten denselben Testplan, dieselben Mixmarken und denselben Encoder verwenden. Leerlauf, Stream, Dashboard, Planwechsel, Synchronisation, paralleles Backup und Auslagerung an den PC vergleichen. Die Rollenverteilung bleibt bis zur Messung offen.
 2. Über einen isolierten Testausgang 1, 10, 50 und 100 Clients simulieren. 250 und 500 erst nach Anhebung des Testlimits und ausreichender Reserve. CPU je Kern und Dienst, RAM, I/O, Speicher, Renderfristen, Puffer, Stille, Unterbrüche und Netzlast protokollieren.
-3. **Abnahmevorschlag:** 72 Stunden Dauerbetrieb einschliesslich mindestens 48 Stunden unter Ziellast. Keine lastbedingten Audiolücken, verpassten Mixfristen oder Speicherabbrüche. Mindestens 20 % Speicherplatz frei und im 95. Perzentil höchstens 75 % CPU-Last. Spitzen und einzelne ausgelastete Kerne gesondert bewerten.
+3. **Abnahmevorschlag:** 72 Stunden mit mindestens zehn gleichzeitigen Hörern, davon 48 Stunden ohne Core und Arbeitsrechner. Keine lastbedingten Audiolücken, verpassten Mixfristen oder Speicherabbrüche. Mindestens 20 % Speicherplatz frei und im 95. Perzentil höchstens 75 % CPU-Last. Spitzen und einzelne ausgelastete Kerne gesondert bewerten.
 4. Controller und PC abschalten. Den Nachweis von 48 Stunden autonomem Programm getrennt vom verkürzten Test der Ersatzrotation führen. Neustart aus lokalem Zustand, defekte Übertragung und Wiederkehr prüfen. Bei Engpässen zuerst Vorberechnung und Prioritäten anpassen.
 
 | Störung | Erwartetes Verhalten und Grenze |
@@ -99,7 +101,8 @@ Bestehende Grundlagen: [#177](https://github.com/MarkusKeller8200/markussxch-mus
 | --- | --- |
 | [0.3.1](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/14) | [#194](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/194) Unabhängigen Betrieb ohne private Dienste und ohne TagStudioSX prüfen |
 | [0.3.1](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/14) | [#195](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/195) Standalone mit Docker Compose vollständig auf einem Linux-Host starten |
-| [0.3.1](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/14) | [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196) Synology-Pilot mit Container Manager auf zwei NAS vergleichen |
+| [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) | [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196) Synology-Pilot mit Container Manager auf zwei NAS vergleichen |
+| [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) | [#180](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/180) VPS-Bedarf nach den NAS-Messungen beurteilen |
 | [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) | [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197) Getrennten Controller und autonomen Sender auf zwei Hosts erproben |
 | [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) | [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198) Live-Mix, vorberechnete und hybride Übergänge auf schwacher Hardware vergleichen |
 | [0.7.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/9) | [#199](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/199) Ersatzsender mit gemeinsamem Endpunkt und geregelter Rückkehr erproben |
