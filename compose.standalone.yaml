@@ -26,9 +26,11 @@ services:
     command: ["python3","publish_plan.py","/music"]
     environment:
       MXT_STATION: ${MXT_STATION:-local}
+      MXT_JOBS: /data
+      MXT_KIB_S: ${MXT_KIB_S:-0}
       MXT_WORKER: ${MXT_WORKER}
       MXT_ADMIN: ${MXT_ADMIN}
-    volumes: ["${MXT_MUSIC:-./music}:/music:ro"]
+    volumes: ["${MXT_MUSIC:-./music}:/music:ro", jobs:/data]
   sender:
     <<: *app
     command: ["python3","station_node.py"]
@@ -62,7 +64,7 @@ services:
     <<: *app
     command: ["python3","compose_runtime.py","web"]
     environment: {MXT_ICECAST: "http://icecast:8000", MXT_STATUS: "/state/status.json"}
-    volumes: [sender-data:/state:ro]
+    volumes: [sender-data:/state:ro, jobs:/jobs:ro]
     ports: ["127.0.0.1:18081:18081"]
     networks: [radio, front]
   player:
@@ -73,6 +75,7 @@ services:
     ports: ["127.0.0.1:18082:18082"]
     networks: [radio, front]
 volumes:
+  jobs:
   core-data:
   sender-data:
 networks:

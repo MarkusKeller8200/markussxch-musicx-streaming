@@ -76,13 +76,17 @@ def marks(fade):
     return tuple(t*fade/6 for t in MARKS)
 
 
-def timing(pcm, fade, repeats=1):
+def timing(pcm, fade, repeats=1, *, step_ms=5):
     """Recover marker centres in the decoded 8 kHz stream, independent of startup latency."""
+    if step_ms not in (1,5):
+        raise ValueError("timing resolution")
+    window = 60//step_ms
+    stride = 8*step_ms
     def centres(freq):
         # 50 ms Fourier windows cancel the two steady tones exactly.
         kernel = [(math.cos(math.tau*freq*i/8000), math.sin(math.tau*freq*i/8000))
                   for i in range(400)]
-        # Sliding complex sum, updated every 5 ms.
+        # Sliding complex sum, updated every 1 or 5 ms.
         re = im = 0.
         levels = []
         for i, v in enumerate(pcm):
@@ -90,22 +94,25 @@ def timing(pcm, fade, repeats=1):
             c,s = kernel[i%400]
             re += change*c
             im += change*s
-            if i >= 399 and i%40 == 39:
+            if i >= 399 and i%stride == stride-1:
                 levels.append(math.hypot(re,im)/200)
+        if step_ms == 1:
+            # Average one 5 ms cycle of inter-marker leakage before localising peaks.
+            levels = [sum(levels[i:i+5])/5 for i in range(len(levels)-4)]
         peaks = []
-        for j in range(12,len(levels)-12):
-            if levels[j] > 150 and levels[j] == max(levels[j-12:j+13]):
-                if not peaks or j-peaks[-1] > 24:
+        for j in range(window,len(levels)-window):
+            if levels[j] > 150 and levels[j] == max(levels[j-window:j+window+1]):
+                if not peaks or j-peaks[-1] > 2*window:
                     peaks.append(j)
         return peaks
     a, b = centres(1600), centres(2400)
     expected = marks(fade)
     for peaks in (a,b):
         if len(peaks) != repeats*len(expected) or any(
-                abs((peaks[k+j]-peaks[k])*.005 - (t-expected[0])) > .04
+                abs((peaks[k+j]-peaks[k])*step_ms/1000 - (t-expected[0])) > .04
                 for k in range(0,len(peaks),len(expected)) for j,t in enumerate(expected)):
             raise RuntimeError(f"Missing or ambiguous timing markers: {a}, {b}")
-    return [(right-left)*5 for left,right in zip(a,b)]
+    return [(right-left)*step_ms for left,right in zip(a,b)]
 
 
 def trial_summary(offsets):

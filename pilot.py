@@ -118,13 +118,15 @@ def run_check(compose, port, url, dj, prepare=None, compressed=False):
             fade = 32*60/127 if compressed else 6
             offsets = timing(pcm, fade, len(MP3_TRIALS_MS) if compressed else 1)
             print(f"Auto-DJ {fade:.3f} s: deck B minus A (ms) {offsets}", flush=True)
+            fine = timing(pcm,fade,len(MP3_TRIALS_MS) if compressed else 1,step_ms=1)
+            print("1 ms raster:",fine,flush=True)
             if compressed:
                 print("Cue +20 ms:", trial_summary(offsets), flush=True)
             seconds = overlap(pcm)
             print(f"Auto-DJ overlap: {seconds:.1f} s")
             if seconds < .7*fade:
                 raise RuntimeError("Crossfade not detected")
-            if max(map(abs,offsets)) > 40:
+            if max(map(abs,offsets+fine)) > 40:
                 raise RuntimeError("Deck timing error above 40 ms")
         print(f"OK: {len(pcm)/8000:.2f} s MP3, 440 + 660 Hz, loopback only")
     except Exception:

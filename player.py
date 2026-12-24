@@ -1,5 +1,7 @@
 """Loopback listener. Only the live mount and current artwork are exposed."""
 import json
+import hashlib
+import os
 import re
 import threading
 import time
@@ -70,6 +72,30 @@ def track_times(info, song):
                 position=None if cache["origin"] is None else max(0,now-cache["origin"]))
 
 
+def approved(uid):
+    """Explicit approval is tied to the exact bytes of a local catalogue entry."""
+    try:
+        if not uid or not re.fullmatch("[a-f0-9]{24}",uid):
+            return {}
+        permissions = json.loads(Path(os.environ["MXT_LYRICS_FILE"]).read_bytes())
+        expected = permissions[uid]
+        catalog = dashboard.library.load()
+        row = next(t for t in catalog["tracks"] if t["id"] == uid)
+        path = Path(row["path"]).resolve(strict=True)
+        if not path.is_relative_to(Path(catalog["root"]).resolve(strict=True)) or path.suffix.lower() != ".mp3":
+            return {}
+        with path.open("rb") as source:
+            fingerprint = hashlib.sha256()
+            while block := source.read(262144):
+                fingerprint.update(block)
+            if fingerprint.hexdigest() != expected:
+                return {}
+            source.seek(0)
+            return dashboard.lyrics.read(source)
+    except (KeyError, ValueError, OSError, TypeError, StopIteration, RecursionError):
+        return {}
+
+
 def current():
     with lock:
         if time.monotonic() < cache.get("until",0):
@@ -89,6 +115,7 @@ def current():
                 data["timing"] = timing
         except (ValueError, OSError, KeyError, TypeError, AttributeError):
             data = dict(live=False)
+        cache["lyrics_id"] = song.get("id") if data.get("live") else None
         cache.update(data=data,until=time.monotonic()+2)
         return data
 
@@ -118,6 +145,17 @@ class Listener(BaseHTTPRequestHandler):
             body = (ROOT/name).read_bytes()
         elif path == "/now":
             body = json.dumps(current()).encode()
+            mime = "application/json"
+        elif path == "/lyrics":
+            data = current()
+            with lock:
+                uid = cache.get("lyrics_id")
+            item = approved(uid)
+            if item and uid == cache.get("lyrics_id"):
+                item = dict(item,title=data.get("title"),artist=data.get("artist"))
+            else:
+                item = {}
+            body = json.dumps(item).encode()
             mime = "application/json"
         elif path == dashboard.MOUNT:
             try:

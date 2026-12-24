@@ -28,6 +28,18 @@ async function refresh() {
     const r = await fetch("/api/status", {cache:"no-store",signal:AbortSignal.timeout(4500)});
     if (!r.ok) throw Error();
     paint(await r.json(), Date.now());
+    const job = field("transfer");
+    if (job) {
+      job.hidden = true;
+      try {
+        const j = await (await fetch("/api/transfer",{cache:"no-store",signal:AbortSignal.timeout(2000)})).json();
+        if (j.phase) {
+          job.textContent = [j.phase, j.done+"/"+j.total+" Dateien", Math.ceil(j.remaining/1024)+" KiB im aktuellen Titel offen",
+            j.errors+" Fehler", j.conflicts+" Konflikte", "Stand "+new Date(j.at*1000).toLocaleString("de-CH")].join(" · ");
+          job.hidden = false;
+        }
+      } catch {}
+    }
   } catch {
     paint({}, Date.now());
     field("signal").textContent = "Monitor nicht erreichbar";

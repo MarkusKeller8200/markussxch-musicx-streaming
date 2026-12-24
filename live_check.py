@@ -61,7 +61,19 @@ def summary(rows):
     starts = len({(r.get("engine"),r["source"]) for r in valid})
     fallback = sum(bool(r.get("fallback")) for r in rows)
     refills = sum(b["ms"] > a["ms"] + 1000 for a,b in zip(valid,valid[1:]))
-    return dict(seconds=span, missing=len(rows)-len(valid), gaps=gaps, min_ms=low,
+    longest = changes = current = 0
+    for a,b in zip(rows,rows[1:]):
+        delta = b["time"]-a["time"]
+        same = (a.get("engine"),a.get("source")) == (b.get("engine"),b.get("source"))
+        if a.get("source") and b.get("source") and not same:
+            changes += 1
+        if (same and a.get("source") and not a.get("fallback") and not b.get("fallback")
+                and min(a["ms"],b["ms"]) >= TARGET and 0 < delta <= 90):
+            current += delta
+            longest = max(longest,current)
+        else:
+            current = 0
+    return dict(source_changes=changes,longest_ok_seconds=longest,seconds=span, missing=len(rows)-len(valid), gaps=gaps, min_ms=low,
                 reasons=Counter(r.get("reason", "unknown") for r in rows if not r.get("source")),
                 sources=starts, increases=refills, fallback=fallback,
                 resumes=sum(bool(r.get("resumed")) for r in rows),

@@ -1,0 +1,6 @@
+# Combine with compose.standalone.yaml on the controller only.
+# Use a locally managed TLS reverse proxy with a trusted certificate.
+services:
+  core:
+    networks: [radio, front]
+    ports: ["127.0.0.1:18083:8080"]

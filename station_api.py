@@ -19,6 +19,7 @@ DIGEST = r"[a-f0-9]{64}"
 ID = r"[A-Za-z0-9_.-]{1,128}"
 ROUTES = [
     ("GET", "/v1/status", "public", "Status"),
+    ("POST", "/v1/uploads/{sha256}", "worker", "Upload"),
     ("PUT", "/v1/tracks/{track_id}", "worker", "Track"),
     ("PUT", "/v1/media/{sha256}", "worker", "Audio"),
     ("GET", "/v1/media/{sha256}", "sender", "Audio"),
@@ -51,6 +52,8 @@ class Core:
         with closing(self.db()) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS tracks(id TEXT PRIMARY KEY, data BLOB);
+                CREATE TABLE IF NOT EXISTS analyses(track TEXT, version TEXT, data BLOB,
+                    PRIMARY KEY(track,version));
                 CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, data BLOB);
             """)
 
@@ -107,6 +110,9 @@ class Core:
         obj = json.loads(data) if verb != "GET" else {}
         if not isinstance(obj, dict):
             raise ValueError()
+        if kind == "Upload":
+            from transfer import receive
+            return receive(self, key, obj)
         if kind == "Plan":
             if verb == "GET":
                 p = self.radio.state["pending"]
@@ -134,7 +140,27 @@ class Core:
                 for cue in obj.get("cues",[]):
                     if not 0<=cue["pos_ms"]<obj["duration_ms"]:
                         raise ValueError()
-                db.execute("INSERT OR REPLACE INTO tracks VALUES (?,?)",(key,encode(obj)))
+                analysis = obj.pop("analysis", None)
+                if analysis is not None:
+                    if (not isinstance(analysis,dict) or analysis.get("version") != "audio-1"
+                            or key != sha[:24] or self.radio.duration(sha) != obj["duration_ms"]
+                            or set(analysis) != {"version","bpm","intro","outro","phase_in","phase_out"}
+                            or any(type(analysis[k]) not in (float,int) for k in analysis if k!="version")
+                            or not 40<=analysis["bpm"]<=300
+                            or not 0<=analysis["intro"]<=analysis["outro"]<=obj["duration_ms"]/1000+1
+                            or not all(0<=analysis[k]<=1.5 for k in ("phase_in","phase_out"))):
+                        raise ValueError("invalid analysis")
+                    prior = db.execute("SELECT data FROM analyses WHERE track=? AND version=?",
+                                       (key,analysis["version"])).fetchone()
+                    if prior and json.loads(prior[0])!=analysis:
+                        return 409,b"{}"
+                old = db.execute("SELECT data FROM tracks WHERE id=?", (key,)).fetchone()
+                if old and json.loads(old[0]) != obj:
+                    return 409, b"{}"
+                db.execute("INSERT OR IGNORE INTO tracks VALUES (?,?)",(key,encode(obj)))
+                if analysis is not None:
+                    db.execute("INSERT OR IGNORE INTO analyses VALUES (?,?,?)",
+                               (key,analysis["version"],encode(analysis)))
                 return 200, encode({"upload":not (self.root/(sha+".mp3")).is_file()})
             if kind == "History":
                 return 200, encode([json.loads(r[0]) for r in db.execute(

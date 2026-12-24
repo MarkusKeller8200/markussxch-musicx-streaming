@@ -51,12 +51,19 @@ class LabTest(unittest.TestCase):
             (root/"core").mkdir()
             (root/"sender").mkdir()
             core=Core(root/"core","local",keys)
+            sent=[]
             def fetch(method,path,body=None,role="sender"):
+                if path.startswith("/v1/tracks/") or (path.startswith("/v1/uploads/") and "chunk" in json.loads(body)):
+                    sent.append(path)
                 code,result=core.dispatch(method,path,"Bearer "+keys[role],body or b"")
                 self.assertEqual(code,200)
                 return result
-            with patch.dict("os.environ",{"MXT_STATION":"local"}):
+            with patch.dict("os.environ",{"MXT_STATION":"local","MXT_JOBS":str(root/"jobs"),"MXT_KIB_S":"0"}):
+                publish_plan.publish(fixtures/"music",fetch)
+                self.assertTrue(sent)
+                sent.clear()
                 plan=publish_plan.publish(fixtures/"music",fetch)
+                self.assertEqual(sent,[])
             node=Sender(root/"sender","local",fetch)
             self.assertTrue(node.sync())
             now=station_node.timeline(plan,"local",lambda _:10**9)[0]["at"]
@@ -84,12 +91,15 @@ class LabTest(unittest.TestCase):
         rows=[dict(time=0,start=True,clients=1,seconds=10,standalone=True),
               dict(reserve_ms=49*3600000,sender_free=40),
               dict(reserve_ms=48*3600000,sender_free=30),
-              dict(free_percent=45,cpu=dict(cpu=75),available_kib=10000,
+              dict(time=10,free_percent=45,cpu=dict(cpu=75,cpu0=92),available_kib=10000,
                    io=dict(read_kib=1,write_kib=2,rx_bytes=3,tx_bytes=4)),
               dict(time=10,completed=True,**pilot_measure.summary([(240000,0,.1,b"")],10,[75]))]
         def run(records):
             return pilot_report.evaluate(map(json.dumps,records))
         self.assertEqual(run(rows)["warnings"],[])
+        self.assertEqual(run(rows)["core_max"],92)
+        self.assertEqual(run(rows)["cpu_max"],75)
+        self.assertIn("Messlücke",run(rows[:3]+[dict(rows[3],time=100)]+rows[4:])["warnings"])
         with self.assertRaises(ValueError):
             run(rows[:-1])
         with self.assertRaises(ValueError):
