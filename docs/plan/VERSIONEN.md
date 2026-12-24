@@ -1,14 +1,14 @@
 # MusiCX Streaming · Versionsplanung
 
-Stand 23.12.2026. Die [GitHub-Meilensteine](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestones) zeigen den aktuellen Umfang und Fortschritt. Die bisherigen Phasen bleiben als fachliche Orientierung in den Issue-Titeln erhalten. Die Version bestimmt die Reihenfolge der Abnahme. Bereits implementierte Funktionen späterer Versionen können auf dem Pilotbranch vorhanden sein.
+Stand 24.12.2026. Die [GitHub-Meilensteine](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestones) zeigen den aktuellen Umfang und Fortschritt. Die bisherigen Phasen bleiben als fachliche Orientierung in den Issue-Titeln erhalten. Die Version bestimmt die Reihenfolge der Abnahme. Bereits implementierte Funktionen späterer Versionen können auf dem Pilotbranch vorhanden sein.
 
 | Zielversion | Schwerpunkt |
 | --- | --- |
 | [0.1.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/4) | Sendeplan und Ersatzrotation |
 | [0.2.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/5) | Adaptive Engine und Beatmatching |
 | [0.3.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/11) | Dashboard, Player und Live-Studio |
-| [0.3.1](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/14) | Modularisierung, API und VPS-Betrieb mit [NAS-Pilot](../KONZEPT-SELF-HOSTING.md) |
-| [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) | Musikbibliothek, Audioanalyse und TagStudio |
+| [0.3.1](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/14) | API v1, eigenständige Ausspielung und Sendemonitor |
+| [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) | Musikbibliothek, lokale Audioanalyse, TagStudioSX und [NAS-Pilot mit VPS-Bedarfsprüfung](../KONZEPT-SELF-HOSTING.md) |
 | [0.5.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/7) | Mixqualität und Hörvergleich |
 | [0.6.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/8) | DJ-Sets, Importe und Programmplanung |
 | [0.7.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/9) | Monitoring, Administration und Ausfallschutz |
