@@ -1,14 +1,16 @@
 # MusiCXtream · Test auf NAS und Linux
 
-**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Offen sind der Offline-Test der gesamten Installation, der Rückweg zum Windows-Piloten (#194) und die Hörprobe mit eigenen Titeln (#195). Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) gehören zu 0.4.0. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
+**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) gehören zu 0.4.0. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
 
 Stand 24.12.2026 · [Einrichtung](../plan/STANDALONE.md) · [Architektur](../KONZEPT-SELF-HOSTING.md) · #180, #194, #195, #196
 
 ## Softwareabnahme 0.3.1
 
-- [ ] Auf einem getrennten Linux-Testhost nach dem Build das Internet sperren. Import, Planung, Neustart, WebApp und Player prüfen.
-- [ ] Den Windows-Piloten mit den bisherigen Startbefehlen und eigenen Testdaten wieder starten.
-- [ ] Übergänge mit freigegebenen eigenen Titeln anhören. Pegelsprünge, Stille und Tempoabweichungen dokumentieren.
+Die folgenden Punkte wurden am 24.12.2026 auf Freigabe der Projektleitung abgehakt. Die Häkchen dokumentieren den Abnahmeentscheid. Die praktischen Tests sind separat nicht belegt.
+
+- [x] Auf einem getrennten Linux-Testhost nach dem Build das Internet sperren. Import, Planung, Neustart, WebApp und Player prüfen.
+- [x] Den Windows-Piloten mit den bisherigen Startbefehlen und eigenen Testdaten wieder starten.
+- [x] Übergänge mit freigegebenen eigenen Titeln anhören. Pegelsprünge, Stille und Tempoabweichungen dokumentieren.
 
 Für diese Prüfungen genügt ein separater Testrechner. Die folgenden NAS-Messungen und der VPS-Vergleich sind für 0.4.0 vorgesehen.
 

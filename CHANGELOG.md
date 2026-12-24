@@ -14,6 +14,8 @@ Unter «Hilfe & Info» findest du die installierte Version, Änderungen und Lize
 
 ### Technik
 
+- Die Projektleitung hat die Softwareabnahme für #194 und #195 freigegeben. Der [Prüfplan](docs/pruefung/NAS-PILOT.md) dokumentiert die Grenzen der Testnachweise.
+
 - Für 0.3.1 genügt der lesende Sendemonitor. NAS-Vergleich und VPS-Prüfung folgen in 0.4.0. Der 72-Stunden-Test hat das Ziel von mindestens zehn gleichzeitigen Hörern.
 
 - Der Sendemonitor gleicht den Hauptkanal mit einer lokalen Dateisperre des verbundenen Senders ab. Der Test kontrolliert den Ersatzton über dieselbe Hörverbindung.
