@@ -200,3 +200,62 @@ def receive(source, size):
         except FileExistsError as exc:
             raise Duplicate() from exc
         return public(dict(track, id=uid))
+
+
+def receive_zip(source, size):
+    """Read selected MP3s as streams. Archive names never become filesystem paths."""
+    import zipfile
+    import zlib
+    import stat
+    if not 0 < size <= LIMIT:
+        raise ValueError("size")
+    with tempfile.TemporaryFile() as archive:
+        remaining = size
+        while remaining:
+            chunk = source.read(min(remaining, 256*1024))
+            if not chunk:
+                raise ValueError("short upload")
+            remaining -= len(chunk)
+            archive.write(chunk)
+        try:
+            with zipfile.ZipFile(archive) as z:
+                files = z.infolist()
+                if len(files)>128:
+                    raise ValueError("too many entries")
+                tracks = []
+                skipped = 0
+                for entry in files:
+                    path = entry.filename.replace("\\","/")
+                    if (path.startswith("/") or ".." in path.split("/") or ":" in path
+                            or entry.flag_bits & 1 or stat.S_ISLNK(entry.external_attr >> 16)):
+                        raise ValueError("unsafe archive")
+                    if entry.is_dir():
+                        continue
+                    if not path.lower().endswith(".mp3") or path.startswith("__MACOSX/"):
+                        skipped += 1
+                        continue
+                    if (not 0 < entry.file_size <= LIMIT or
+                            entry.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)):
+                        raise ValueError("unsupported member")
+                    tracks.append(entry)
+                if not 1 <= len(tracks) <= 32 or sum(t.file_size for t in tracks)>2*LIMIT:
+                    raise ValueError("archive limit")
+                # Check every selected CRC before publishing the first track.
+                for entry in tracks:
+                    with z.open(entry) as stream:
+                        while stream.read(256*1024):
+                            pass
+                results = []
+                for entry in tracks:
+                    name = entry.filename.replace("\\","/").split("/")[-1][:160]
+                    try:
+                        with z.open(entry) as stream:
+                            track = receive(stream, entry.file_size)
+                        results.append(dict(name=name, track=track))
+                    except Duplicate:
+                        results.append(dict(name=name, error="Bereits vorhanden"))
+                    except (ValueError, IndexError):
+                        results.append(dict(name=name, error="MP3 nicht lesbar"))
+                return dict(results=results, skipped=skipped)
+        except (zipfile.BadZipFile, zlib.error, NotImplementedError, EOFError, UnicodeError) as exc:
+            raise ValueError("invalid ZIP") from exc

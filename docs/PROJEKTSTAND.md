@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+25.12.2026 · **0.6.0 – Dateiimport** · [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69) und [#70](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/70). [Beispielset und lokaler Suno-Import](SCHNITTSTELLEN.md#playlist-import). Für den Vergleich dienen Testdaten. Kein Zugriff auf ein Suno-Konto und keine Übertragung an den Sender.
+
 25.12.2026 · **Sendeblock** · [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39). [Einmaliger Export zum Standalone-Controller](AUTO-DJ.md#einen-sendeblock-an-den-standalone-controller-übergeben). Der lokale Scheduler wechselt im Test nach 53 Sekunden zur Rotation. Keine automatische Serienübernahme. Kein Test am produktiven Sender.
 
 25.12.2026 · **0.6.0 – Warteschlange** · [#43](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/43). [Übernahme in Radio und Smart](AUTO-DJ.md#reihenfolge-für-den-sender-übernehmen) mit Abgleich der Sendesitzung und der ersten vier Titel. Temporärer Testpuffer mit echten Planungsfunktionen, simuliertem Live-Status und Testdateien. Kein Eingriff in den laufenden Sender.

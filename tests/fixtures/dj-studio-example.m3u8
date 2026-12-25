@@ -1,0 +1,14 @@
+#EXTM3U
+#PLAYLIST:Testabend
+#EXTINF:24,Test - Titel 2
+#EXTVLCOPT:start-time=1
+#EXTVLCOPT:stop-time=21
+Titel 2.mp3
+#EXTINF:28,Test - Titel 0
+#EXTVLCOPT:start-time=2
+#EXTVLCOPT:stop-time=22
+Titel 0.mp3
+#EXTINF:24,Test - Titel 1
+#EXTVLCOPT:start-time=3
+#EXTVLCOPT:stop-time=23
+Titel 1.mp3
