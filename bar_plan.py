@@ -96,7 +96,11 @@ def propose(a, b, x, y, previous, accents=None, confirmed=None):
     if not pair:
         return dict(row,status="fallback",reason=reason)
     manual = [confirmed(a,x,ga),confirmed(b,y,gb)] if confirmed else [None,None]
-    if confirmed:
+    for i, info in enumerate((x, y)):
+        shift = (info.get("studio") or {}).get("confirmed_shift")
+        if manual[i] is None and type(shift) is int and 0 <= shift <= 3:
+            manual[i] = shift
+    if confirmed or any(n is not None for n in manual):
         row["confirmed_offsets"] = manual
     if accents and None in manual:
         shifts = accents(a,b,x,y,pair)

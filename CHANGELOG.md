@@ -8,10 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### In Kürze
 
-Links unten siehst du die Version. Klicke darauf, um die Änderungen zu lesen. Im Studio kannst du dir für jedes Lied den ersten Schlag im Takt merken. Du kannst die Auswahl jederzeit zurücksetzen.
+Links unten siehst du die Version. Klicke darauf, um die Änderungen zu lesen. Im Studio kannst du dir für jedes Lied den ersten Schlag im Takt merken. Du kannst die Auswahl jederzeit zurücksetzen. Wenn die MP3 schon eine bestätigte Takt-Eins enthält, kann das Studio sie auch nach dem Umbenennen lesen.
 
 ### Hinzugefügt
 
+- Studio und Prüfplan lesen die bestätigte Takt-Eins aus dem erweiterten ID3-Raster. Der Import unterscheidet +0 von einer fehlenden Angabe ([#109](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/109), [#110](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/110)).
 - Die Versionsseite zeigt die installierte und frühere Versionen auch ohne Internet ([#215](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/215)).
 - Im Mix Inspector lässt sich die Takt-Eins pro Datei bestätigen. Der separate Prüfplan liest den lokalen Export mit `--confirmed` ([#109](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/109)).
 - Der Messverlauf unterstützt Pfeiltasten, Pos1 und Ende. Ein verspäteter Abruf kann keine neuere Messreihe überschreiben ([#143](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/143), [#144](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/144), [#147](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/147)).

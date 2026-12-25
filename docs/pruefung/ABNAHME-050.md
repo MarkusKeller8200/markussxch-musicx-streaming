@@ -6,8 +6,22 @@
 - [#192](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/192), [#193](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/193), [#212](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/212) · Die Wortmarke ist in [BRANDING](../BRANDING.md) definiert. Dashboard, Player und Projektseiten nutzen die lokale Schrift. Die [Versionsübersicht](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) wurde bei 375 px und am Desktop geprüft. Alle fünf Release-Texte und das Vorschaubild wurden veröffentlicht.
 - [#109](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/109) · Im Live Studio unter «Mix Inspector» die Eins auf A oder B wählen. Erst «Bestätigen» speichert die Auswahl in diesem Browser. «Nach Raster» ist ein gültiger Wert (+0). «Automatisch» ist eine vorübergehende Hörwahl. «Zurücksetzen» entfernt die gespeicherte Bestätigung. Geänderte MP3-Bytes, Analysewerte oder inkompatible Beatpositionen verhindern eine Übernahme. Die Zuordnung verwendet SHA-256 und braucht deshalb localhost oder HTTPS mit Web Crypto. Bei geändertem Audio die Ansicht neu laden, damit die Vorschau die Datei neu einliest.
 - Für einen getrennten Plan «Bestätigungen für Prüfplan exportieren» wählen und `python bar_plan.py --confirmed musicx-eins.json` mit dem Pfad zum Export ausführen. Die Prüfung liest die gepufferten Dateien. Sie kann bei grossen Bibliotheken dauern. Nur bei passendem Raster wird die Eins übernommen. Die Datei `confirmed-plan-preview.json` enthält die beiden Offsets. Der Sendeplan und die MP3-Dateien bleiben unverändert. Der Export enthält Dateiprüfsummen und Rasterdaten und bleibt lokal.
-- [#110](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/110) · [TagStudioSX beattag.py](https://github.com/MarkusKeller8200/markussxch-tagstudio/blob/main/beattag.py) enthält BPM, ersten Beat und Konfidenz. Eine bestätigte Takt-Eins ist noch nicht definiert. Der Einzeldateitest mit umbenannter MP3 prüft diese Grenze. Der lokale Export ersetzt kein gemeinsames ID3-Format.
+- [#110](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/110) · [TagStudioSX beattag.py](https://github.com/MarkusKeller8200/markussxch-tagstudio/blob/main/beattag.py) enthält BPM, ersten Beat und Konfidenz. Der Import unterstützt die folgende optionale Erweiterung. Der bisherige TagStudioSX-Export erzeugt sie noch nicht.
 - [#29](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/29) · Getestet mit markierten Gesangsbereichen, Instrumentalpassage, Zeitdehnung, fehlenden und ungültigen Daten. Bei belegter Überlappung kommt nur eine belegbar freie Variante als Vorschlag in Frage. Reale Hörabnahme separat durchführen.
+
+## Takt-Eins in der MP3
+
+MusiCXtream liest in ID3v2.3 und ID3v2.4 genau ein Textfeld `TXXX:TAGSTUDIO_BEATGRID`. Beispiel für eine manuell bestätigte Eins zwei Schläge nach dem Referenzschlag:
+
+```text
+bpm=120; first=0.5; conf=0.9; downbeat_v=1; meter=4/4; confirmed_shift=2
+```
+
+Bei 120 BPM liegt diese Eins bei 1,5 Sekunden. `first` ist in Sekunden angegeben. `confirmed_shift` ist eine ganze Zahl von 0 bis 3. Nur eine ausdrückliche Bestätigung darf diese Angabe erzeugen. Auch 0 zählt. Der Import liefert bei fehlenden Angaben, doppelten Feldern, unbekannter Version, anderem Takt oder einem vorrangigen Serato-Raster `null`. Eine vorhandene Konfidenz muss zwischen 0,60 und 1 liegen.
+
+Im Studio hat eine passende lokale Bestätigung Vorrang. Nach dem Zurücksetzen gilt wieder die eingebettete Angabe. Der separate Prüfplan berücksichtigt sie bei passender Analyse auch ohne Browserexport. Die Originaldatei bleibt unverändert. Ein alter TagStudioSX-Export enthält weiterhin nur das Raster.
+
+`python -m unittest discover -s tests -p test_mp3_check.py` prüft eine umbenannte Datei in einem leeren Ordner mit eigenem Python-Prozess, Import und Prüfplan. Die Testdateien mit +0 und +3 sind synthetisch. `node --test tests/studio.test.cjs` prüft die Auswahl im Studio.
 
 ## Messverlauf und Hörvergleich
 

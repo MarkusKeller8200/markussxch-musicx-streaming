@@ -95,7 +95,7 @@ Voraussetzungen sind Docker Desktop mit Linux-Containern, lokales FFmpeg, ein la
 
 **Hörvergleich im Studio** mit «Paar festhalten». «Mix vorhören» und «Sync vorhören» starten die jeweilige Fassung von vorne. Ein zweiter Klick auf dieselbe Taste stoppt die Vorschau. «Zurück zu Live» oder ein Menüwechsel löst die Fixierung. Der Sender läuft weiter.
 
-**MP3 vor dem Upload prüfen** mit `python mp3_check.py datei.mp3`. Pro Datei erscheint eine JSON-Zeile mit fehlenden oder unlesbaren Angaben. Der Test liest nur die MP3. `unsupported` bedeutet, dass die bestätigte Eins noch kein unterstütztes Austauschformat hat. Exitcode 0 bestätigt nur den Lesevorgang.
+**MP3 vor dem Upload prüfen** mit `python mp3_check.py datei.mp3`. Pro Datei erscheint eine JSON-Zeile mit fehlenden oder unlesbaren Angaben. Der Test liest nur die MP3. `confirmed_downbeat` nennt den Abstand der bestätigten Eins vom ersten Beat in Schlägen (0 bis 3). `null` bedeutet, dass keine nutzbare Bestätigung vorliegt. Siehe [ID3-Format und Prüfbeispiele](docs/pruefung/ABNAHME-050.md#takt-eins-in-der-mp3). Exitcode 0 bestätigt nur den Lesevorgang.
 
 **Eins auf A und B** lässt sich für die Sync-Hörprobe getrennt wählen. Die Automatik vergleicht Akzente in zwei Abschnitten von je 16 Takten. Bei unklarer Eins bleibt die Hörprobe auf dem Raster. Eigene Mixpunkte haben Vorrang. `python bar_plan.py --accents` benötigt FFmpeg und Node.js und erzeugt `accent-plan-preview.json` mit einer separaten Momentaufnahme. Nur beidseitig geschätzte Taktpositionen kommen als Vorschlag infrage. Bei einer zwischenzeitlichen Änderung der Rotation erscheint `snapshot_outdated`. Keine Übernahme in den Sender.
 

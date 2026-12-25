@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 25.12.2026
 
+25.12.2026 · **MP3-Import und Planung** · [#109](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/109) und [#110](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/110) lesen eine bestätigte Takt-Eins im [erweiterten ID3-Raster](pruefung/ABNAHME-050.md#takt-eins-in-der-mp3). Der TagStudioSX-Schreiber ist separat zu ergänzen. Für 0.6.0 sind Login und Rollen ([#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217)) sowie die Tests [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67), [#180](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/180), [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196), [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197), [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198) eingeplant.
+
 25.12.2026 · **0.5.0 in Entwicklung** · [Messungen und nächste Schritte](pruefung/ABNAHME-050.md). Versionsseite im Dashboard, lokale Taktbestätigungen und Prüfplan, Messfilter, Gesangsschutz und Lastprofile. 0.4.0 bleibt die veröffentlichte Version. Kein Neustart des Senders.
 
 25.12.2026 · **Version 0.4.0** · Der Import setzt unterbrochene Übertragungen fort. Die lokale Analyse lässt sich pro Titel wiederholen. Das Studio zeigt Songtexte an. Im Player ist dafür eine Freigabe pro Titel nötig. [Prüfstand](pruefung/ABNAHME-040.md) und [Versionshinweise](../CHANGELOG.md#040--2026-12-25).

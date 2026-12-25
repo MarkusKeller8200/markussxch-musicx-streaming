@@ -20,7 +20,7 @@ def check(path, *, track=None):
         missing.append("outro")
     return dict(missing_or_unreadable=missing, duration_ms=ms, duration_source=method,
                 grid_source=(dj["grid"] or {}).get("source"), cue_count=len(dj["cues"]),
-                confirmed_downbeat="unsupported")
+                confirmed_downbeat=(dj["grid"] or {}).get("confirmed_shift"))
 
 
 def main():
