@@ -4,7 +4,7 @@
 
 **Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [Studio und Prüfablauf für 0.5.0](docs/pruefung/ABNAHME-050.md).
 
-**DJ-Sets im Browser** · Der Wochenplan zeigt, wie viel Zeit nach dem Set bleibt. Öffne ein Set erneut, wenn ein fehlender Titel wieder in der Bibliothek ist. Die Mixmarken bleiben erhalten. Nach dem Neuladen kannst du die letzte Änderung rückgängig machen, sofern der Browser genug Speicher hat. [Prüfanleitung](docs/pruefung/DJ-SETS-060.md).
+**DJ-Sets im Browser** · Bei «Quelle» TagStudioSX oder DJ.Studio wählen und die M3U8-Datei importieren. Gespeicherte Sets lassen sich direkt im Wochenplan vorhören. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import). Der Wochenplan zeigt, wie viel Zeit nach dem Set bleibt. Öffne ein Set erneut, wenn ein fehlender Titel wieder in der Bibliothek ist. Die Mixmarken bleiben erhalten. Nach dem Neuladen kannst du die letzte Änderung rückgängig machen, sofern der Browser genug Speicher hat. [Prüfanleitung](docs/pruefung/DJ-SETS-060.md).
 
 [Versionen in Einfacher Sprache](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) · [0.5.0 testen](docs/pruefung/ABNAHME-050.md) · Übergänge vergleichen, die Takt-Eins bestätigen und den Messverlauf filtern.
 

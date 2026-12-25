@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Der Set-Editor übernimmt Namen und Reihenfolge aus TagStudioSX und meldet fehlende oder mehrdeutige Titel. [#35](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/35)
+- Beim Set-Import siehst du, welche Titel Mixmarken mitbringen und wann Standardwerte gelten. [#36](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/36)
+- DJ.Studio-Playlists lassen sich als M3U oder M3U8 zuordnen. Gespeicherte Sets kannst du direkt im Wochenplan vorhören. [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69)
+- Die Hinweise zum Import eigener Suno-Titel beschreiben den verfügbaren Download und die offene API-Frage. [#70](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/70)
+
 ### Behoben
 
 - Der Wochenplan zeigt die Zeitreserve und verhindert das Speichern zu kurzer Sendefenster für DJ-Sets. [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39)
