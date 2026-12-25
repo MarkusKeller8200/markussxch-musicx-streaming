@@ -129,16 +129,11 @@ def check(root):
         print("Reserve status",fallback.get("server_name"),fallback.get("fallback"),fallback.get("live"))
         assert fallback.get("fallback") and fallback.get("live"), "Reserve missing from monitor"
         print("Liquidsoap backup audio OK")
-        compose("start","sender")
-        for _ in range(35):
-            time.sleep(2)
-            s=status()
-            if s.get("title") in ("Tone440","Tone660") and s["services"]["next_at"]>before:
-                print("Standalone listener, outage and restart OK")
-                import ci_portal
-                ci_portal.check(compose,root/env)
-                return
-        raise RuntimeError("Sender failed to recover")
+        import ci_standby
+        ci_standby.trial(compose, get, status, root, before)
+        print("Standalone listener, outage and restart OK")
+        import ci_portal
+        ci_portal.check(compose,root/env)
     except Exception:
         compose("ps","-a")
         compose("logs","--tail","12","web","sender","liquidsoap","player")
