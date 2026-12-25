@@ -10,6 +10,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 Im Monitoring siehst du, wie viel Platz noch verfügbar ist. Die Anzeige trennt die Dateien der Anwendung, die Musik, den Audiopuffer und die Container.
 
+Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehler beschreiben und den Text prüfen, bevor du ihn selbst weitergibst.
+
+### Hinzugefügt
+
+- Die Installation und das Update sind im Projekt und in der lokalen Hilfe beschrieben. [#185](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/185)
+- Die durchsuchbare Hilfe öffnet sich über der aktuellen Ansicht. [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186)
+- Fehler und Ideen lassen sich offline vorbereiten, bearbeiten und kopieren. [#190](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/190)
+
 ### Behoben
 
 - Beim Übernehmen der lokalen Vorschau bleibt die Messquelle erhalten. Falls sie fehlt, musst du sie neu wählen. [#95](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/95)

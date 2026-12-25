@@ -3965,3 +3965,55 @@ async function serviceVersions(){
 }
 window.addEventListener("hashchange",serviceVersions);
 serviceVersions();
+
+;(()=>{
+ const dialog=document.getElementById("helpDialog");
+ if(!dialog)return;
+ const get=id=>document.getElementById("help"+id);
+ const topics=[...dialog.querySelectorAll("[data-help]")];
+ const query=get("Query");
+ const match=(topic,key)=>topic.dataset.help.split(" ").includes(key);
+ function filterHelp(){
+  const words=query.value.trim().toLocaleLowerCase("de-CH").split(/\s+/);
+  let count=0;
+  for(const topic of topics){
+   const content=topic.textContent.toLocaleLowerCase("de-CH");
+   topic.hidden=!words.every(word=>content.includes(word));
+   if(!topic.hidden)count++;
+   topic.open=!!words[0]&&!topic.hidden;
+  }
+  get("Hits").textContent=count?count+" Themen":"Keine Treffer. Versuche ein anderes Wort.";
+ }
+ function showHelp(key){
+  query.value="";
+  filterHelp();
+  const active=topics.find(topic=>match(topic,key));
+  if(active){active.open=true;dialog.insertBefore(active,dialog.querySelector("[data-help]"))}
+  dialog.showModal();
+  dialog.scrollTop=0;
+  get("Close").focus();
+ }
+ document.getElementById("quickHelp").onclick=()=>showHelp(location.hash.slice(1)||"dashboard");
+ for(const button of document.querySelectorAll("[data-open-help]"))button.onclick=()=>showHelp(button.dataset.openHelp);
+ get("Close").onclick=()=>dialog.close();
+ query.oninput=filterHelp;
+ get("Prepare").onclick=()=>{
+  const value=id=>get(id).value.trim();
+  get("Preview").value=[value("Kind"),value("Version"),"Funktion: "+value("Feature"),
+   "Aktuell: "+value("Actual"),"Gewünscht: "+value("Expected")].join("\n\n");
+  get("Status").textContent="Vorschau erstellt. Bitte vor dem Kopieren prüfen.";
+ };
+ get("Copy").onclick=async()=>{
+  const preview=get("Preview");
+  if(!preview.value.trim()){get("Status").textContent="Erstelle zuerst die Vorschau.";return}
+  try{
+   await navigator.clipboard.writeText(preview.value);
+   get("Status").textContent="Bericht kopiert.";
+  }catch{
+   preview.focus();preview.select();
+   get("Status").textContent="Text markiert. Bitte manuell kopieren.";
+  }
+ };
+ const key=new URLSearchParams(location.search).get("hilfe");
+ if(key&&topics.some(topic=>match(topic,key)))showHelp(key);
+})();

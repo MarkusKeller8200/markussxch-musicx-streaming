@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 ffmpeg 
 WORKDIR /opt/musicx
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY *.py *.cjs VERSION LICENSE CHANGELOG.md *.json ./
-COPY docs/third-party.json docs/
+COPY docs/third-party.json docs/INSTALLATION.md docs/
 COPY dashboard/ dashboard/
 COPY site/ site/
 RUN python3 build_info.py --check && mkdir /data && touch /data/.volume && chown -R 10001:10001 /data

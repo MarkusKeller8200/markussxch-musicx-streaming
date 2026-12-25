@@ -1792,3 +1792,36 @@ test("DJ.Studio playlist compares source duration and plays the saved set with e
  assert.deepEqual(Array.from(studio.djLayout(rows),s=>[s.at,s.offset,s.duration]),[[0,1,20],[16,2,20],[32,3,20]]);
  assert.equal(studio.djSeconds(rows),52);
 });
+
+test("offline help searches in place and copies only the edited report",async()=>{
+ const nodes={},get=id=>nodes[id]??={value:"",focus(){},select(){this.selected=true}};
+ const topics=[{dataset:{help:"plan week"},textContent:"Plan prüfen"},{dataset:{help:"system"},textContent:"Puffer prüfen"}];
+ let selected,open=false;
+ Object.assign(get("helpDialog"),{querySelectorAll:()=>topics,querySelector:()=>topics[0],
+  insertBefore:t=>{selected=t},showModal:()=>{open=true},close:()=>{open=false}});
+ const ctx={document:{getElementById:get,querySelectorAll:()=>[]},location:{hash:"#week",search:"?hilfe=system"},URLSearchParams};
+ const start=source.lastIndexOf(';(()=>{\n const dialog=document.getElementById("helpDialog")');
+ assert.ok(start>=0);
+ vm.runInNewContext(source.slice(start),ctx);
+ assert.equal(selected,topics[1]);
+ get("helpClose").onclick();
+ get("quickHelp").onclick();
+ assert.equal(selected,topics[0]);
+ get("helpQuery").value="prüfen PUFFER";
+ get("helpQuery").oninput();
+ assert.equal(topics[0].hidden,true);
+ assert.equal(topics[1].open,true);
+ get("helpActual").value="A".repeat(6000);
+ get("helpPrepare").onclick();
+ assert.ok(get("helpPreview").value.includes("A".repeat(6000)));
+ get("helpPreview").value="Korrigierte Fassung";
+ await get("helpCopy").onclick();
+ assert.ok(get("helpPreview").selected);
+ let copied;
+ ctx.navigator={clipboard:{writeText:async text=>{copied=text}}};
+ await get("helpCopy").onclick();
+ assert.equal(copied,"Korrigierte Fassung");
+ get("helpClose").onclick();
+ assert.equal(open,false);
+ assert.equal(ctx.location.hash,"#week");
+});
