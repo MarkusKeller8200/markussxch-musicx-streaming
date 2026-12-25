@@ -13,6 +13,7 @@ import time
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
 from build_info import metadata
+from station_info import broadcast_name
 from local_playout import LocalPlayout, timeline
 from radio_files import atomic, decoder
 from station_api import digest, encode, atomic_bytes, MAX
@@ -237,7 +238,7 @@ def broadcast(node):
     key = base64.b64encode(("source:"+os.environ["MUSICX_SOURCE"]).encode()).decode()
     with socket.create_connection(("icecast",8000),timeout=8) as sock:
         sock.sendall(("SOURCE /musicx.mp3 HTTP/1.0\r\nAuthorization: Basic "+key+
-                      "\r\nContent-Type: audio/mpeg\r\nIce-Name: MusiCXtream\r\n"
+                      "\r\nContent-Type: audio/mpeg\r\nIce-Name: "+broadcast_name()+"\r\n"
                       "Ice-Public: 0\r\nIce-Bitrate: 192\r\n\r\n").encode())
         with sock.makefile("rb") as reply:
             if b" 200 " not in reply.readline(512):

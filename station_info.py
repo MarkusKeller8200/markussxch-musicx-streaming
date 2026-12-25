@@ -51,6 +51,15 @@ def settings():
     return result
 
 
+def broadcast_name():
+    # One printable line only. The pilot reserves these identifiers for routing.
+    name = settings().get("name", "")
+    if not name or not name.isprintable() or name in (
+            "MusiCX Smart", "MusiCX Adaptive", "MusiCX Radio", "MusiCX Auto-DJ"):
+        return "MusiCXtream"
+    return name
+
+
 def colors(data):
     style = ""
     for key, var in (("accent", "cyan"), ("secondary", "lilac")):

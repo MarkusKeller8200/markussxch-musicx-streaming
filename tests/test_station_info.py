@@ -24,11 +24,15 @@ class StationTest(unittest.TestCase):
         for name in ("Test A", "Test B"):
             self.path.write_text(json.dumps(dict(name=name, contact="<img src=x>", internal="hidden-field",
                                                  accent="#00abcd", secondary="url(https://invalid.example)")))
+            self.assertEqual(info.broadcast_name(), name)
             page = info.page().decode()
             self.assertIn(name, page)
             self.assertIn("&lt;img", page)
             self.assertNotIn("hidden-field", page)
             self.assertNotIn("<img", page)
             self.assertEqual(info.colors(info.settings()), b":root{--cyan:#00abcd;}")
+        for invalid in ("A\r\nInjected", "MusiCX Smart", "A"*49):
+            self.path.write_text(json.dumps(dict(name=invalid)))
+            self.assertEqual(info.broadcast_name(), "MusiCXtream")
         self.path.write_text("{}")
         self.assertNotIn("Test B", info.page().decode())

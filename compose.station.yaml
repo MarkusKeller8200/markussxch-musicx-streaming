@@ -1,0 +1,17 @@
+# Optional last layer for standalone and portal. Only public assets belong here.
+services:
+  web:
+    environment:
+      MXT_STATION_DIR: /station
+    volumes:
+      - "${MXT_PUBLIC_DIR:?Set MXT_PUBLIC_DIR}:/station:ro"
+  player:
+    environment:
+      MXT_STATION_DIR: /station
+    volumes:
+      - "${MXT_PUBLIC_DIR:?Set MXT_PUBLIC_DIR}:/station:ro"
+  sender:
+    environment:
+      MXT_STATION_DIR: /station
+    volumes:
+      - "${MXT_PUBLIC_DIR:?Set MXT_PUBLIC_DIR}:/station:ro"
