@@ -32,6 +32,8 @@ Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehle
 - Bei fehlenden Systemdaten führt ein Link zur Dienstverwaltung. Ein aktiver Testsender oder eine lokal registrierte adaptive Engine sperrt den Dashboard-Neustart. [#98](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/98)
 - Die Dienstverwaltung zeigt die Wiederverbindung und verhindert weitere Aufträge während eines Neustarts. [#99](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/99)
 - Das Monitoring unterscheidet physische Kerne von logischen Prozessoren und zeigt bei unvollständigen Daten keine geschätzte Kernzahl. [#96](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/96)
+- Der Standalone-Sender verlängert nach wiederholten Fehlern die Wartezeit und berücksichtigt geplante Titelgrenzen. [#49](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/49)
+- Ein isoliertes Testmodell prüft die Entscheidung über Haupt- und Ersatzquelle bei Netztrennung und Rückkehr. [#199](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/199)
 - Die Laufwerksanzeige nutzt den tatsächlich verfügbaren Speicher. Die Werte für einzelne Container sind klar gekennzeichnet. [#87](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/87)
 
 ### Monitoring
