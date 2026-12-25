@@ -8,10 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### In Kürze
 
+Im Portal meldest du dich mit deiner E-Mail-Adresse und deinem Passwort an. Deine Sets und Pläne gehören zu deinem Konto. Admins brauchen zusätzlich einen persönlichen Code. Zum Radiohören brauchst du kein Konto.
+
 Du kannst eigene Lieder als MP3 oder ZIP importieren. Gleiche Dateien werden übersprungen. Du kannst Listen aus TagStudioSX und DJ.Studio öffnen. Das Studio zeigt dir fehlende Titel und abweichende Laufzeiten. Im Wochenplan kannst du dein Set vorhören. Nach dem Set spielt der Auto-DJ weiter, wenn du den Sendeblock an den Controller übergeben hast.
 
 ### Hinzugefügt
 
+- Das Portal trennt persönliche Pläne und Einstellungen, protokolliert Adminaktionen und bietet im Docker-Betrieb separate HTTPS-Zugänge für Studio und Player. [#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217)
 - Der DJ.Studio-Import vergleicht Titellängen und zeigt die geplante Setdauer. [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69)
 - Die Bibliothek übernimmt eigene MP3- und ZIP-Dateien mit eingebetteten Bildern und meldet Dubletten. [#70](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/70)
 

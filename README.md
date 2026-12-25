@@ -2,6 +2,8 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
+**Portal mit Anmeldung** · [Docker-Zugänge, Konten und HTTPS einrichten](docs/pruefung/PORTAL-060.md#docker-mit-getrennten-https-zugängen). Der Player bleibt unabhängig erreichbar. Die lokalen HTTP-Dienste des bisherigen Piloten bitte nicht öffentlich freigeben.
+
 **Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [Studio und Prüfablauf für 0.5.0](docs/pruefung/ABNAHME-050.md).
 
 **Musik importieren** · Eigene MP3-Dateien und ZIP-Downloads aus Suno in der Bibliothek auswählen. Bei DJ.Studio meldet der Set-Editor abweichende Titellängen. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import).

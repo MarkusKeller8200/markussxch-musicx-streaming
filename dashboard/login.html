@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusiCXtream · Anmelden</title>
+<link rel="stylesheet" href="/portal.css">
+</head>
+<body class="portal-login">
+<main>
+  <div class="wordmark">Musi<span>C</span><b>X</b>tream</div>
+  <h1>Im Studio anmelden</h1>
+  <p>Verwende dein persönliches Konto für den lokalen Test.</p>
+  <!-- feedback -->
+  <form method="post" action="/login">
+    <label>E-Mail-Adresse<input required type="email" name="email" maxlength="254" autocomplete="username"></label>
+    <label>Passwort<input required type="password" name="password" maxlength="256" autocomplete="current-password"></label>
+    <label>Admin-Code · nur für Admins<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"></label>
+    <button type="submit">Anmelden</button>
+  </form>
+  <a href="http://127.0.0.1:18082/" rel="noreferrer">Radio hören ohne Anmeldung ↗</a>
+</main>
+</body>
+</html>

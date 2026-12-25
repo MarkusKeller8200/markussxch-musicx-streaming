@@ -1,0 +1,226 @@
+"""Exercise real HTTP parsing without opening a listening socket."""
+import io
+import time
+import base64
+import json
+from pathlib import Path
+import secrets
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+from urllib.parse import urlencode
+
+import dashboard
+import portal
+from portal_accounts import Accounts, admin_keys, totp
+
+
+class LocalConnection:
+    def __init__(self, request):
+        self.request = io.BytesIO(request)
+        self.output = bytearray()
+
+    def makefile(self, *args, **kwargs):
+        return self.request
+
+    def sendall(self, data):
+        self.output.extend(data)
+
+
+class PortalTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.accounts = Accounts(Path(tmp.name)/"accounts.db")
+        self.name = "studio@example.test"
+        self.password = secrets.token_urlsafe(24)
+        self.accounts.set_password(self.name, "user", self.password)
+        self.key = secrets.token_bytes(20)
+        self.accounts.keys = {self.name:self.key}
+        self.server = SimpleNamespace(server_port=portal.PORT, accounts=self.accounts)
+
+    def request(self, path, cookie="", form=None, origin=None):
+        host = f"127.0.0.1:{portal.PORT}"
+        method = "GET" if form is None else "POST"
+        data = "" if form is None else urlencode(form)
+        headers = [f"{method} {path} HTTP/1.1", f"Host: {host}", f"Cookie: {cookie}"]
+        if method == "POST":
+            headers.extend(["Origin: "+(origin or "http://"+host),
+                            "Content-Type: application/x-www-form-urlencoded",
+                            f"Content-Length: {len(data)}"])
+        client = LocalConnection(("\r\n".join(headers)+"\r\n\r\n"+data).encode())
+        with patch.object(portal.Portal, "log_message"):
+            portal.Portal(client, ("127.0.0.1", 45678), self.server)
+        return bytes(client.output).decode("utf-8")
+
+    def sign_in(self):
+        result = self.request("/login", form=dict(email=self.name, password=self.password, code=totp(self.key, int(time.time())//30)))
+        self.assertIn("303 See Other", result)
+        self.assertIn("HttpOnly; SameSite=Strict", result)
+        return result.split("Set-Cookie: ")[1].split(";")[0]
+
+    def test_private_by_default_and_same_origin(self):
+        self.assertIn("Im Studio anmelden", self.request("/"))
+        for path in ["/api/status", "/api/library", "/ui.js", "/api/services", dashboard.MOUNT]:
+            self.assertIn("401 Unauthorized", self.request(path))
+        form = dict(email=self.name, password=self.password)
+        self.assertIn("403 Forbidden", self.request("/login", form=form, origin="https://example.test"))
+        form["password"] += "x"
+        self.assertIn("401 Unauthorized", self.request("/login", form=form))
+        self.assertIn("401 Unauthorized", self.request("/api/status", "mxt_pilot=unknown"))
+
+    def test_user_and_logout(self):
+        cookie = self.sign_in()
+        self.assertIn('class="portal-user"', self.request("/", cookie))
+        self.assertTrue(self.request("/api/session", cookie).endswith("user"))
+        self.assertIn("401 Unauthorized", self.request("/api/session"))
+        self.assertIn("403 Forbidden", self.request("/logout", cookie, {}, "http://127.0.0.1:18081"))
+        self.assertIn("403 Forbidden", self.request("/api/services?detail=1", cookie))
+        for route in [*portal.OPERATIONS, "/api/unknown"]:
+            self.assertIn("403 Forbidden", self.request(route, cookie, {}))
+        self.assertIn("Max-Age=0", self.request("/logout", cookie, {}))
+        self.assertIn("401 Unauthorized", self.request("/api/library", cookie))
+
+    def test_role_revocation_and_password_change(self):
+        self.accounts.change(self.name, "admin")
+        cookie = self.sign_in()
+        with patch.object(dashboard.Monitor, "do_GET", autospec=True) as original:
+            self.request("/api/services", cookie)
+            original.assert_called_once()
+        self.accounts.change(self.name, "user")
+        self.accounts.change(self.name, "admin")
+        self.assertIn("401 Unauthorized", self.request("/api/services", cookie))
+        with patch("time.time", return_value=time.time()+60):
+            cookie = self.sign_in()
+        self.accounts.change(self.name, "disabled")
+        self.assertIn("401 Unauthorized", self.request("/api/services", cookie))
+        self.accounts.change(self.name, "user")
+        cookie = self.sign_in()
+        self.accounts.set_password(self.name, "user", secrets.token_urlsafe(24))
+        self.assertIn("401 Unauthorized", self.request("/api/library", cookie))
+
+    def test_expiry_and_throttling(self):
+        with patch("portal_accounts.time.monotonic", return_value=1):
+            token = self.accounts.login(self.name, self.password)
+        self.assertTrue(token)
+        with patch("portal_accounts.time.monotonic", return_value=3601):
+            self.assertIsNone(self.accounts.role(token))
+            with patch("portal_accounts.derive", return_value=bytes(32)):
+                for _ in range(12):
+                    self.assertIsNone(self.accounts.login(self.name, "invalid"))
+                self.assertIn("429 Too Many Requests", self.request("/login", form=dict(email=self.name, password="invalid")))
+
+    def test_totp_vectors_and_key_file(self):
+        # Last six digits of the public RFC 6238 Appendix B test vectors.
+        self.assertEqual(totp(b"12345678901234567890", 59//30), "287082")
+        self.assertEqual(totp(b"12345678901234567890", 1111111109//30), "081804")
+        config = self.accounts.path.with_suffix(".json")
+        key = base64.b32encode(self.key).decode()
+        config.write_text(json.dumps({self.name:key}))
+        self.assertEqual(admin_keys(config), self.accounts.keys)
+        config.write_text(json.dumps({self.name:key, "other@example.test":key}))
+        with self.assertRaises(ValueError):
+            admin_keys(config)
+
+    def test_admin_requires_unique_code(self):
+        self.accounts.change(self.name, "admin")
+        for keys in ({}, {self.name:self.key}):
+            self.accounts.keys = keys
+            self.assertIsNone(self.accounts.login(self.name, self.password))
+        with patch("time.time", return_value=90000):
+            cookie = self.sign_in()
+            self.assertIn("Konten verwalten", self.request("/", cookie))
+            self.assertIn("Konto ändern", self.request("/accounts", cookie))
+            other = Accounts(self.accounts.path, self.accounts.keys)
+            self.assertIsNone(other.login(self.name,self.password,totp(self.key,3000)))
+
+    def test_account_admin_and_audit(self):
+        user = self.sign_in()
+        self.assertIn("403 Forbidden", self.request("/accounts", user))
+        self.assertIn("403 Forbidden", self.request("/accounts", user, {}))
+        self.accounts.change(self.name, "admin")
+        target = "new@example.test"
+        password = secrets.token_urlsafe(24)
+        with patch("time.time", return_value=90000):
+            cookie = self.sign_in()
+        def change(action, step, email=target):
+            with patch("time.time", return_value=step*30):
+                return self.request("/accounts", cookie, dict(action=action,email=email,
+                                    password=password,code=totp(self.key,step)))
+        self.assertIn("400 Bad Request", change("disabled",3001,self.name))
+        self.assertIn("303 See Other", change("create",3001))
+        token = self.accounts.login(target,password)
+        self.assertEqual("user", self.accounts.role(token))
+        self.assertIn("400 Bad Request", change("admin",3002))
+        self.assertIn("303 See Other", change("disabled",3002))
+        self.assertIsNone(self.accounts.role(token))
+        password = secrets.token_urlsafe(24)
+        self.assertIn("303 See Other", change("reset",3003))
+        self.assertIsNone(self.accounts.login(target,password))
+        self.assertIn("303 See Other", change("user",3004))
+        self.assertTrue(self.accounts.login(target,password))
+        view = self.request("/accounts",cookie)
+        self.assertIn(target,view)
+        self.assertIn("UTC · "+self.name,view)
+        self.assertNotIn(password,view)
+        self.assertNotIn(totp(self.key,3004),view)
+        self.assertIn("401 Unauthorized", change("disabled",3004))
+        self.assertEqual(self.accounts.lookup(target)[0],"user")
+
+    def test_user_matrix(self):
+        for path in ["/api/library", "/api/monitor", "/api/probes", "/api/status", "/api/audio/"+"a"*24]:
+            self.assertTrue(portal.allowed("user", "GET", path))
+        for path in ["/api/imports", "/api/playback/claim", "/api/reviews"]:
+            self.assertTrue(portal.allowed("user", "POST", path))
+        self.assertFalse(portal.allowed("guest", "GET", "/"))
+        self.assertFalse(portal.allowed("user", "DELETE", "/api/library"))
+
+    def test_operational_audit(self):
+        import sqlite3
+        user = self.sign_in()
+        self.assertIn("403 Forbidden", self.request("/api/queue", user, {}))
+        self.accounts.change(self.name, "admin")
+        cookie = self.sign_in()
+        def accepted(handler):
+            handler.send_response(202)
+            handler.end_headers()
+        with patch.object(dashboard.Monitor, "do_POST", accepted):
+            result = self.request("/api/queue?private=example", cookie, {"private":"hidden-data"})
+            self.assertIn("202 Accepted", result)
+        with patch.object(dashboard.Monitor, "do_POST", accepted), \
+             patch.object(self.accounts,"finish_operation",side_effect=sqlite3.OperationalError()):
+            self.assertIn("202 Accepted", self.request("/api/traffic", cookie, {}))
+        with patch.object(self.accounts, "begin_operation", side_effect=sqlite3.OperationalError()), \
+             patch.object(dashboard.Monitor, "do_POST") as call:
+            self.assertIn("503 Service Unavailable", self.request("/api/traffic", cookie, {}))
+            call.assert_not_called()
+        self.assertIn("403 Forbidden", self.request("/api/profile/club", cookie, {}))
+        view = self.request("/accounts",cookie)
+        self.assertIn("Sendepuffer ändern · HTTP 202", view)
+        self.assertIn("Programmprofil club · HTTP 403", view)
+        self.assertIn("Datenbudget ändern · Ausgang offen", view)
+        for value in ("hidden-data", "private=example", cookie, self.password):
+            self.assertNotIn(value, view)
+
+    def test_separate_workspaces_and_stale_writes(self):
+        token = self.sign_in().split("=",1)[1]
+        other = "next@radio.example"
+        self.accounts.set_password(other,"user",self.password)
+        second = self.accounts.login(other,self.password)
+        edit = {"key":"musicx.week","value":"</script>Set A","revision":0}
+        self.assertEqual(self.accounts.workspace(token,edit),{"revision":1})
+        self.assertEqual(self.accounts.workspace(second)["values"],{})
+        with self.assertRaises(RuntimeError):
+            self.accounts.workspace(token,edit)
+        self.accounts.workspace(second,dict(edit,value="Set B"))
+        self.assertEqual(self.accounts.workspace(token)["values"]["musicx.week"],edit["value"])
+        html=self.request("/","mxt_pilot="+token)
+        self.assertNotIn("</script>Set A",html)
+        self.assertNotIn("Set B",html)
+        self.assertIn("portalData",html)
+        self.assertLess(html.index("/portal.js"),html.index("/ui.js"))
+        self.assertIn("403 Forbidden",self.request("/api/workspace","mxt_pilot="+token,{}))
+        self.accounts.logout(token)
+        with self.assertRaises(PermissionError):
+            self.accounts.workspace(token)
