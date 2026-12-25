@@ -16,6 +16,36 @@ class TelemetryTest(unittest.TestCase):
         self.enterContext(patch.object(m, "DB", Path(folder.name) / "monitor.db"))
         self.enterContext(patch.dict(os.environ, MUSICX_TRUSTED_PROXY="", MUSICX_GEO_CSV=""))
 
+    def test_core_topology(self):
+        rows = ["processor: %d\nphysical id: %d\ncore id: 0" % (i, i // 2)
+                for i in range(4)]
+        cpuinfo = "\n\n".join(rows)
+        self.assertEqual(m.linux_cores(cpuinfo, 4), 2)
+        self.assertIsNone(m.linux_cores(cpuinfo, 5))
+        self.assertIsNone(m.linux_cores(cpuinfo.replace("core id: 0", "core id: -1", 1), 4))
+        self.assertIsNone(m.linux_cores("processor: 0", 1))
+
+    def test_reserved_space_is_not_available(self):
+        with patch.object(m.shutil, "disk_usage") as usage:
+            usage.return_value.total = 100
+            usage.return_value.used = 60
+            usage.return_value.free = 35
+            row = m.host()
+            self.assertEqual((row["capacity"], row["disk"], row["diskFree"]), (100, 60, 35))
+            usage.side_effect = OSError
+            self.assertNotIn("diskFree", m.host())
+
+    def test_separate_storage(self):
+        root = m.DB.parent
+        (root / "app.py").write_bytes(b"123")
+        (root / "radio-test").mkdir()
+        (root / "radio-test" / "sample.mp3").write_bytes(b"12345")
+        with patch.object(m, "ROOT", root), patch.object(m, "docker", side_effect=[
+                "abc def", "/icecast 17\n/liquidsoap 21"]), patch.object(
+                m.music_library, "load", return_value={"tracks": [{"size": 41}, {"size": 1}]}):
+            self.assertEqual(m.storage(), dict(app=3, media=42, buffer=5,
+                                              containers={"icecast": 17, "liquidsoap": 21}))
+
     def test_rates_and_reset(self):
         last = dict(time=10, ticks=[10, 20], net=[0, 0], instance="a")
         row = dict(time=40, ticks=[15, 40], net=[720000, 1440000], instance="a")

@@ -6,6 +6,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### In Kürze
+
+Im Monitoring siehst du, wie viel Platz noch verfügbar ist. Die Anzeige trennt die Dateien der Anwendung, die Musik, den Audiopuffer und die Container.
+
+### Behoben
+
+- Das Monitoring unterscheidet physische Kerne von logischen Prozessoren und zeigt bei unvollständigen Daten keine geschätzte Kernzahl. [#96](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/96)
+- Die Laufwerksanzeige nutzt den tatsächlich verfügbaren Speicher. Die Werte für einzelne Container sind klar gekennzeichnet. [#87](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/87)
+
 ## [0.6.0] – 2026-12-25
 
 ### In Kürze
