@@ -20,6 +20,7 @@ Links unten siehst du die Version. Klicke darauf, um die Änderungen zu lesen. I
 
 ### Geändert
 
+- GitHub kann die Projekteinstellungen nach der korrigierten Repository-Freigabe wieder abgleichen ([#170](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/170)).
 - Bei überlappendem Gesang muss die Alternative nachweislich frei von gemeinsamem Gesang sein. Die Vorschau unterscheidet lokale Varianten von Messungen ([#29](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/29), [#122](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/122), [#124](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/124), [#160](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/160)).
 
 ### Doku
