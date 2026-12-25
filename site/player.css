@@ -110,3 +110,9 @@ body:not(.embed) #countdown{grid-column:1/-1;justify-self:center}
 }
 
 #words{white-space:pre-wrap;overflow-wrap:anywhere;max-height:8rem;overflow:auto;font:inherit;line-height:1.45}
+
+#stationName:empty,#stationName:not(:empty)+.mxt,#stationInfo{display:none}
+#stationName{font-size:clamp(1rem,2vw,1.5rem);max-width:44vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+footer{flex-wrap:wrap;gap:10px}
+.embed #stationInfo{display:block;position:absolute;top:6px;right:124px;color:var(--cyan);font-size:12px;padding:4px}
+@media(max-width:430px){.embed #stationInfo{top:3px}.embed .track .live{max-width:calc(100vw - 240px);overflow:hidden}}

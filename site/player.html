@@ -11,7 +11,7 @@
 <body>
 <canvas id="ribbons" aria-hidden="true"></canvas>
 <header>
-<div class="station"><img src="/symbol.jpg" alt="" width="40" height="40"><span class="mxt"><span>M</span>usi<span>C</span><span>X</span>tream</span></div>
+<div class="station"><img src="/symbol.jpg" alt="" width="40" height="40"><span id="stationName"><!-- sender --></span><span class="mxt"><span>M</span>usi<span>C</span><span>X</span>tream</span></div>
 <div class="actions">
 <button id="share" title="Link kopieren" aria-label="Link kopieren"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4M9 14l6 4"/></svg></button>
 <button id="code"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>Einbetten</button>
@@ -22,7 +22,7 @@
 <div class="track" aria-live="polite">
 <div class="live"><i></i><span id="live">VERBINDE</span></div>
 <h1 id="title">MusiCXtream Radio</h1>
-<p id="artist">Live aus der Schweiz</p>
+<p id="artist">Live Radio</p>
 </div>
 <div class="playback">
 <div class="transport">
@@ -34,7 +34,8 @@
 <div id="times" hidden><span id="duration"></span><span id="remaining"></span><b id="countdown"></b></div>
 </div>
 </main>
-<footer><div>RADIO BY <span><b>M</b>ar<strong>K</strong>us<em>SX</em></span></div><a href="/musicx.mp3" target="_blank" rel="noopener">MP3-Stream ↗</a></footer>
+<footer><a target="_blank" rel="noopener" href="/info">Betreiber &amp; Datenschutz</a><div>RADIO BY <span><b>M</b>ar<strong>K</strong>us<em>SX</em></span></div><a href="/musicx.mp3" target="_blank" rel="noopener">MP3-Stream ↗</a></footer>
+<a id="stationInfo" href="/info" target="_blank" rel="noopener" aria-label="Betreiber und Datenschutz">Info</a>
 <a id="open" href="/" target="_blank" rel="noopener" aria-label="Player öffnen"><span class="mxt"><span>M</span>usi<span>C</span><span>X</span>tream</span> ↗</a>
 <dialog id="dialog">
 <button id="close" aria-label="Schliessen">×</button>

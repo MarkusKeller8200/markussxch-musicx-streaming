@@ -10,11 +10,13 @@ from pathlib import Path
 
 import station_read as dashboard
 import telemetry
+import station_info
 import stream_probe as probe
 
 ROOT = Path(__file__).resolve().parent / "site"
 PORT = 18082
-ASSETS = {"/":("player.html","text/html; charset=utf-8"),
+ASSETS = {"/station.css":("station.css","text/css"),
+          "/":("player.html","text/html; charset=utf-8"),
           "/embed":("player.html","text/html; charset=utf-8"),
           "/player.js":("player.js","text/javascript"),
           "/player.css":("player.css","text/css"),
@@ -143,6 +145,19 @@ class Listener(BaseHTTPRequestHandler):
         if path in ASSETS:
             name, mime = ASSETS[path]
             body = (ROOT/name).read_bytes()
+            if name == "player.html":
+                station = station_info.settings().get("name")
+                if station:
+                    from html import escape
+                    title = escape(station)
+                    body = body.decode().replace("MusiCXtream · Live Radio", title+" · Live Radio").replace(
+                        "MusiCXtream Radio", title).replace("<!-- sender -->", title).encode()
+            elif name == "symbol.jpg":
+                body = station_info.logo() or body
+            elif name == "player.css":
+                body += station_info.colors(station_info.settings())
+        elif path == "/info":
+            body, mime = station_info.page(), "text/html; charset=utf-8"
         elif path == "/now":
             body = json.dumps(current()).encode()
             mime = "application/json"
