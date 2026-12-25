@@ -441,6 +441,64 @@ test("monitor separates reported cores, available space and container storage",(
  assert.equal(gauges.Arbeitsspeicher,"–");
  assert.equal(rows.Container,"Keine Docker-Daten");
 });
+test("service controls require confirmation, respect blockers and reconnect",async()=>{
+ const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
+ const elements={},el=id=>elements[id]??={};
+ let data={active:true,dashboard:"managed",player:"managed",dashboardBlock:"Testsender aktiv"};
+ const posts=[];
+ const ctx={el,location:{hash:"#admin"},AbortSignal,confirm:()=>false,
+  fetch:async(url,options)=>{
+   if(options.method==="POST"){posts.push(url);return {ok:true}}
+   if(!data)throw Error();
+   return {ok:true,json:async()=>data};
+  }};
+ vm.runInNewContext(monitor.slice(monitor.indexOf("const services="),monitor.indexOf('window.addEventListener("hashchange",checkServices)')),ctx);
+ await ctx.checkServices();
+ assert.equal(el("Dashboard").disabled,true);
+ assert.equal(el("Block").textContent,"Testsender aktiv");
+ assert.equal(el("Player").disabled,false);
+ await el("Player").onclick();
+ assert.deepEqual(posts,[]);
+ ctx.confirm=()=>true;
+ await el("Dashboard").onclick();
+ await Promise.all([el("Player").onclick(),el("Player").onclick()]);
+ assert.deepEqual(posts,["/api/services/player/restart"]);
+ data=null;
+ await ctx.checkServices();
+ assert.equal(el("Player").disabled,true);
+ data={active:true,dashboard:"managed",player:"external"};
+ await ctx.checkServices();
+ assert.match(el("Guard").textContent,/wiederhergestellt/);
+ assert.equal(el("Player").disabled,true);
+ assert.equal(el("Dashboard").disabled,false);
+ data.player="pending";
+ await ctx.checkServices();
+ assert.equal(el("Dashboard").disabled,true);
+});
+test("legacy monitoring offers an admin link without requesting a restart",()=>{
+ const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
+ let link;
+ const ctx={document:{createElement:()=>({})},el:()=>({replaceChildren(){},append(a){link=a}})};
+ vm.runInNewContext(monitor.slice(monitor.indexOf("function machine("),monitor.indexOf("function resources(")),ctx);
+ ctx.machine(null);
+ assert.equal(link.href,"#admin");
+ link.onclick();
+ assert.equal(ctx.focusServices,true);
+});
+test("admin restores the original network source and rejects an unavailable one",async()=>{
+ const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
+ const elements={},el=id=>elements[id]??={querySelector:()=>({})};
+ const ctx={el,localKey:"preview",localStorage:{getItem:()=>JSON.stringify({limitGB:12,mode:"up",source:"host"})}};
+ vm.runInNewContext(monitor.slice(monitor.indexOf("function admin("),monitor.indexOf("function machine(")),ctx);
+ const traffic={settings:{limitGB:0,mode:"both",source:"icecast"}};
+ ctx.admin({traffic,latest:{nic:"eth0"}});
+ assert.equal(el("Source").value,"host");
+ ctx.admin({traffic,latest:{}});
+ assert.equal(el("Source").value,"");
+ el("Limit").valueAsNumber=12;
+ await el("Form").onsubmit({preventDefault(){}});
+ assert.match(el("Feedback").textContent,/Messquelle prüfen/);
+});
 test("traffic accounting distinguishes directions and reports excess",()=>{
  const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
  const ctx={};

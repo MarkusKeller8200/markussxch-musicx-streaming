@@ -46,6 +46,17 @@ class TelemetryTest(unittest.TestCase):
             self.assertEqual(m.storage(), dict(app=3, media=42, buffer=5,
                                               containers={"icecast": 17, "liquidsoap": 21}))
 
+    def test_admin_settings_survive_invalid_changes(self):
+        expected = dict(limitGB=12.5, mode="down", source="host")
+        with m.database() as db:
+            m.preferences(db, expected)
+            for change in [dict(mode="other"), dict(source="invalid"), dict(limitGB=True),
+                           dict(limitGB=float("nan")), dict(limitGB=100000001), dict(extra=True)]:
+                with self.assertRaises(ValueError):
+                    m.preferences(db, {**expected, **change})
+        with m.database() as db:
+            self.assertEqual(m.preferences(db), expected)
+
     def test_rates_and_reset(self):
         last = dict(time=10, ticks=[10, 20], net=[0, 0], instance="a")
         row = dict(time=40, ticks=[15, 40], net=[720000, 1440000], instance="a")

@@ -121,6 +121,10 @@ Voraussetzungen sind Docker Desktop mit Linux-Containern, lokales FFmpeg, ein la
 
 **Admin → Lokale Dienste** startet Dashboard oder Player einzeln neu. Der separate Windows-Watchdog prüft HTTP und versucht je Dienst bis zu drei automatische Starts in fünf Minuten, bei Terminalproblemen auch im Hintergrund. Bei Fehlern %LOCALAPPDATA%\\MusiCX\\pilot\\watchdog.log prüfen. Stop-MusiCX.cmd beendet die Überwachung vor den Diensten. Nur lokal verwenden.
 
+**Lokale Dienste** · Fehlen die Systemdaten, öffnet «Dashboard-Neustart prüfen» die Verwaltung. Dort kannst du den Neustart eines überwachten Dienstes bestätigen. Ein aktiver Testsender oder eine lokal registrierte adaptive Engine sperrt den Dashboard-Neustart. Ältere Dienste ohne diese Prüfung nur in einer Sendepause aktualisieren. Bei einer fehlenden Netzwerkquelle die Auswahl vor dem Speichern prüfen.
+
+**Geplante Admin-Bereiche** · Sender (Name und Sendeprofil), Auto-DJ (Übergänge und Ersatzrotation), Medien (Import und Speicher), Player (Darstellung) und Betrieb (Überwachung und Sicherung). Neue Einstellungen sollen vor dem Speichern geprüft werden und nach dem Neustart erhalten bleiben.
+
 **Systeminformationen** im Monitoring zeigen Betriebssystem, Architektur und logische Prozessoren. Die Zahl der physischen Kerne erscheint nur bei vollständigen Angaben. Bei RAM und Anwendungslaufwerk siehst du die belegte, gesamte und verfügbare Kapazität. Für das Laufwerk zählt der vom System gemeldete freie Platz. Bei älteren Messwerten fehlt diese Angabe. Die Containerwerte umfassen nur die beschreibbare Schicht. Medien, Audiopuffer und Anwendungsdateien stehen separat. Restart-Dashboard.cmd aktualisiert nur das verwaltete Dashboard.
 
 **[Admin](http://127.0.0.1:18081/#admin)** · Monatslimit, Zählrichtung und Netzwerkquelle einstellen. Das Monitoring zeigt Restvolumen, Gesamtsummen und die Systemausstattung. [Messgrenzen und Ausbauplan](docs/plan/ADMIN.md).
