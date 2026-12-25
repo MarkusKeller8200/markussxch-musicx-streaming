@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.4.0] – 2026-12-25
+
 ### In Kürze
 
 Nach einer Unterbrechung kannst du den Import erneut starten. Fertige Musikdateien müssen nicht nochmals übertragen werden. Das Studio zeigt vorhandene Songtexte an. Im Hörerplayer entscheidest du pro Datei über die Freigabe.
@@ -17,6 +19,11 @@ Die Musikbibliothek bleibt sichtbar, wenn gespeicherte Prüfergebnisse beschädi
 Blocktransfer, versionierte Analyse, optionale Compose-Ergänzungen, Messung der längsten störungsfreien Folge, feinere Zeitmessung und Offline-Vergleich der Blenden. [Testanleitung](docs/pruefung/ABNAHME-040.md).
 
 - Importliste, ID3-Prüfung und Audioanalyse behandeln beschädigte Cache-Einträge getrennt. Bei einem nicht lesbaren SQLite-Speicher erscheint ein Hinweis in der Bibliothek (#149, #151).
+- CodeQL für die automatischen Sicherheitsprüfungen auf 4.39.7 aktualisiert (#2).
+
+### Offene Praxisprüfungen
+
+Beim 48-Stunden-Test wechselte die Quelle einmal. Die Wiederholung und der Vergleich auf echter NAS-Hardware folgen in 0.5.0 (#67, #196, #197, #198).
 
 ## [0.3.1] – 2026-12-24
 
