@@ -31,7 +31,7 @@ def align(key):
                 or not folder.name.startswith("radio-")):
             return
         ref = probe.source_audio(folder,key[1],"A")
-        with dashboard.upstream(dashboard.MOUNT) as stream:
+        with dashboard.upstream(dashboard.MOUNT) as stream, telemetry.connection(probe=True):
             data = stream.read(8*24000)
             sampled = time.monotonic()
         audio = probe.decode(data)

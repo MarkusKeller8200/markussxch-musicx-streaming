@@ -26,6 +26,12 @@ Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehle
 - Das Monitoring unterscheidet physische Kerne von logischen Prozessoren und zeigt bei unvollständigen Daten keine geschätzte Kernzahl. [#96](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/96)
 - Die Laufwerksanzeige nutzt den tatsächlich verfügbaren Speicher. Die Werte für einzelne Container sind klar gekennzeichnet. [#87](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/87)
 
+### Monitoring
+
+- Eine optionale Prüfung unterscheidet kurze Pausen, Stille und Verbindungsabbrüche. [#48](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/48)
+- Die Titelhistorie trennt beobachtete Wechsel vom Sendeplan und vermeidet doppelte Einträge bei einem Neustart des Dashboards. [#50](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/50)
+- Die Statistik zeigt die Verbindungen zum lokalen Player und die internen Prüfverbindungen getrennt an. [#51](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/51)
+
 ## [0.6.0] – 2026-12-25
 
 ### In Kürze
