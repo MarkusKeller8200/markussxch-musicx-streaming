@@ -53,6 +53,7 @@ def compare(root,entries,mode):
     tail=b""
     rows=[]
     length=0
+    scheduled_ms=0
     previous=None
     import hashlib
     result=hashlib.sha256()
@@ -61,7 +62,8 @@ def compare(root,entries,mode):
             before=time.process_time()
             start=time.monotonic()
             body,kind=render(root,mode,[previous,entry],old,new)
-            rows.append(dict(method=kind,wall_ms=round((time.monotonic()-start)*1000,2),
+            offset = length//4-samples(scheduled_ms)
+            rows.append(dict(method=kind,offset_frames=offset,wall_ms=round((time.monotonic()-start)*1000,2),
                              cpu_ms=round((time.process_time()-before)*1000,2)))
             return body
         stream=pcm(root,entry,tail,mixer=mix)
@@ -73,6 +75,7 @@ def compare(root,entries,mode):
             except StopIteration as stop:
                 tail=stop.value
                 break
+        scheduled_ms+=entry["out_ms"]-entry["in_ms"]-entry["overlap_next_ms"]
         previous=entry
     expected=sum(samples(e["out_ms"]-e["in_ms"])-samples(e["overlap_next_ms"]) for e in entries)
     if len(tail)!=4*samples(entries[-1]["overlap_next_ms"]) or length!=expected*4:
@@ -81,7 +84,7 @@ def compare(root,entries,mode):
                 cache_bytes=sum(f.stat().st_size for f in root.glob("*.pcm")))
 
 
-def run(root):
+def run(root, profile=False):
     pilot_fixture.generate(root)
     keys={name:str(i)*48 for i,name in enumerate(("worker","sender","admin"))}
     data=root/"data"
@@ -100,7 +103,13 @@ def run(root):
     entries[-1]["overlap_next_ms"]=0
     rows=[]
     for mode in ("live","prepare","prepared","hybrid","simple"):
-        row=compare(data,entries,mode)
+        if profile:
+            from mix_profile import Profile
+            with Profile() as stats:
+                row=compare(data,entries,mode)
+            row.update(stats.summary())
+        else:
+            row=compare(data,entries,mode)
         # Keep allocator instrumentation outside the timing pass.
         tracemalloc.start()
         try:
@@ -117,4 +126,6 @@ def run(root):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("new_folder",type=Path)
-    run(parser.parse_args().new_folder)
+    parser.add_argument("--profile",action="store_true",help="Sample CPU and resident memory of Python only")
+    args=parser.parse_args()
+    run(args.new_folder,args.profile)

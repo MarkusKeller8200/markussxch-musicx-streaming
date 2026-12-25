@@ -2,6 +2,8 @@
 
 25.12.2026 · **0.7.0 · [Betriebsprüfung](pruefung/BETRIEB-070.md)** · [#50](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/50), [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197), [#200](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/200) · Getrennte Datenordner für Sender und Controller, vier eindeutige Sendeereignisse nach Neustart und zwei wiederhergestellte Sendermarken geprüft. Die öffentliche Hilfe [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186) zeigt nur Hinweise für Hörer. Die Messungen auf den Zielgeräten fehlen noch.
 
+26.12.2026 · [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198) · [Mixvergleich](pruefung/MIXVERGLEICH-070.md) unter Windows mit 45 planmässigen Mixpunkten. NAS und Hörtest bleiben offen.
+
 25.12.2026 · **0.7.0** · [#95](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/95), [#98](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/98), [#99](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/99) · Admin und Monitoring mit simuliertem Verbindungsabbruch und gesperrtem Neustart getestet. Im Windows-Pilot die Wiederverbindung in einer Sendepause prüfen.
 
 25.12.2026 · **0.7.0 in Arbeit** · Systemübersicht [#96](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/96) und Speicherbelegung [#87](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/87). Im Monitoring CPU-Topologie, belegten und verfügbaren Speicher sowie die getrennten Containerwerte prüfen. Bei älteren Messungen bleibt die Verfügbarkeit unbekannt. Die fünf Praxistests sind weiterhin offen.
