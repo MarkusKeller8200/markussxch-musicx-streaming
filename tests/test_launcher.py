@@ -134,6 +134,41 @@ class LauncherTest(unittest.TestCase):
             launch.assert_not_called()
             self.assertFalse((app.HOME/"live_check.stop").exists())
 
+    def test_failed_check_starts_only_new_measurement(self):
+        import live_check
+        previous = dict(state="failed", file="live-check-100.jsonl")
+        current = dict(state="running", file="live-check-200.jsonl", last=dict(ms=live_check.TARGET))
+        with patch("live_check.latest", side_effect=[previous,current]), \
+                patch("live_check.sample", return_value=dict(source="live", ms=live_check.TARGET)), \
+                patch.object(app, "launch_tab") as launch:
+            app.repair_check()
+            launch.assert_called_once_with("live_check")
+            self.assertFalse((app.HOME/"live_check.stop").exists())
+            self.run_command.assert_not_called()
+
+    def test_failed_check_preserves_existing_work(self):
+        import live_check
+        with patch("live_check.latest", return_value=dict(state="failed")), \
+                patch("live_check.sample") as sample, patch.object(app,"launch_tab") as launch:
+            for value in ({}, dict(ms=live_check.TARGET-1), dict(ms=live_check.TARGET,fallback=True)):
+                sample.return_value = value
+                with self.assertRaises(RuntimeError):
+                    app.repair_check()
+            sample.return_value = dict(source="live", ms=live_check.TARGET)
+            with app.lock("live_check"), self.assertRaises(RuntimeError):
+                app.repair_check()
+            (app.HOME/"live_check.watch").touch()
+            with self.assertRaises(RuntimeError):
+                app.repair_check()
+            launch.assert_not_called()
+            self.assertTrue((app.HOME/"live_check.watch").exists())
+
+    def test_passed_run_is_preserved(self):
+        with patch("live_check.latest", return_value=dict(state="passed")), \
+                patch.object(app,"launch_tab") as launch:
+            app.repair_check()
+            launch.assert_not_called()
+
     def test_restart_only_dashboard(self):
         def active(name):
             return name == "dashboard" and not (app.HOME / "dashboard.stop").exists()
