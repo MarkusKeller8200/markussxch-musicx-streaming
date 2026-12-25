@@ -41,6 +41,7 @@ Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehle
 
 ### Monitoring
 
+- Ein Test trennt die Netzwerkverbindung zum Controller und prüft den Titelwechsel sowie die spätere Übermittlung. [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197)
 - Zwei Testhörer prüfen den Wechsel zum Ersatzsender und zurück. Der Test misst Stille und Empfangslücken separat. [#199](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/199)
 - Eine optionale Prüfung unterscheidet kurze Pausen, Stille und Verbindungsabbrüche. [#48](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/48)
 - Die Titelhistorie trennt beobachtete Wechsel vom Sendeplan und vermeidet doppelte Einträge bei einem Neustart des Dashboards. [#50](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/50)

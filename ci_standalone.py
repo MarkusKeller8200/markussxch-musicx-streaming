@@ -92,6 +92,8 @@ def check(root):
         print("Isolated worker, web replacement, reserve and short MP3 probe OK")
         with get(18082,"/embed") as r:
             assert r.status == 200
+        import ci_core_link
+        ci_core_link.trial(project, compose, get)
         with get(18082,"/musicx.mp3") as listener:
             compose("stop","-t","2","core","web")
             start=time.monotonic()
