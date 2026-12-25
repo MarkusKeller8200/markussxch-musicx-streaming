@@ -66,7 +66,17 @@ def snapshot(payload):
     mounts = {urlsplit(s.get("listenurl") or "").path: s for s in sources}
     # A configured fallback mount can still be listed after the source exits.
     # Trust the local sender lifetime over a stale primary mount in Compose.
-    if sender_active() is False:
+    active = sender_active()
+    primary = mounts.get(MOUNT, {})
+    # Icecast can retain a listener counter and URL for an absent source.
+    # An unnamed live source still has stream metadata. Ignore the placeholder
+    # only when a started reserve is available and no local lock says otherwise.
+    reserve = mounts.get("/smart.mp3", {})
+    placeholder = not any(primary.get(k) for k in (
+        "stream_start_iso8601", "stream_start", "server_type", "server_name",
+        "bitrate", "title", "artist", "audio_info", "samplerate", "channels"))
+    if active is False or (active is None and placeholder and
+                           (reserve.get("stream_start_iso8601") or reserve.get("stream_start"))):
         mounts.pop(MOUNT,None)
     for path in (MOUNT, "/smart.mp3"):
         if path in mounts:
