@@ -6,107 +6,136 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Doku
+
+- Projektseite, Vorschau und Versionshinweise in Einfacher Sprache für 0.1.0 bis 0.4.0 überarbeitet (#212).
+
 ## [0.4.0] – 2026-12-25
 
 ### In Kürze
 
-Nach einer Unterbrechung kannst du den Import erneut starten. Fertige Musikdateien müssen nicht nochmals übertragen werden. Das Studio zeigt vorhandene Songtexte an. Im Hörerplayer entscheidest du pro Datei über die Freigabe.
+Du kannst den Import nach einer Pause fortsetzen. Fertige Dateien bleiben gespeichert. Mit «Audio prüfen» kannst du ein Lied erneut prüfen. Du entscheidest für jedes Lied, ob die Hörer den Text sehen dürfen.
 
-Die Musikbibliothek bleibt sichtbar, wenn gespeicherte Prüfergebnisse beschädigt sind. Einen einzelnen fehlerhaften Eintrag kannst du über «Audio prüfen» neu berechnen. Deine MP3-Dateien bleiben unverändert.
+### Hinzugefügt
 
-### Technik
+- **MP3-Import und Audioanalyse** (#149, #151). Der Import liest die Angaben in der Datei. Fehlende Angaben zu Tempo und Takt kann der lokale Rechner ergänzen. Gespeicherte Markierungen bleiben erhalten.
+- **Übertragung in Blöcken** (#181, #182). Die Zentrale bestätigt den gespeicherten Stand. Nach einem Abbruch setzt der Import beim bestätigten Block fort. Prüfsummen schützen vor beschädigten Daten.
+- **Songtexte** (#33). Im Studio sind vorhandene Texte sichtbar. Im Hörerplayer erscheinen nur freigegebene Texte zur aktuellen Datei.
 
-Blocktransfer, versionierte Analyse, optionale Compose-Ergänzungen, Messung der längsten störungsfreien Folge, feinere Zeitmessung und Offline-Vergleich der Blenden. [Testanleitung](docs/pruefung/ABNAHME-040.md).
+### Geändert
 
-- Importliste, ID3-Prüfung und Audioanalyse behandeln beschädigte Cache-Einträge getrennt. Bei einem nicht lesbaren SQLite-Speicher erscheint ein Hinweis in der Bibliothek (#149, #151).
-- CodeQL für die automatischen Sicherheitsprüfungen auf 4.39.7 aktualisiert (#2).
+- **Auto-DJ** (#16, #75, #102). Der Sender gleicht die Lautstärke nach der Blende an. Die Mixvorschau berücksichtigt früh ausklingende Titel und führt das Tempo des zweiten Titels zurück.
+- **Windows-Start** (#85, #90). Der Start prüft laufende Dienste und kann sie in getrennten Terminal-Tabs öffnen.
 
-### Offene Praxisprüfungen
+### Behoben
 
-Beim 48-Stunden-Test wechselte die Quelle einmal. Die Wiederholung und der Vergleich auf echter NAS-Hardware folgen in 0.5.0 (#67, #196, #197, #198).
+- **Bibliothek** (#149, #151). Ein beschädigter Analyseeintrag blendet die übrigen Titel nicht mehr aus. «Audio prüfen» berechnet den betroffenen Eintrag neu.
+
+### Sicherheit
+
+- PR #2 aktualisiert die CodeQL-Aktionen für Initialisierung und Analyse von 4.39.5 auf 4.39.7.
+
+### Tests
+
+- Der automatische Linux-Test prüft die Wiedergabe bei Ausfall und Neustart. Der 48-Stunden-Lauf hatte einen Quellenwechsel. Die Wiederholung (#67) und die Tests auf NAS-Hardware (#196, #197, #198) stehen aus.
+
+### Doku
+
+- [Prüfablauf für Import, Sender und Mixvergleich](docs/pruefung/ABNAHME-040.md).
 
 ## [0.3.1] – 2026-12-24
 
 ### In Kürze
 
-Der Sendemonitor zeigt, wie lange das Programm noch reicht und ob Ersatzmusik läuft. Die Berechnung zieht übersprungene Titelanfänge ab. Beim Übergang gleicht der Sender die Lautstärke abhängig von beiden Tonspuren an.
+Du siehst, wie lange die Musik noch reicht. Fällt die Planung aus, kann der Sender eigene Ersatzmusik spielen. Unter «Hilfe & Info» findest du die Version und die Änderungen.
 
-Unter «Hilfe & Info» findest du die installierte Version, Änderungen und Lizenzen. Für einen getrennten Test kannst du die Musik auf einem Linux-Rechner vorbereiten und senden. Der Sender speichert sein Programm lokal und kann bei einem Ausfall der Planung auf Ersatzmusik wechseln.
+### Hinzugefügt
 
-### Technik
+- **Programmplanung** (#175). MusiCX Core, Beispielplan und Schnittstellen gehören jetzt zum Streaming-Projekt. Der Sender kann einen vollständigen Plan lokal abspielen.
+- **Sendemonitor** (#194, #195). Er zeigt den Vorrat und den Wechsel auf Ersatzmusik an. Die Bedienung für Import und Freigabe bleibt auf dem lokalen Rechner.
 
-- Die Projektleitung hat die Softwareabnahme für #194 und #195 freigegeben. Der [Prüfplan](docs/pruefung/NAS-PILOT.md) dokumentiert die Grenzen der Testnachweise.
+### Geändert
 
-- Für 0.3.1 genügt der lesende Sendemonitor. NAS-Vergleich und VPS-Prüfung folgen in 0.4.0. Der 72-Stunden-Test hat das Ziel von mindestens zehn gleichzeitigen Hörern.
+- Der Sender zieht übersprungene Liedanfänge von der Restzeit ab. Beim Übergang berücksichtigt er die Lautstärke beider Tonspuren.
 
-- Der Sendemonitor gleicht den Hauptkanal mit einer lokalen Dateisperre des verbundenen Senders ab. Der Test kontrolliert den Ersatzton über dieselbe Hörverbindung.
+### Behoben
 
-- [NAS-Prüfablauf](docs/pruefung/NAS-PILOT.md) mit Testtonerzeugung, Lastmessung pro Hörer und vergleichbarer Auswertung ergänzt.
+- Nach einem Neustart stellt der Sender die letzte Meldung erneut zu. Beim Planwechsel verhindert er direkte Titelwiederholungen.
 
-- Der Linux-Test wartet nach dem Neustart auf eine Antwort der WebApp.
+### Tests
 
-- Nach einem Neustart stellt der Sender die letzte Meldung erneut zu. Beim Planwechsel überspringt er direkte Wiederholungen.
+- Der Linux-Test prüft den Ersatzton über dieselbe Hörverbindung. Nach dem Neustart wartet er auf die Antwort der Webanwendung. Der Test auf den beiden NAS-Geräten steht noch aus.
 
-- [API v1](docs/API.md), [Compose-Pilot und Lastmessung](docs/plan/STANDALONE.md) ergänzt. Der Dauerbetrieb auf Zielhardware ist noch offen.
+### Doku
 
-- [Betriebskonzept](docs/KONZEPT-SELF-HOSTING.md) um eigenständige Installation, NAS-Vergleich, lokalen Ersatzsender und optionales VPS-Relay ergänzt. Die Hardwareprüfung steht aus.
-
-- MusiCX Core mit Planung, Datenaustausch, Beispielplan und eigener Projektseite unter `core/` übernommen. Beide Projektseiten verweisen aufeinander. Die ursprünglichen Git-Stände und Diskussionen sind unter `docs/archiv/core/` gesichert (#175).
+- [Installation mit Docker Compose](docs/plan/STANDALONE.md), [API v1](docs/API.md) und [Prüfablauf für NAS und Linux](docs/pruefung/NAS-PILOT.md).
 
 ## [0.3.0] – 2026-12-23
 
 ### In Kürze
 
-Im Dashboard siehst du die Restzeit und den nächsten Übergang. Der Hörerplayer zeigt diese Zeiten auch auf eingebetteten Seiten an. Im Live-Studio kannst du zwei Titel vergleichen und verschiedene Übergänge vorhören.
+Du siehst, wie lange das Lied noch läuft. Im Studio kannst du zwei Lieder vorhören. So hörst du vor der Sendung, wie sie zusammenpassen.
 
-### Geprüfter Umfang
+### Hinzugefügt
 
-- Zeitangaben und Pegelanzeige in Dashboard, Player und Live-Studio (#30, #31, #34).
-- Zwei Wellenformen, lokale Filter- und Echo-Vorschau sowie Basswechsel nach Beatqualität im Pilotmodus (#40, #78, #125).
-- Auswahl und Anzeige der aktiven Hörquelle, adaptive Weiterleitung und Rückfall auf Liquidsoap (#133, #134, #136, #138).
-- Auswertung des Testsenders und Wiederanlauf der Messung (#132, #137, #142).
+- **Dashboard und Player** (#30, #31, #34). Restzeit, nächster Übergang und Pegel sind auch bei eingebettetem Player ablesbar.
+- **Live-Studio** (#40, #78, #125). Zwei Wellenformen helfen beim Vergleich. Filter, Echo und Basswechsel lassen sich lokal vorhören.
 
-Die Version ordnet bereits vorhandene Pilotfunktionen nach technischer Prüfung zu. Der laufende 48-Stunden-Test und die subjektive Klangabnahme sind davon ausgenommen.
+### Geändert
 
-### Noch offen
+- Die Anzeige nennt die aktive Hörquelle. Bei Bedarf übernimmt Liquidsoap die Wiedergabe (#133, #134, #136, #138).
 
-Für [0.4.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/6) bleiben der Lautstärkeausgleich (#16), der Dauertest (#67), die Hörvergleiche und Mixkorrekturen (#68, #75, #102, #127), der Windows-Start und -Stopp (#85, #90), die schwankende WAV-Messung (#164) und die Actions-Anmeldung (#170) offen. Auch der Abhängigkeits-PR #2 ist dort eingeplant.
+### Tests
+
+- Die Messung des Testsenders lässt sich nach einem Unterbruch wieder aufnehmen (#132, #137, #142). Die technische Prüfung umfasst die Anzeige und die Vorschau. Für die Klangbeurteilung ist eine Hörprobe nötig.
 
 ## [0.2.0] – 2026-12-23
 
 ### In Kürze
 
-MusiCX zeigt, wie genau die Beats zweier Titel zusammenpassen. Bei Änderungen an der Anzeige prüfen wir das Programm jetzt schneller. Der Langzeittest und die Hörproben laufen weiter.
+Du kannst zwei Lieder vergleichen. Die Anzeige zeigt dir, ob die Schläge zusammenpassen. Du siehst auch, ob das zweite Lied zu früh oder zu spät beginnt.
 
-### Geprüfter Umfang
+### Hinzugefügt
 
-Die bereits im Pilotstand enthaltenen Messungen für Taktanfang, Beatphase, Übergangszeit und Tempoanpassung sind dieser Version zugeordnet. Die Freigabe umfasst die Messwerkzeuge und die Offline-Vorschau. Sie bestätigt keine durchgehend synchronen Live-Übergänge.
+- **Mix-Vorschau**. Messwerte für Taktanfang, Zeitversatz und Tempoänderung helfen bei der Wahl des Übergangs.
 
 ### Geändert
 
-- Die CI führt die Studio-Tests zusätzlich aus. Bei reinen Layout- und ausgewählten Dashboard-Änderungen entfällt der Docker-Audiotest (#171).
-- Die CI berücksichtigt den gesamten Pull Request. Änderungen an der Mixlogik, unklare Vergleiche und manuelle Läufe behalten den vollständigen Audiotest. Für den regulären Release-PR und die Versionsänderung auf main bleibt der Audiotest ebenfalls aktiv.
+- Die automatische Prüfung wertet den gesamten Pull Request aus. Bei reinen Änderungen an ausgewählten Anzeigen entfällt der längere Docker-Audiotest (#171).
 
-### Noch offen
+### Tests
 
-Der 48-Stunden-Lauf, die Windows-Abnahme und der Hörvergleich folgen in 0.3.0. Die synthetische WAV-Blende kann im Test 45 ms statt der erlaubten 40 ms erreichen (#164). Der Grenzwert bleibt unverändert.
+- Die Studio-Tests laufen automatisch. Änderungen an der Mixlogik und neue Versionen durchlaufen weiterhin den vollständigen Audiotest.
+- Die synthetische WAV-Blende erreichte in einzelnen Läufen 45 ms Versatz. Der Grenzwert blieb bei 40 ms (#164).
 
 ## [0.1.0] – 2026-12-23
 
 ### In Kürze
 
-MusiCX spielt auf dem eigenen Rechner Musik aus der lokalen Bibliothek. Der Auto-DJ plant mindestens 48 Stunden Musik voraus und ergänzt den Plan laufend. Im Dashboard lassen sich der Sender prüfen und Übergänge vorhören.
+Du wählst Musik auf deinem Rechner aus. Der Auto-DJ plant die nächsten 48 Stunden. Er ergänzt den Plan laufend. Im Dashboard kannst du den Sender prüfen und Musik vorhören.
 
-### Umfang des lokalen Piloten
+### Hinzugefügt
 
-Die 48 Stunden bezeichnen die Programmreserve. Der Nachweis über 48 Stunden ununterbrochenen Betrieb und der vollständige Windows-Start- und Stopptest folgen in 0.2.0 (#67, #85, #90). Die Installation ist für den lokalen Betrieb bestimmt. Die enthaltenen Vorschaufunktionen haben eigene Abnahmen in späteren Meilensteinen.
+- **Lokaler Testsender** (#7, #11). Der Sender gibt Musik als MP3-Stream aus. Das Dashboard zeigt die Verbindung und die Lautstärke beider Kanäle.
+- **Musikbibliothek** (#12). Der Import liest Titel, Interpret, Cover und Tonart. Filter und Vorschau helfen bei der Auswahl.
+- **Auto-DJ**. Die Planung hält 48 Stunden Programm bereit und ergänzt den Vorrat laufend.
 
-### Geändert und behoben
+### Geändert
 
-- Neustartanforderungen verwenden feste Dateien für Dashboard und Player (#167).
-- Die Streammessung unterscheidet Pegelsprünge von kurzen Senken. DJ-Sets lassen sich mit eigenen Startzeiten kopieren (#157, #158).
-- Auto-DJ und Inspector vergleichen spätere Einstiege. Energy-Marken dienen als Empfehlung. Die Offline-Analyse verwendet die gemeinsame FFmpeg-Auswahl (#159–162).
-- Die Bibliothek trennt MP3-Decoderwarnungen von Coverfehlern. Lokale TagStudio-Prüflisten können den ersten Decoderstopp ausweisen (#163, #165, #166).
+- DJ-Sets lassen sich mit eigenen Startzeiten kopieren (#157, #158). Auto-DJ und Mix Inspector vergleichen spätere Einstiege (#159, #160, #161, #162).
+
+### Behoben
+
+- Die Bibliothek unterscheidet Fehler beim Lesen des Covers von Problemen beim Abspielen der MP3-Datei (#163, #165, #166).
+- Dashboard und Player verwenden feste Dateien für Neustartanforderungen (#167).
+
+### Tests
+
+- Der interne Teststream nutzt ein künstliches Tonsignal (#7). Die 48 Stunden bezeichnen den geplanten Vorrat. Der Nachweis für einen unterbrechungsfreien Dauerbetrieb ist separat zu führen (#67).
+
+### Doku
+
+- Die erste Projektseite enthält den Bericht zu den Repository-Einstellungen (#1).
 
 ### Weitere Änderungen am Pilotstand
 
