@@ -33,3 +33,5 @@
 .accounts select { display:block; width:100%; font:inherit; padding:.7rem; margin:.4rem 0 1rem;
   border:1px solid #55677e; border-radius:.6rem; background:#0b1221; color:inherit }
 .accounts li { margin-bottom:.5rem; color:#bbc8d9 }
+
+.portal-error{position:fixed;inset:0 0 auto;z-index:10000;background:#7e1824;color:white;padding:1rem;text-align:center}

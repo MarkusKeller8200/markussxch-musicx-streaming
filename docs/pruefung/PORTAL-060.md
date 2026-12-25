@@ -44,8 +44,31 @@ Im Studio unter «Konten verwalten» ein Benutzerkonto anlegen, sperren, freisch
 
 ## Grenzen des Piloten
 
-Das bestehende Dashboard auf Port 18081 ist weiterhin ein lokaler interner Dienst ohne Anmeldung. Der Portaltest schützt ausschliesslich Port 18083. Er ersetzt keine Absicherung des Rechners. Browser-Cookies gelten für den Host über Portgrenzen hinweg. Nur mit vertrauenswürdigen lokalen Diensten verwenden. Keine Portfreigabe, kein öffentlicher Proxy, keine echten Konten. Die Kontendatenbank liegt im Benutzerverzeichnis unter `.musicxtream/pilot/accounts.sqlite3`. Sitzungen liegen im Arbeitsspeicher. Bestehende Browserdaten des Studios sind noch nicht pro Konto getrennt. Bereits laufende Audioverbindungen werden bei einer Sperre nicht aktiv beendet.
+Das bestehende Dashboard auf Port 18081 ist weiterhin ein lokaler interner Dienst ohne Anmeldung. Der Portaltest schützt ausschliesslich Port 18083. Er ersetzt keine Absicherung des Rechners. Browser-Cookies gelten für den Host über Portgrenzen hinweg. Nur mit vertrauenswürdigen lokalen Diensten verwenden. Keine Portfreigabe, kein öffentlicher Proxy, keine echten Konten. Die Kontendatenbank liegt im Benutzerverzeichnis unter `.musicxtream/pilot/accounts.sqlite3`. Sitzungen liegen im Arbeitsspeicher. Das Portal speichert Studio-Einstellungen, DJ-Sets, Entwürfe und Wochenpläne je Konto in SQLite. Frühere lokale Browserdaten werden nicht übernommen. Musikbibliothek, importierte Audiodateien und Senderdaten bleiben gemeinsam. Bei konkurrierenden Änderungen meldet der zweite Tab einen Speicherkonflikt. Vor dem Neuladen offene Sets exportieren. Pro Konto gelten 8 MiB und 5000 Einträge. Bereits laufende Audioverbindungen werden bei einer Sperre nicht aktiv beendet.
 
 Unter «Konten verwalten» stehen die letzten 30 Konto- und Betriebsaktionen. Für privilegierte Schreibzugriffe hält das Portal vor dem Aufruf Zeitpunkt, Admin und Aktionsart fest. Anschliessend ergänzt es den HTTP-Status. Dieser beschreibt die Antwort, ohne den Abschluss einer Hintergrundaufgabe zu garantieren. Bei fehlender Bestätigung bleibt «Ausgang offen» stehen. Ist das Protokoll vor dem Aufruf nicht verfügbar, wird die Aktion abgewiesen. Formulardaten, URL-Parameter und Sitzungscookies werden nicht in das Betriebsprotokoll übernommen.
 
-Vor externem Betrieb fehlen insbesondere isolierte HTTPS-Zugänge für Player und Portal, Trennung der Benutzerdaten sowie Docker- und Ausfalltests. Das Testportal mit Strg+C beenden.
+Das lokale HTTP-Testportal mit Strg+C beenden, bevor Docker denselben Port übernimmt.
+
+## Docker mit getrennten HTTPS-Zugängen
+
+Die Kombination aus `compose.standalone.yaml` und `compose.portal.yaml` ersetzt die bisherigen lokalen Web- und Player-Ports. Sie setzt Docker Compose ab 2.24.4 voraus. Die letzte Datei verwendet [!override](https://docs.docker.com/reference/compose-file/merge/) für Ports und Volumes. Die Standalone-Datei allein bleibt der bisherige schreibgeschützte Monitor. Nur die Kombination aktiviert das Portal.
+
+1. Die Standalone-Konfiguration inklusive privater `.env.standalone` vorbereiten. Den Wert `MXT_TLS_DIR` darin auf einen absoluten Ordner ausserhalb des Projekts setzen. Die Container laufen als UID 10001. Nur notwendige Leserechte erteilen.
+2. Zwei getrennte Verzeichnisse `portal` und `player` darunter anlegen. Beide enthalten jeweils ein eigenes `cert.pem` mit Zertifikatskette und `key.pem` für den zugehörigen Namen. Die Vorgaben sind `localhost` für das Portal und `127.0.0.1` als IP-Adresse für den Player. Vertrauenswürdige Zertifikate mit passenden SAN-Einträgen verwenden. Die Parameter `MXT_PORTAL_NAME` und `MXT_PLAYER_NAME` müssen verschiedene Namen bezeichnen.
+3. Unter `accounts/admin-codes.json` die persönlichen zweiten Faktoren wie oben einrichten. Für einen ausschliesslichen Benutzertest genügt ein leeres JSON-Objekt. Die Schlüsseldatei ist nur im Portal verfügbar.
+4. Im Projektordner die Dienste vorbereiten. Passwörter werden im Terminal verdeckt abgefragt. Das Konto und der Katalog liegen im dauerhaften Volume `portal-data`. Das Verzeichnis `/music` wird schreibgeschützt eingebunden.
+
+```sh
+docker compose --env-file .env.standalone -f compose.standalone.yaml -f compose.portal.yaml build
+docker compose --env-file .env.standalone -f compose.standalone.yaml -f compose.portal.yaml run --rm --no-deps web python3 portal.py password admin@radio.example admin
+docker compose --env-file .env.standalone -f compose.standalone.yaml -f compose.portal.yaml run --rm --no-deps web python3 portal.py password studio@radio.example user
+docker compose --env-file .env.standalone -f compose.standalone.yaml -f compose.portal.yaml run --rm --no-deps web python3 music_library.py /music
+docker compose --env-file .env.standalone -f compose.standalone.yaml -f compose.portal.yaml up -d
+```
+
+[Portal](https://localhost:18083/) und [Player](https://127.0.0.1:18084/embed) getrennt öffnen. Beide Zugänge sind nur an die lokale IPv4-Adresse gebunden. Core, Datenbank, Sender und Icecast erhalten keine Host-Ports. Eine Freigabe nach aussen erfordert eine separate Entscheidung und eigene HTTPS-Konfiguration. Keine TLS-Prüfung ausschalten. Der Standalone-Sender bleibt eigenständig. Windows-Dienststeuerung und die lokale Radio-Warteschlange sind keine Fernsteuerung des Standalone-Senders.
+
+## Prüfung
+
+Der Linux-Test `ci_standalone.py` richtet über `ci_portal.py` nach dem bisherigen Sendertest eine kurzlebige HTTPS-Umgebung ein. Er kontrolliert Portfreigaben, Gastzugriff, Benutzeranmeldung und Planablage, abgewiesene Admin-Aufrufe und Abmeldung. Anschliessend stoppt er nur das Testportal. Die laufende Hörverbindung und eine neu aufgebaute Verbindung müssen weiterhin Daten empfangen. Der Sender muss dieselbe Container-ID behalten.

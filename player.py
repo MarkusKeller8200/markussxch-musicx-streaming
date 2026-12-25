@@ -137,7 +137,7 @@ class Listener(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.partition("?")[0]
-        if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+        if self.headers.get_all("Host") != [getattr(type(self),"tls_host",f"127.0.0.1:{self.server.server_port}")]:
             self.send_error(403)
             return
         if path in ASSETS:

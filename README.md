@@ -2,9 +2,11 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
-**0.6.0 · Portaltest** · [Anmeldung und Rollen](docs/pruefung/PORTAL-060.md) auf Port 18083 gesondert starten. Admins benötigen dafür einen persönlichen Authenticator-Code und können im Portal Konten verwalten und Betriebsaktionen prüfen. Nur für den lokalen Test. Das bisherige Dashboard auf Port 18081 bleibt intern und ohne Login.
+**Portal mit Anmeldung** · [Docker-Zugänge, Konten und HTTPS einrichten](docs/pruefung/PORTAL-060.md#docker-mit-getrennten-https-zugängen). Der Player bleibt unabhängig erreichbar. Die lokalen HTTP-Dienste des bisherigen Piloten bitte nicht öffentlich freigeben.
 
 **Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [Studio und Prüfablauf für 0.5.0](docs/pruefung/ABNAHME-050.md).
+
+**Musik importieren** · Eigene MP3-Dateien und ZIP-Downloads aus Suno in der Bibliothek auswählen. Bei DJ.Studio meldet der Set-Editor abweichende Titellängen. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import).
 
 **DJ-Sets im Browser** · Du kannst einen [einzelnen Termin für den Standalone-Controller exportieren](docs/AUTO-DJ.md#einen-sendeblock-an-den-standalone-controller-übergeben). Bei «Quelle» TagStudioSX oder DJ.Studio wählen und die M3U8-Datei importieren. Gespeicherte Sets lassen sich direkt im Wochenplan vorhören. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import). Der Wochenplan zeigt, wie viel Zeit nach dem Set bleibt. Öffne ein Set erneut, wenn ein fehlender Titel wieder in der Bibliothek ist. Die Mixmarken bleiben erhalten. Nach dem Neuladen kannst du die letzte Änderung rückgängig machen, sofern der Browser genug Speicher hat. [Prüfanleitung](docs/pruefung/DJ-SETS-060.md).
 

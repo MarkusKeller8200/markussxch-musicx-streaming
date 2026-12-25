@@ -202,3 +202,25 @@ class PortalTest(unittest.TestCase):
         self.assertIn("Datenbudget ändern · Ausgang offen", view)
         for value in ("hidden-data", "private=example", cookie, self.password):
             self.assertNotIn(value, view)
+
+    def test_separate_workspaces_and_stale_writes(self):
+        token = self.sign_in().split("=",1)[1]
+        other = "next@radio.example"
+        self.accounts.set_password(other,"user",self.password)
+        second = self.accounts.login(other,self.password)
+        edit = {"key":"musicx.week","value":"</script>Set A","revision":0}
+        self.assertEqual(self.accounts.workspace(token,edit),{"revision":1})
+        self.assertEqual(self.accounts.workspace(second)["values"],{})
+        with self.assertRaises(RuntimeError):
+            self.accounts.workspace(token,edit)
+        self.accounts.workspace(second,dict(edit,value="Set B"))
+        self.assertEqual(self.accounts.workspace(token)["values"]["musicx.week"],edit["value"])
+        html=self.request("/","mxt_pilot="+token)
+        self.assertNotIn("</script>Set A",html)
+        self.assertNotIn("Set B",html)
+        self.assertIn("portalData",html)
+        self.assertLess(html.index("/portal.js"),html.index("/ui.js"))
+        self.assertIn("403 Forbidden",self.request("/api/workspace","mxt_pilot="+token,{}))
+        self.accounts.logout(token)
+        with self.assertRaises(PermissionError):
+            self.accounts.workspace(token)

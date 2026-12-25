@@ -233,11 +233,12 @@
  drop.ondragleave=()=>drop.classList.remove("dragging");
  drop.ondrop=e=>{e.preventDefault();drop.classList.remove("dragging");selectFiles(e.dataTransfer.files)};
  async function upload(file){
-  if(!/\.mp3$/i.test(file.name))throw Error("Nur MP3-Dateien");
+  const zip=/\.zip$/i.test(file.name);
+  if(!zip&&!/\.mp3$/i.test(file.name))throw Error("Nur MP3 oder ZIP");
   if(!file.size||file.size>64*1024*1024)throw Error("Datei leer oder grösser als 64 MiB");
   const response=await fetch("/api/imports",{method:"POST",body:file,signal:AbortSignal.timeout(90000),
-   headers:{"Content-Type":"audio/mpeg","X-MusiCX":"import"}});
-  if(!response.ok)throw Error(({409:"Bereits vorhanden · identische Datei",422:"ID3v2 oder MP3-Audio nicht lesbar",
+   headers:{"Content-Type":zip?"application/zip":"audio/mpeg","X-MusiCX":"import"}});
+  if(!response.ok)throw Error(({401:"Bitte erneut anmelden",403:"Keine Berechtigung für den Import",409:"Bereits vorhanden · identische Datei",422:zip?"ZIP beschädigt, geschützt, zu gross oder ohne MP3":"ID3v2 oder MP3-Audio nicht lesbar",
    429:"Anderer Import läuft",503:"Speicher oder Originaldatei nicht erreichbar"})[response.status]||"Import fehlgeschlagen");
   return response.json();
  }
@@ -252,20 +253,31 @@
    status.textContent="Prüfe "+(progress.value+1)+" von "+selection.length+" · "+file.name;
    const line=cell("div","",file.name+" · ");
    try{
-    const t=await upload(file);
+    const result=await upload(file);
+    if(result.results){
+     for(const item of result.results){
+      const detail=cell("div","",item.name+" · ");
+      if(item.track){saved++;detail.append("Importiert",quality(item.track))}
+      else detail.append(item.error);
+      line.append(detail);
+     }
+     if(result.skipped)line.append(result.skipped+" weitere Dateien übersprungen");
+    }else{
+    const t=result;
     saved++;line.append("Importiert",quality(t));
     status.textContent="Audioanalyse · "+file.name;
     try{
      t.analysis=await analyse(t);
      line.append(t.analysis?audioQuality(t):"Audioanalyse nicht möglich");
     }catch{line.append("Audioanalyse ausstehend · in der Bibliothek nachholen")}
+    }
    }catch(err){
     line.dataset.grade="red";
     line.append(err.name==="Error"?err.message:"Verbindung unterbrochen · Katalog prüfen");
    }
    el("importReport").append(line);progress.value++;
   }
-  status.textContent=saved+" von "+selection.length+" importiert";
+  status.textContent=saved+" Titel importiert · "+selection.length+" Dateien geprüft";
   selection=[];progress.hidden=true;
   if(saved){
    controls.forEach(id=>el(id).value="");resetQuality();el("onlyImports").checked=true;

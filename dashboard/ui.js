@@ -2463,7 +2463,7 @@ function parsePlaylist(raw,origin=""){
  const external=["TagStudioSX","DJ.Studio"].includes(origin);
  let name="";
  const rows=[];
- let label="",marks={},ignored=0;
+ let label="",marks={},ignored=0,seconds=0;
  for(const [i,part] of raw.replace(/^\uFEFF/,"").split(/\r\n?|\n/).entries()){
   const line=part.trim(),fail=msg=>{throw Error("Zeile "+(i+1)+" · "+msg)};
   if(!line)continue;
@@ -2472,6 +2472,7 @@ function parsePlaylist(raw,origin=""){
   }
   if(/^#EXTINF:/i.test(line)){
    if(!line.includes(","))fail("EXTINF ohne Titeltrennzeichen");
+   seconds=Number(line.slice(8,line.indexOf(",")));
    label=line.slice(line.indexOf(",")+1).trim();continue;
   }
   if(/^#EXT-X-/i.test(line))fail("Streaming-Playlist nicht unterstützt");
@@ -2503,7 +2504,7 @@ function parsePlaylist(raw,origin=""){
    fail("Nur lokale MP3-Einträge ohne URLs oder übergeordnete Verzeichnisse");
   if(marks.out!==undefined&&marks.out<=(marks.in??0))fail("Ende muss nach dem Einstieg liegen");
   const stem=path.split("/").at(-1).slice(0,-4);
-  rows.push({label:label||stem,stem,marks});label="";marks={};
+  rows.push({label:label||stem,stem,marks,seconds});label="";marks={};seconds=0;
   if(rows.length>500)fail("Maximal 500 Titel pro Set");
  }
  if(label||Object.keys(marks).length)throw Error("Titel nach Metadaten fehlt");
@@ -2524,7 +2525,16 @@ function djImport(raw,origin,fileName,index){
   const marked=rows.filter(t=>["in","out","fade"].some(k=>k in t.marks)).length;
   notes.push(marked+" Titel mit Mixmarken");
   if(marked<rows.length)notes.push("Fehlende Marken verwenden Standardwerte");
-  if(origin==="DJ.Studio")notes.push("Tempoverläufe, Beatgrids und DJ.Studio-Effekte werden nicht übertragen");
+  if(origin==="DJ.Studio"){
+   const differences=[];
+   data.rows.forEach(({seconds},i)=>{
+    if(rows[i].id&&Number.isFinite(seconds)&&seconds>0&&Math.abs(seconds-rows[i].ms/1000)>1)
+     differences.push(i+1);
+   });
+   if(differences.length)notes.push("Laufzeit weicht um mehr als 1 s ab bei Position "+differences.join(", "));
+   if(rows.every((_,i)=>!djProblem(rows,i)))notes.push("Set mit Blenden: "+Number(djSeconds(rows).toFixed(3))+" s");
+   notes.push("Tempoverläufe, Beatgrids und DJ.Studio-Effekte werden nicht übertragen");
+  }
  }
  return {doc:{id:"",name,rows},message:notes.join(" · ")};
 }

@@ -5,6 +5,7 @@ import json
 import build_info
 import station_read
 from station_read import upstream, snapshot, MOUNT, ICECAST
+import ssl
 import sqlite3
 from contextlib import closing
 import threading
@@ -32,6 +33,22 @@ FILES = {"/library.js": ("dashboard/library.js", "text/javascript"),
          "/ui.js": ("dashboard/ui.js", "text/javascript"),
          "/SpaceGrotesk.ttf": ("site/SpaceGrotesk.ttf", "font/ttf"),
          "/symbol.jpg": ("site/symbol.jpg", "image/jpeg")}
+
+
+def secure(handler):
+    return bool(getattr(type(handler),"tls_host",None)) and isinstance(handler.connection,ssl.SSLSocket)
+
+
+def local_or_tls(handler):
+    return handler.client_address[0] == HOST or secure(handler)
+
+
+def request_host(handler):
+    return handler.tls_host if secure(handler) else f"{HOST}:{handler.server.server_port}"
+
+
+def request_origin(handler):
+    return ("https://" if secure(handler) else "http://")+request_host(handler)
 
 
 def set_catalog():
@@ -254,12 +271,12 @@ class Monitor(BaseHTTPRequestHandler):
 
     def upload_mp3(self, host):
         self.close_connection = True
-        if (self.client_address[0] != HOST or self.headers.get("Host") != host
-                or self.headers.get("Origin") != "http://"+host or self.headers.get("X-MusiCX") != "import"
+        if (not local_or_tls(self) or self.headers.get("Host") != host
+                or self.headers.get("Origin") != request_origin(self) or self.headers.get("X-MusiCX") != "import"
                 or self.headers.get("Sec-Fetch-Site") == "cross-site"):
             self.send_error(403)
             return
-        if self.headers.get_content_type() != "audio/mpeg":
+        if self.headers.get_content_type() not in ("audio/mpeg","application/zip"):
             self.send_error(415)
             return
         sizes = self.headers.get_all("Content-Length", [])
@@ -276,7 +293,8 @@ class Monitor(BaseHTTPRequestHandler):
         error = None
         try:
             self.connection.settimeout(30)
-            body = json.dumps(inbox.receive(self.rfile, size)).encode()
+            receive = inbox.receive_zip if self.headers.get_content_type()=="application/zip" else inbox.receive
+            body = json.dumps(receive(self.rfile, size)).encode()
         except inbox.Duplicate:
             error = 409
         except (ValueError, IndexError):
@@ -292,10 +310,10 @@ class Monitor(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        host = f"{HOST}:{self.server.server_port}"
+        host = request_host(self)
         if self.path == "/api/queue":
-            if (self.client_address[0] != HOST or self.headers.get("Host") != host
-                    or self.headers.get("Origin") != "http://"+host or self.headers.get("X-MusiCX") != "queue"
+            if (not local_or_tls(self) or self.headers.get("Host") != host
+                    or self.headers.get("Origin") != request_origin(self) or self.headers.get("X-MusiCX") != "queue"
                     or self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding")):
                 self.send_error(403)
                 return
@@ -321,8 +339,8 @@ class Monitor(BaseHTTPRequestHandler):
         analysis = re.fullmatch(r"/api/library/analyse/(catalog|import)/([a-f0-9]{24})",self.path)
         if analysis:
             import subprocess
-            if (self.client_address[0]!=HOST or self.headers.get("Host")!=host
-                    or self.headers.get("Origin")!="http://"+host or self.headers.get("X-MusiCX")!="analyse"):
+            if (not local_or_tls(self) or self.headers.get("Host")!=host
+                    or self.headers.get("Origin")!=request_origin(self) or self.headers.get("X-MusiCX")!="analyse"):
                 self.send_error(403)
                 return
             if not audio_analysis.worker.acquire(blocking=False):
@@ -350,8 +368,8 @@ class Monitor(BaseHTTPRequestHandler):
         monitor = re.fullmatch(r"/api/playback/(claim|take|watch|release)", self.path)
         if monitor:
             token = self.headers.get("X-MusiCX-Player","")
-            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
-                    or self.client_address[0] != HOST or not re.fullmatch("[a-f0-9-]{36}",token)):
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != request_origin(self)
+                    or not local_or_tls(self) or not re.fullmatch("[a-f0-9-]{36}",token)):
                 self.send_error(403)
                 return
             body = json.dumps(playback.command(monitor[1],token)).encode()
@@ -361,8 +379,8 @@ class Monitor(BaseHTTPRequestHandler):
         action = re.fullmatch(r"/api/test-channel/(start|recover|stop|like|dislike|a|b)", self.path)
         if action:
             import subprocess
-            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
-                    or self.headers.get("X-MusiCX") != "test-channel" or self.client_address[0] != HOST):
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != request_origin(self)
+                    or self.headers.get("X-MusiCX") != "test-channel" or not local_or_tls(self)):
                 self.send_error(403)
                 return
             key = action[1]
@@ -389,8 +407,8 @@ class Monitor(BaseHTTPRequestHandler):
         if self.path == "/api/shadow-mix":
             import shadow_mix
             import subprocess
-            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
-                    or self.headers.get("X-MusiCX") != "shadow" or self.client_address[0] != HOST):
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != request_origin(self)
+                    or self.headers.get("X-MusiCX") != "shadow" or not local_or_tls(self)):
                 self.send_error(403)
                 return
             if not shadow_lock.acquire(blocking=False):
@@ -411,8 +429,8 @@ class Monitor(BaseHTTPRequestHandler):
         restart = re.fullmatch(r"/api/services/(dashboard|player)/restart", self.path)
         resume = self.path == "/api/probes/resume"
         if restart or resume:
-            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host
-                    or self.headers.get("X-MusiCX") != ("resume" if resume else "restart") or self.client_address[0] != HOST):
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != request_origin(self)
+                    or self.headers.get("X-MusiCX") != ("resume" if resume else "restart") or not local_or_tls(self)):
                 self.send_error(403)
                 return
             try:
@@ -429,7 +447,7 @@ class Monitor(BaseHTTPRequestHandler):
         if self.path in ("/api/reviews", "/api/traffic", "/api/mix-policy"):
             policy = self.path == "/api/mix-policy"
             traffic = self.path == "/api/traffic"
-            if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://"+host
+            if (self.headers.get("Host") != host or self.headers.get("Origin") != request_origin(self)
                     or self.headers.get("X-MusiCX") != ("mix-policy" if policy else "traffic" if traffic else "review")
                     or self.headers.get_content_type()!="application/json"):
                 self.send_error(403)
@@ -457,7 +475,7 @@ class Monitor(BaseHTTPRequestHandler):
             self.headers_for("application/json",len(body))
             self.wfile.write(body)
             return
-        if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host
+        if (self.headers.get("Host") != host or self.headers.get("Origin") != request_origin(self)
                 or self.headers.get("X-MusiCX") != "profile"):
             self.send_error(403)
             return
@@ -476,7 +494,7 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(503)
 
     def do_GET(self):
-        if self.headers.get("Host") != f"{HOST}:{self.server.server_port}" or self.headers.get("Sec-Fetch-Site") == "cross-site":
+        if self.headers.get("Host") != request_host(self) or self.headers.get("Sec-Fetch-Site") == "cross-site":
             self.send_error(403)
             return
         path = self.path.partition("?")[0]

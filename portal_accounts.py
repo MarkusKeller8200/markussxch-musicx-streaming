@@ -209,3 +209,34 @@ class Accounts:
             members = db.execute("SELECT email,role FROM accounts ORDER BY email").fetchall()
             events = db.execute("SELECT stamp,actor,action,target FROM audit ORDER BY rowid DESC LIMIT 30").fetchall()
             return actor, members, events
+
+    def workspace(self, token, change=None):
+        """One namespace per authenticated owner, with optimistic tab conflict detection."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.identity(token)
+            if not identity:
+                raise PermissionError
+            owner = identity[0]
+            db.execute("""CREATE TABLE IF NOT EXISTS workspaces (
+                owner TEXT PRIMARY KEY, revision INTEGER NOT NULL, payload TEXT NOT NULL)""")
+            row = db.execute("SELECT revision,payload FROM workspaces WHERE owner=?", (owner,)).fetchone()
+            revision, data = (row[0],json.loads(row[1])) if row else (0,{})
+            if change is None:
+                return {"revision":revision,"values":data}
+            if not isinstance(change,dict) or set(change)!={"revision","key","value"}:
+                raise ValueError()
+            key,value = change["key"], change["value"]
+            if not isinstance(key,str) or not 1 <= len(key) <= 512 or not isinstance(value,(str,type(None))):
+                raise ValueError()
+            if type(change["revision"]) is not int or change["revision"] != revision:
+                raise RuntimeError("revision")
+            if value is None:
+                data.pop(key,None)
+            else:
+                data[key] = value
+            payload = json.dumps(data, ensure_ascii=False)
+            if len(data)>5000 or len(payload.encode())>8*1024*1024:
+                raise ValueError()
+            db.execute("INSERT OR REPLACE INTO workspaces VALUES (?,?,?)",(owner,revision+1,payload))
+            return {"revision":revision+1}

@@ -1,0 +1,25 @@
+# Layer over compose.standalone.yaml. Requires Compose 2.24.4 or newer.
+services:
+  web:
+    command: ["python3", "portal_tls.py", "portal"]
+    environment:
+      HOME: /data
+      MXT_PLAYER_NAME: ${MXT_PLAYER_NAME:-127.0.0.1}
+      MXT_PORTAL_NAME: ${MXT_PORTAL_NAME:-localhost}
+    ports: !override ["127.0.0.1:18083:18083"]
+    volumes: !override
+      - portal-data:/data
+      - sender-data:/state:ro
+      - "${MXT_MUSIC:-./music}:/music:ro"
+      - "${MXT_TLS_DIR:?Set MXT_TLS_DIR}/portal:/tls:ro"
+      - "${MXT_TLS_DIR}/accounts:/access:ro"
+  player:
+    command: ["python3", "portal_tls.py", "player"]
+    environment:
+      MXT_PLAYER_NAME: ${MXT_PLAYER_NAME:-127.0.0.1}
+    ports: !override ["127.0.0.1:18084:18084"]
+    volumes: !override
+      - sender-data:/state:ro
+      - "${MXT_TLS_DIR:?Set MXT_TLS_DIR}/player:/tls:ro"
+volumes:
+  portal-data:

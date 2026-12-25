@@ -123,6 +123,8 @@ def check(root):
             s=status()
             if s.get("title") in ("Tone440","Tone660") and s["services"]["next_at"]>before:
                 print("Standalone listener, outage and restart OK")
+                import ci_portal
+                ci_portal.check(compose,root/env)
                 return
         raise RuntimeError("Sender failed to recover")
     except Exception:
@@ -130,7 +132,10 @@ def check(root):
         compose("logs","--tail","12","web","sender","liquidsoap","player")
         raise
     finally:
-        compose("down","-v","--remove-orphans","-t","2")
+        if "MXT_TLS_DIR=" in (root/env).read_text():
+            compose("-f","compose.portal.yaml","down","-v","--remove-orphans","-t","2")
+        else:
+            compose("down","-v","--remove-orphans","-t","2")
 
 
 if __name__=="__main__":

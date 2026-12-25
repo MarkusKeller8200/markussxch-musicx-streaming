@@ -1,6 +1,8 @@
 """Opt-in local portal pilot. Do not expose this HTTP listener externally."""
 import argparse
 import getpass
+import json
+import hashlib
 from html import escape
 from http.cookies import SimpleCookie, CookieError
 from http.server import ThreadingHTTPServer
@@ -77,7 +79,9 @@ class Portal(dashboard.Monitor):
         self.send_response(303)
         self.send_header("Location", "/#dashboard")
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Set-Cookie", f"mxt_pilot={token}; Path=/; HttpOnly; SameSite=Strict; "
+        name = "__Host-mxt" if dashboard.secure(self) else "mxt_pilot"
+        flags = "Secure; " if dashboard.secure(self) else ""
+        self.send_header("Set-Cookie", f"{name}={token}; Path=/; HttpOnly; SameSite=Strict; {flags}"
                          f"Max-Age={3600 if token else 0}")
         self.end_headers()
 
@@ -88,6 +92,8 @@ class Portal(dashboard.Monitor):
 
     def login_page(self, status=200):
         template = (dashboard.ROOT/"dashboard/login.html").read_text("utf-8")
+        if dashboard.secure(self):
+            template = template.replace("http://127.0.0.1:18082/",self.player_url)
         message = {401: "Anmeldung fehlgeschlagen. Prüfe E-Mail-Adresse und Passwort.",
                    429: "Zu viele Versuche. Warte eine Minute und versuche es erneut."}.get(status)
         if message:
@@ -180,10 +186,10 @@ class Portal(dashboard.Monitor):
 
     def dispatch(self, method):
         self.close_connection = True
-        host = f"{dashboard.HOST}:{self.server.server_port}"
-        if (self.client_address[0] != dashboard.HOST or self.headers.get_all("Host") != [host]
+        host = dashboard.request_host(self)
+        if (not dashboard.local_or_tls(self) or self.headers.get_all("Host") != [host]
                 or self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site")
-                or (method == "POST" and self.headers.get_all("Origin") != ["http://"+host])):
+                or (method == "POST" and self.headers.get_all("Origin") != [dashboard.request_origin(self)])):
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
@@ -196,7 +202,8 @@ class Portal(dashboard.Monitor):
             return
         try:
             cookies = SimpleCookie(self.headers.get("Cookie", ""))
-            token = cookies["mxt_pilot"].value if "mxt_pilot" in cookies else ""
+            name = "__Host-mxt" if dashboard.secure(self) else "mxt_pilot"
+            token = cookies[name].value if name in cookies else ""
         except CookieError:
             token = ""
         accounts = self.server.accounts
@@ -215,7 +222,36 @@ class Portal(dashboard.Monitor):
                 return self.login_page()
             self.send_error(401)
             return
+        marker = hashlib.sha256(token.encode()).hexdigest()
+        if method == "POST" and path == "/api/workspace":
+            if self.headers.get_all("X-MusiCX-Session") != [marker]:
+                return self.send_error(403)
+            try:
+                lengths = self.headers.get_all("Content-Length",[])
+                if (len(lengths)!=1 or "Transfer-Encoding" in self.headers
+                        or self.headers.get_content_type()!="application/json"
+                        or not 0<int(lengths[0])<=9*1024*1024):
+                    raise ValueError
+                change = json.loads(self.rfile.read(int(lengths[0])))
+                if not isinstance(change,dict):
+                    raise ValueError
+                body = json.dumps(accounts.workspace(token,change)).encode()
+            except PermissionError:
+                return self.send_error(401)
+            except RecursionError:
+                return self.send_error(400)
+            except RuntimeError:
+                return self.send_error(409)
+            except (ValueError,TypeError):
+                return self.send_error(400)
+            except (sqlite3.Error,OSError):
+                return self.send_error(503)
+            self.headers_for("application/json",len(body))
+            self.wfile.write(body)
+            return
         if method == "GET" and path == "/api/session":
+            if self.headers.get("X-MusiCX-Session", marker) != marker:
+                return self.send_error(401)
             body = role.encode("ascii")
             self.headers_for("text/plain", len(body))
             self.wfile.write(body)
@@ -228,13 +264,26 @@ class Portal(dashboard.Monitor):
         if not allowed(role, method, path):
             self.send_error(403)
             return
+        if method == "GET" and path in ("/ui.js","/monitor.js"):
+            code = (dashboard.ROOT/dashboard.FILES[path][0]).read_text("utf-8")
+            body = code.replace("localStorage.", "window.portalStorage.").encode()
+            self.headers_for("text/javascript",len(body))
+            self.wfile.write(body)
+            return
         if path == "/accounts":
             return self.account_page(token, method)
         if method == "GET" and path == "/":
             template = (dashboard.ROOT/"dashboard/index.html").read_text("utf-8")
             label = "Admin" if role == "admin" else "Benutzer"
             template = template.replace("</head>", '<link rel="stylesheet" href="/portal.css"></head>')
-            template = template.replace("</head>", '<script defer src="/portal.js"></script></head>')
+            try:
+                snapshot = json.dumps(accounts.workspace(token)).replace("<","\\u003c")
+            except PermissionError:
+                return self.send_error(401)
+            except (sqlite3.Error,OSError):
+                return self.send_error(503)
+            template = template.replace('<script src="/ui.js"', '<script defer src="/portal.js"></script><script src="/ui.js"')
+            template = template.replace("</head>", f'<script type="application/json" id="portalData" data-session="{marker}">{snapshot}</script></head>')
             template = template.replace("<body>", f'<body class="portal-{role}">')
             if role == "admin":
                 template = template.replace("</nav>", '<a href="/accounts">Konten verwalten</a></nav>')

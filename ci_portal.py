@@ -1,0 +1,92 @@
+"""Disposable HTTPS acceptance test using the existing standalone CI project."""
+from http.client import HTTPSConnection
+import json
+from pathlib import Path
+import re
+import secrets
+import ssl
+import subprocess
+import tempfile
+import time
+from urllib.parse import urlencode
+
+
+def check(compose, env_file):
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        for name, host in (("portal","DNS:localhost"),("player","IP:127.0.0.1")):
+            folder = root/name
+            folder.mkdir()
+            subprocess.run(["openssl","req","-x509","-newkey","rsa:2048","-nodes","-days","1",
+                            "-subj","/CN="+name,"-addext","subjectAltName="+host,
+                            "-keyout",str(folder/"key.pem"),"-out",str(folder/"cert.pem")],
+                           check=True,stderr=subprocess.DEVNULL)
+            # Temporary CI material under a private directory, readable by the container UID.
+            (folder/"key.pem").chmod(0o444)
+            context.load_verify_locations(str(folder/"cert.pem"))
+        (root/"accounts").mkdir()
+        (root/"accounts/admin-codes.json").write_text("{}")
+        with env_file.open("a") as out:
+            print("MXT_TLS_DIR="+str(root),file=out)
+
+        def secure(*args,**kwargs):
+            return compose("-f","compose.portal.yaml",*args,**kwargs)
+        services=json.loads(secure("config","--format","json",capture=True))["services"]
+        for name,service in services.items():
+            ports=service.get("ports",[])
+            expected={"web":18083,"player":18084}.get(name)
+            assert [(p["host_ip"],int(p["published"])) for p in ports]==([("127.0.0.1",expected)] if expected else [])
+        password=secrets.token_urlsafe(24)
+        provision="import sys,portal;portal.Accounts(portal.DB).set_password('tester@radio.example','user',sys.stdin.read())"
+        secure("run","--rm","--no-deps","-T","web","python3","-c",provision,data=password.encode())
+        sender=compose("ps","-q","sender",capture=True)
+        secure("up","-d","--no-build","--no-deps","--force-recreate","web","player")
+
+        def get(path,port=18083,body=None,cookie="",extra=None):
+            host="localhost" if port==18083 else "127.0.0.1"
+            headers={"Cookie":cookie,"Origin":f"https://{host}:{port}",
+                     "Content-Type":"application/x-www-form-urlencoded"}
+            headers.update(extra or {})
+            client=HTTPSConnection(host,port,context=context,timeout=10)
+            client.request("GET" if body is None else "POST",path,body,headers)
+            return client.getresponse()
+
+        for _ in range(30):
+            try:
+                with get("/embed",18084) as public, get("/login") as login:
+                    assert public.status==login.status==200
+                    break
+            except OSError:
+                time.sleep(1)
+        else:
+            raise RuntimeError("HTTPS startup failed")
+        for path in ("/api/library","/api/status","/admin/","/accounts"):
+            assert get(path).status==401
+            assert get(path,18084).status in (403,404)
+        with get("/musicx.mp3",18084) as audio:
+            assert audio.status==200 and audio.read(4096)
+            with get("/login",body=urlencode(dict(email="tester@radio.example",password=password))) as r:
+                assert r.status==303
+                cookie=r.getheader("Set-Cookie")
+                assert cookie.startswith("__Host-mxt=") and "Secure;" in cookie
+                cookie=cookie.split(";")[0]
+            page=get("/",cookie=cookie).read()
+            assert b"portal-user" in page
+            marker=re.search(rb'data-session="([0-9a-f]+)"',page)[1].decode()
+            for path in ("/api/library","/api/imports","/api/status","/ui.js","/portal.js"):
+                assert get(path,cookie=cookie).status==200,path
+            headers={"Content-Type":"application/json","X-MusiCX-Session":marker}
+            data=json.dumps(dict(key="musicx.test",value="Testplan",revision=0))
+            assert get("/api/workspace",body=data,cookie=cookie,extra=headers).status==200
+            assert b"Testplan" in get("/",cookie=cookie).read()
+            assert get("/api/services/player/restart",body="",cookie=cookie).status==403
+            assert get("/logout",body="",cookie=cookie).status==303
+            assert get("/api/session",cookie=cookie).status==401
+            assert audio.read(4096)
+            secure("stop","-t","2","web")
+            assert audio.read(4096)
+            with get("/musicx.mp3",18084) as fresh:
+                assert fresh.status==200 and fresh.read(8192)
+            assert sender and sender==compose("ps","-q","sender",capture=True)
+        print("HTTPS portal, session, storage, logout and independent player OK")
