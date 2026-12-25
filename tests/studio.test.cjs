@@ -473,7 +473,7 @@ test("meter numbers start hidden and remember the local preference",()=>{
  assert.equal(restored.checked,true);
  restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
 });
-for (const name of ["djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","previewTime","liveTime","keepInspector","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -757,7 +757,10 @@ test("presets retain effects without source cues and recalculate bass timing",()
   Object.assign(rows[0].marks,{style:"bass",bassMode:"swap",shift:1});
   const preset=studio.djPreset(studio.djPair(rows[0],rows[1]));
   assert.ok(!("in" in preset||"out" in preset));
-  Object.assign(rows[1].marks,preset);
+  Object.assign(rows[1].marks,studio.djPresetValues({...preset,in:9,out:11}));
+  assert.equal(rows[1].marks.in,2);
+  assert.equal(rows[1].marks.out,22);
+  assert.throws(()=>studio.djPresetValues({...preset,fade:17}),/Überblendung/);
   rows[1].bpm=100;
   const next=studio.djPair(rows[1],rows[2]);
   assert.equal(next.swap.point,4.6);
@@ -1541,4 +1544,36 @@ test("uncertain vocal evidence cannot replace a confirmed clash",()=>{
   assert.equal(sync.vocalOverlap(s,plan),null);
  }
  assert.equal(sync.suggestSync([base,{...base,vocalClash:null,peak:0}]).pick,undefined);
+});
+
+test("set restores missing IDs, cues and the last edit across reloads",()=>{
+  const tracks=mixRows(),byId=new Map(tracks.map(t=>[t.id,t]));
+  const doc={id:"fixture",name:"Abend",rows:tracks.map(t=>studio.djAssign(t,t))};
+  const previous={doc:structuredClone(doc),pos:2};
+  doc.rows[1].marks.in=3;
+  byId.delete(tracks[1].id);
+  const state=studio.djReload(JSON.parse(JSON.stringify({...doc,pos:1,previous})),byId);
+  assert.equal(state.pos,1);
+  assert.equal(state.doc.rows[1].id,undefined);
+  assert.match(studio.djProblem(state.doc.rows,1),/fehlt/);
+  assert.equal(state.undo[0].doc.rows[1].marks.in,2);
+  assert.equal(state.undo[0].pos,2);
+  assert.equal("previous" in state.doc,false);
+  byId.set(tracks[1].id,tracks[1]);
+  const restored=studio.djRestore(JSON.parse(JSON.stringify(state.doc)),byId);
+  assert.deepEqual(Array.from(restored.rows,r=>r.id),tracks.map(t=>t.id));
+  assert.equal(restored.rows[1].marks.in,3);
+  assert.equal(studio.djReload(doc,byId).undo.length,0);
+});
+test("set playback rejects missing or short files and discards late decodes after stop",async()=>{
+  const start=source.indexOf("async function djDecode("),env={fetch:async()=>({ok:false})};
+  vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),env);
+  const abort=new AbortController(),ctx={decodeAudioData:async()=>({duration:10})};
+  const decode=()=>env.djDecode(ctx,{id:42},{offset:2,duration:20},2,abort.signal);
+  await assert.rejects(decode(),/Titel 3 nicht lesbar/);
+  env.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});
+  await assert.rejects(decode(),/Titel 3 kürzer/);
+  ctx.decodeAudioData=async()=>{abort.abort();return {duration:60}};
+  await assert.rejects(decode(),{name:"AbortError"});
+  await assert.rejects(decode(),{name:"AbortError"});
 });
