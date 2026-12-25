@@ -40,6 +40,11 @@ def check(root):
         (root/"music").mkdir()
         (root/"emergency").mkdir()
         compose("up","-d","--build","--wait","core","icecast")
+        # The runner may have no FFmpeg. Use the isolated image with the real decoder.
+        for filename in ("test_sender_rejoin.py", "test_signal_watch.py"):
+            suite = (root/"tests"/filename).read_bytes()
+            compose("exec", "-T", "core", "python3", "-",
+                    data=suite+b"\nfrom radio_files import decoder\nassert decoder()\nunittest.main(verbosity=2)\n")
         for hz,name in [(330,"emergency/backup"),(440,"music/a"),(660,"music/b")]:
             audio=compose("exec","-T","core","ffmpeg","-v","error","-f","lavfi","-i",
                           f"sine=frequency={hz}:duration={4 if hz==330 else 32}",
@@ -69,6 +74,13 @@ def check(root):
         for path in ("/standalone.js","/standalone.css"):
             with get(18081,path) as r:
                 assert r.status==200 and r.read()
+        for path in ("/", "/embed"):
+            with get(18082, path) as public:
+                assert b'href="/info"' in public.read()
+        with get(18082, "/info") as public:
+            content = public.read()
+            assert b"Radio h" in content and b"Angabe offen" in content and b"Start-MusiCX" not in content
+        print("Local player and embed information OK")
         with get(18082,"/musicx.mp3") as probe:
             sender_id=compose("ps","-q","sender",capture=True)
             assert probe.read(4096)
