@@ -27,8 +27,11 @@ def counters(root=Path("/proc")):
         io = dict(row.split()[:2] for row in (root/"vmstat").read_text().splitlines())
         net = [row.split(":",1)[1].split() for row in (root/"net/dev").read_text().splitlines()
                if ":" in row and row.split(":")[0].strip()!="lo"]
-        return dict(read_kib=int(io["pgpgin"]),write_kib=int(io["pgpgout"]),
+        result = dict(read_kib=int(io["pgpgin"]),write_kib=int(io["pgpgout"]),
                     rx_bytes=sum(int(n[0]) for n in net),tx_bytes=sum(int(n[8]) for n in net))
+        if "oom_kill" in io:
+            result["oom_kill"] = int(io["oom_kill"])
+        return result
     except (OSError,KeyError,IndexError,ValueError):
         return {}
 

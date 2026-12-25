@@ -8,6 +8,8 @@
 
 Bei ausgefallener Hauptquelle zeigt das Dashboard die Titel des laufenden Smart-Streams, auch wenn Icecast den leeren Hauptanschluss noch auflistet.
 
+Die Dauertests für NAS und VPS melden fehlende Hörerlast, Lücken im Playerstatus und Prozessabbrüche wegen Speichermangels. [Betriebsprüfung](docs/pruefung/BETRIEB-070.md)
+
 **Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [DJ-Sets und Wochenplan prüfen](docs/pruefung/DJ-SETS-060.md).
 
 **Musik importieren** · Eigene MP3-Dateien und ZIP-Downloads aus Suno in der Bibliothek auswählen. Bei DJ.Studio meldet der Set-Editor abweichende Titellängen. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import).
