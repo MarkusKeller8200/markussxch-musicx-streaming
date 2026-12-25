@@ -22,6 +22,8 @@
 
 [Standalone auf NAS oder Linux testen](docs/pruefung/NAS-PILOT.md) · Testmusik erzeugen, Sendemonitor und Ersatzton prüfen und Lastmessungen vergleichen.
 
+**Hilfe im Dashboard** · Mit «Hilfe zur Ansicht» kannst du während der Wiedergabe nachschlagen. «Zurück» schliesst die Hilfe und lässt die aktuelle Ansicht geöffnet.
+
 **Hilfe beim Radiohören** · Öffne im Player «Hilfe, Betreiber & Datenschutz» oder in der Einbettung «Info». Dort findest du Hinweise zu Ton und Verbindung. Die [Prüfanleitung für 0.7.0](docs/pruefung/BETRIEB-070.md) beschreibt die getrennten Tests von Sender, Player und Dashboard.
 
 **[Betreiberangaben und Sendermarke](docs/SENDERANGABEN.md)** · Öffentlich sichtbare Texte, Logo und Farben lokal pflegen. Den Stand vor der Freigabe in «Hilfe & Info» und auf der Infoseite des Players prüfen.

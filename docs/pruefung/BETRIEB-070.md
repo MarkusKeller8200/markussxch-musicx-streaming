@@ -31,3 +31,8 @@ python -m unittest discover -s tests -p test_mobile_help.py -v
 ```
 
 Der schmale Browser-Test verwendet Chrome oder Chromium im PATH und ein frisches Profil. Er prüft Hilfetexte, Suche, Rückkehr, die Vorschau mit 7’000 Zeichen und die öffentliche Seite bei 360 Pixel Breite. Ein übersprungener Test ist kein Nachweis. Die Installation im Zielnetz zusätzlich bei unterbrochener Internetverbindung prüfen. Während der Wiedergabe die Hilfe öffnen und schliessen. Ton, Titel und aktive Ansicht müssen erhalten bleiben. Prüfe die Betreiberangaben separat für die konkrete Installation.
+
+
+### Während der Wiedergabe
+
+Automatischer Test der mobilen Hilfe mit laufendem Prüfton. Der Test vergleicht die Wiedergabezeit vor, während und nach der Suche sowie Titel und Ansicht. Mit `python -m unittest discover -s tests -p test_help_playback.py -v` ausführen. Der Test öffnet das Dashboard in einem frischen Chrome-Profil mit einem lokalen synthetischen Signal. Er prüft die Medienzeit und Unterbrechungen im Browser. Die Audioausgabe am Gerät bleibt stumm.
