@@ -95,7 +95,13 @@ def page():
     return ('<!doctype html><html lang="de-CH"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>Betreiber und Datenschutz</title><link rel="stylesheet" href="/station.css">'
-            '<body><main>'+panel(settings())+'</main></body></html>').encode()
+            '<body><main><h1>Radio hören</h1>'
+            '<p>Drücke auf Wiedergabe. Falls du nichts hörst, prüfe zuerst die Lautstärke '
+            'im Player und am Gerät. Wähle das richtige Ausgabegerät. Öffne den Player bei '
+            'einer Einbettung über den Pfeil in einem eigenen Fenster.</p>'
+            '<p>Steht dort «Offline», warte kurz und starte die Wiedergabe erneut. '
+            'Bleibt der Sender stumm, nutze den Kontakt unter den Betreiberangaben.</p>'
+            +panel(settings())+'</main></body></html>').encode()
 
 
 if __name__ == "__main__":

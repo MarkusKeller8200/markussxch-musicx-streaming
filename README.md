@@ -22,6 +22,8 @@
 
 [Standalone auf NAS oder Linux testen](docs/pruefung/NAS-PILOT.md) · Testmusik erzeugen, Sendemonitor und Ersatzton prüfen und Lastmessungen vergleichen.
 
+**Hilfe beim Radiohören** · Öffne im Player «Hilfe, Betreiber & Datenschutz» oder in der Einbettung «Info». Dort findest du Hinweise zu Ton und Verbindung. Die [Prüfanleitung für 0.7.0](docs/pruefung/BETRIEB-070.md) beschreibt die getrennten Tests von Sender, Player und Dashboard.
+
 **[Betreiberangaben und Sendermarke](docs/SENDERANGABEN.md)** · Öffentlich sichtbare Texte, Logo und Farben lokal pflegen. Den Stand vor der Freigabe in «Hilfe & Info» und auf der Infoseite des Players prüfen.
 
 **[Version 0.6.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.6.0)** · [Standalone installieren und testen](docs/plan/STANDALONE.md) · [API v1](docs/API.md) · Im Dashboard zeigt «Hilfe & Info» Version, Änderungen und Lizenzen.

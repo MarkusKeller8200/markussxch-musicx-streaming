@@ -64,6 +64,13 @@ def check(compose, env_file):
         for path in ("/api/library","/api/status","/admin/","/accounts"):
             assert get(path).status==401
             assert get(path,18084).status in (403,404)
+        for path in ("/", "/embed"):
+            with get(path, 18084) as public:
+                assert public.status == 200 and b'href="/info"' in public.read()
+        with get("/info", 18084) as public:
+            content = public.read()
+            assert public.status == 200 and b"Angabe offen" in content
+            assert all(token not in content for token in (b"<script", b"/api/", b"Start-MusiCX", b"src="))
         with get("/musicx.mp3",18084) as audio:
             assert audio.status==200 and audio.read(4096)
             with get("/login",body=urlencode(dict(email="tester@radio.example",password=password))) as r:
@@ -73,6 +80,9 @@ def check(compose, env_file):
                 cookie=cookie.split(";")[0]
             page=get("/",cookie=cookie).read()
             assert b"portal-user" in page
+            assert all(token in page for token in (b"helpDialog", b"Start-MusiCX.cmd", b"radio config -q",
+                                                   b"Stop-MusiCX.cmd", b"helpPreview"))
+            print("HTTPS public info and installed portal guide OK")
             marker=re.search(rb'data-session="([0-9a-f]+)"',page)[1].decode()
             for path in ("/api/library","/api/imports","/api/status","/ui.js","/portal.js"):
                 assert get(path,cookie=cookie).status==200,path
