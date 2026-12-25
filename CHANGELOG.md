@@ -14,6 +14,14 @@ Im lokalen Testportal kannst du dich mit deiner E-Mail-Adresse und deinem Passwo
 
 - Separater lokaler Portaltest mit persönlichen Konten, serverseitiger Rollenprüfung, Abmeldung, Kontosperre, zweitem Faktor für Admins und Protokoll der Kontoänderungen ([#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217)).
 
+### Behoben
+
+- Der Wochenplan zeigt die Zeitreserve und verhindert das Speichern zu kurzer Sendefenster für DJ-Sets. [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39)
+- DJ-Sets erkennen fehlende Titel nach ihrer Rückkehr anhand der ursprünglichen ID. Die Mixmarken bleiben erhalten. [#38](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/38)
+- Nach dem Neuladen bleiben die Auswahl und der letzte Schritt für Rückgängig erhalten. [#82](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/82)
+- Übergangsvorgaben übernehmen nur geprüfte Effekte und die Blendendauer. Die Mixpunkte des Ziels bleiben erhalten. [#83](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/83)
+- Die Set-Vorschau verwirft nach einem Stopp verspätet geladene Audiodaten. [#84](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/84)
+
 ## [0.5.0] – 2026-12-25
 
 ### In Kürze
