@@ -128,8 +128,8 @@ async function refresh(){
  timing=s.live&&s.timing?{...s.timing,at:performance.now()}:null;
  paintTime();
  $("live").textContent=s.live?"LIVE RADIO":"OFFLINE";
- $("title").textContent=s.title||"MusiCXtream Radio";
- $("artist").textContent=s.artist||(s.live?"Live aus der Schweiz":"Der Sender ist gerade nicht erreichbar");
+ $("title").textContent=s.title||$("stationName").textContent||"MusiCXtream Radio";
+ $("artist").textContent=s.artist||(s.live?$("stationName").textContent||"Live Radio":"Der Sender ist gerade nicht erreichbar");
  $("rate").textContent=s.bitrate?s.bitrate+" kbit/s":"";
  if(s.cover!==art){
   art=s.cover;

@@ -83,6 +83,9 @@ def panel(m=None):
         html.append('<p><a href="#releases">Was ist neu? · Versionshinweise in Einfacher Sprache</a></p>')
     else:
         html.extend(["<h2>Was ist neu?</h2>", release_notes(m["version"])])
+    import station_info
+    html.append('<details><summary>Betreiber und Datenschutz · Vorschau</summary>'+
+                station_info.panel(station_info.settings())+'</details>')
     html.append("<h2>Softwarelizenzen</h2>")
     for item in json.loads(read("docs/third-party.json") or "{}").get("items", []):
         html.append("<div>"+escape(item["name"]+" · "+item["license"])+"</div>")

@@ -55,6 +55,20 @@ class ListenerTests(unittest.TestCase):
                 self.get(path)
             self.assertEqual(error.exception.code,404)
 
+    def test_public_station_info(self):
+        with patch.object(player.station_info, "settings", return_value={"name": "Radio A & B"}):
+            for path in ("/", "/embed"):
+                with self.get(path) as response:
+                    page = response.read()
+                    self.assertIn(b'Radio A &amp; B', page)
+                    self.assertIn(b'href="/info"', page)
+            with self.get("/info") as response:
+                page = response.read().decode()
+                self.assertIn("Radio A &amp; B", page)
+                self.assertIn("Angabe offen", page)
+                self.assertNotIn("/api/", page)
+                self.assertNotIn("<script", page)
+
     def test_listener(self):
         data=dict(live=True,queue=[1],current=dict(title="T",artist="A",path="secret",bpm=123))
         with patch.object(player.dashboard,"live_info",return_value=data):

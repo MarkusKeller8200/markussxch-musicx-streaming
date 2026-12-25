@@ -1,0 +1,6 @@
+body{color:#edf2fc;background:#101620;font:1rem/1.6 system-ui,sans-serif;margin:0}
+main{width:min(44rem,90%);margin:3rem auto;overflow-wrap:anywhere}
+dt{color:#99dffd;font-weight:700}
+dd{margin:0 0 1rem;white-space:pre-line}
+a{color:#b6dfff}
+strong{color:#ffd493}
