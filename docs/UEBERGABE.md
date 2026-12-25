@@ -12,6 +12,8 @@
 
 26.12.2026 · [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67) · Leere Icecast-Einträge ohne Quelldaten verdecken den gestarteten Smart-Stream nicht mehr. Ein aktiver Sender behält Vorrang. Der 48-Stunden-Test steht aus.
 
+26.12.2026 · [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67) · `Repair-Dauertest.cmd` kann nach einem abgeschlossenen Fehlversuch nur die Messung neu starten. Im Windows-Profil starten und die neue Datei sowie steigende Messpunktzahl mit `python live_check.py --status` prüfen. Der Lauf mit einem Quellenwechsel bleibt fehlgeschlagen.
+
 25.12.2026 · **0.7.0 in Arbeit** · Systemübersicht [#96](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/96) und Speicherbelegung [#87](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/87). Im Monitoring CPU-Topologie, belegten und verfügbaren Speicher sowie die getrennten Containerwerte prüfen. Bei älteren Messungen bleibt die Verfügbarkeit unbekannt. Die fünf Praxistests sind weiterhin offen.
 
 26.12.2026 · [#199](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/199) · [Ersatzsender](pruefung/ERSATZSENDER-070.md) im isolierten Docker-Netz geprüft. Beide Clients blieben verbunden. Die Standortprüfung ist separat durchzuführen.

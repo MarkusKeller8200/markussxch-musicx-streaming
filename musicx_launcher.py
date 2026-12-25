@@ -553,6 +553,23 @@ def repair_check():
     if running("manual-live_check"):
         raise RuntimeError("Manueller Dauertest bleibt aktiv.")
     status = live_check.latest()
+    if status["state"] == "failed":
+        if running("live_check") or (HOME / "live_check.watch").exists():
+            raise RuntimeError("Messung noch aktiv oder vom Watchdog vorgemerkt.")
+        sample = live_check.sample()
+        if not sample or sample.get("fallback") or sample.get("ms", 0) < live_check.TARGET:
+            raise RuntimeError("Hauptquelle mit mindestens 48 Stunden Reserve erforderlich.")
+        print("Fehlversuch bleibt erhalten. Starte neue Messreihe in Tab 04.")
+        launch_tab("live_check")
+
+        def fresh():
+            current = live_check.latest()
+            return (current["state"] == "running" and current.get("file")
+                    and current["file"] != status["file"]
+                    and current["last"].get("ms", 0) >= live_check.TARGET)
+
+        wait_for(fresh, 20, "Keine neue gueltige Messreihe. Tab 04 pruefen.")
+        return
     legacy = status["state"] == "missing" and set(status.get("last", {})) == {"time"}
     if status["state"] not in ("absent", "stale") and not legacy:
         print("Keine veraltete Messreihe. Dauertest bleibt unveraendert.")

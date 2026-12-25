@@ -46,7 +46,7 @@ In der [Bibliothek](http://127.0.0.1:18081/#library) Titel mit «+ DJ-Set» ausw
 
 ### Windows-Start und Dauertest
 
-`Repair-Dauertest.cmd` prüft den Stream und öffnet bei veralteter oder fehlender Messung Tab 04. Nur ein verwalteter Altprozess, der zuletzt zweimal lediglich Zeitstempel schrieb, wird dafür beendet. Manuelle Tests bleiben aktiv. Mit `python live_check.py --status` nach einer Minute die Anzahl der Messpunkte und die Quelle kontrollieren. Nach einer Lücke über 90 Sekunden beginnt der 48-Stunden-Nachweis von vorn.
+`Repair-Dauertest.cmd` prüft den Stream und öffnet bei veralteter oder fehlender Messung Tab 04. Nach einem abgeschlossenen Fehlversuch beginnt eine neue Messreihe nur mit aktiver Hauptquelle und mindestens 48 Stunden Reserve. Die alte Datei bleibt erhalten. Bei laufender Messung, vorgemerktem Wiederanlauf oder bestandenem Lauf erfolgt kein Neustart. Nur ein verwalteter Altprozess, der zuletzt zweimal lediglich Zeitstempel schrieb, wird dafür beendet. Manuelle Tests bleiben aktiv. Mit `python live_check.py --status` nach einer Minute die Anzahl der Messpunkte und die Quelle kontrollieren. Nach einer Lücke über 90 Sekunden beginnt der 48-Stunden-Nachweis von vorn.
 
 `Start-MusiCX-Adaptive.cmd` startet bei Bedarf den Smart-Sender, das Dashboard und den Player. Tab 06 übernimmt den adaptiven Betrieb. Die Messungen starten nach der Umschaltung. Bei bereits aktiver Quelle bleibt die vorhandene Weiterleitung bestehen. Ihr Fenster muss offen bleiben. Der bisherige Starter `Start-MusiCX.cmd` bleibt verfügbar.
 
