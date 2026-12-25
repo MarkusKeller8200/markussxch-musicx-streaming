@@ -1696,3 +1696,16 @@ test("weekly transfer resolves Zurich dates and converts marks once",()=>{
  songs[0].marks.fade=16;
  assert.throws(()=>studio.weekExport(rule,Date.UTC(2026,11,25)),/15 Sekunden/);
 });
+
+test("DJ.Studio playlist compares source duration and plays the saved set with explicit cues",()=>{
+ const raw=fs.readFileSync(path.join(__dirname,"fixtures/dj-studio-example.m3u8"),"utf8");
+ const songs=exchangeTracks.map((t,i)=>({...t,title:"Titel "+i,artist:"Test"}));
+ const {doc,message}=studio.djImport(raw,"DJ.Studio","Beispiel.m3u8",studio.djIndex(songs));
+ assert.match(message,/Position 2/);
+ assert.match(message,/Set mit Blenden: 52 s/);
+ const saved=JSON.parse(JSON.stringify(studio.weekSetBlock(doc.name,doc.rows)));
+ const rows=studio.weekPreviewRows(saved.songs);
+ assert.deepEqual(Array.from(rows,t=>t.id),[songs[2].id,songs[0].id,songs[1].id]);
+ assert.deepEqual(Array.from(studio.djLayout(rows),s=>[s.at,s.offset,s.duration]),[[0,1,20],[16,2,20],[32,3,20]]);
+ assert.equal(studio.djSeconds(rows),52);
+});

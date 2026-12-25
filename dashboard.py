@@ -259,7 +259,7 @@ class Monitor(BaseHTTPRequestHandler):
                 or self.headers.get("Sec-Fetch-Site") == "cross-site"):
             self.send_error(403)
             return
-        if self.headers.get_content_type() != "audio/mpeg":
+        if self.headers.get_content_type() not in ("audio/mpeg","application/zip"):
             self.send_error(415)
             return
         sizes = self.headers.get_all("Content-Length", [])
@@ -276,7 +276,8 @@ class Monitor(BaseHTTPRequestHandler):
         error = None
         try:
             self.connection.settimeout(30)
-            body = json.dumps(inbox.receive(self.rfile, size)).encode()
+            receive = inbox.receive_zip if self.headers.get_content_type()=="application/zip" else inbox.receive
+            body = json.dumps(receive(self.rfile, size)).encode()
         except inbox.Duplicate:
             error = 409
         except (ValueError, IndexError):
