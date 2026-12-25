@@ -2,6 +2,8 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
+**[Installation und Update](docs/INSTALLATION.md)** · Öffne «Hilfe zur Ansicht» im lokalen Dashboard oder die [Installationshilfe](http://127.0.0.1:18081/?hilfe=installation#info). Für Fehler oder Ideen kannst du [einen Bericht vorbereiten](http://127.0.0.1:18081/?hilfe=feedback#info). Der Text bleibt lokal, bis du ihn selbst weitergibst.
+
 **Portal mit Anmeldung** · [Docker-Zugänge, Konten und HTTPS einrichten](docs/pruefung/PORTAL-060.md#docker-mit-getrennten-https-zugängen). Der Player bleibt unabhängig erreichbar. Die lokalen HTTP-Dienste des bisherigen Piloten bitte nicht öffentlich freigeben.
 
 **Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [DJ-Sets und Wochenplan prüfen](docs/pruefung/DJ-SETS-060.md).

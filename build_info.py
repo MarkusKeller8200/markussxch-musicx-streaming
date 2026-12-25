@@ -112,6 +112,8 @@ def render(template):
     m = metadata()
     version = m["version"]
     template = template.replace("<!-- version-label -->", escape("Version " + version if version else "Version unbekannt"))
+    template = template.replace("<!-- installation-guide -->", escape(
+        read("docs/INSTALLATION.md") or "Anleitung fehlt. Prüfe die lokale Installation."))
     template = template.replace("<!-- release-notes -->", release_notes(version))
     return re.sub(r"<!-- build-info -->.*?<!-- /build-info -->",
                   lambda _: "<!-- build-info -->"+panel(m)+"<!-- /build-info -->", template, flags=re.S)

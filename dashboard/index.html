@@ -31,6 +31,33 @@
 <a href="#admin"><i data-icon="lock"></i>Admin</a>
 <a href="#info" aria-label="Hilfe &amp; Info"><i data-icon="code"></i>Hilfe &amp; Info</a>
 </nav>
+<button id="quickHelp" type="button">Hilfe zur Ansicht</button>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+<div class="helpTools"><strong id="helpTitle">Hilfe &amp; Info</strong><button type="button" id="helpClose">Zurück</button></div>
+<label>Hilfe durchsuchen<input type="search" id="helpQuery" placeholder="Zum Beispiel Puffer" autocomplete="off"></label>
+<p id="helpHits" role="status"></p>
+<details data-help="library"><summary>Bibliothek · Titel fehlen</summary><p>Prüfe den Musikordner und die Verbindung zum Laufwerk. Lade den Katalog neu. Vergleiche die Zahl der Titel und die beim Import übersprungenen Dateien. Bei fehlenden Set-Titeln prüfe die ursprüngliche Datei und die Zuordnung.</p></details>
+<details data-help="plan week queue sets"><summary>Sendeplan · Sendung vorbereiten</summary><p>Wähle im Wochenplan einen Termin. Prüfe, ob das Set in das Zeitfenster passt. Höre es vor und speichere es. Übergib den exportierten Sendeblock an den Controller. Prüfe anschliessend die Warteschlange.</p></details>
+<details data-help="autodj"><summary>Auto-DJ · Puffer zu klein</summary><p>Prüfe die Restlaufzeit im Sendeplan und den freien Speicher im Monitoring. Stelle sicher, dass der Musikordner erreichbar ist. Prüfe nach dem nächsten Nachladen, ob die Restlaufzeit steigt. Stoppe den Sender nicht zum Nachfüllen.</p></details>
+<details data-help="studio"><summary>Live Studio · Übergang prüfen</summary><p>Höre den Übergang vor. Vergleiche die Beatmarken beider Titel. Prüfe den Startversatz und die Zuverlässigkeit der Messung. Bewerte erst danach den Übergang.</p></details>
+<details data-help="stream dashboard"><summary>Player · Kein Ton</summary><p>Starte die Wiedergabe per Klick. Prüfe Lautstärke und Ausgabegerät. Teste den Player separat. Fehlt dort ebenfalls der Ton, prüfe im Monitoring die aktive Quelle und die Datenrate.</p></details>
+<details data-help="system admin"><summary>Monitoring · Synchronisation abgebrochen</summary><p>Prüfe die Uhrzeit des letzten Messwerts. Vergleiche die Versionsangaben unter Hilfe & Info und die Verbindung zum Sender. Stelle die Verbindung wieder her. Prüfe danach den nächsten Titelwechsel und den Puffer, bevor du einen Import wiederholst.</p></details>
+<details data-help="installation"><summary>Installation, Sicherung und Update</summary><pre><!-- installation-guide --></pre></details>
+<details data-help="feedback"><summary>Fehler melden oder Verbesserung vorschlagen</summary>
+<p>Bei Sicherheitslücken bitte <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/security/advisories/new" target="_blank" rel="noopener noreferrer">privat melden</a>. Keine Zugangsdaten, Dateipfade, Titel oder Protokolle einfügen.</p>
+<label>Art<select id="helpKind"><option>Fehler</option><option>Verbesserung</option></select></label>
+<label>Funktion<input id="helpFeature" maxlength="160"></label>
+<label>Version<input id="helpVersion" value="<!-- version-label -->" maxlength="90"></label>
+<label>Was passiert derzeit?<textarea id="helpActual" rows="3"></textarea></label>
+<label>Was soll passieren?<textarea id="helpExpected" rows="3"></textarea></label>
+<button id="helpPrepare" type="button">Vorschau erstellen</button>
+<label>Bericht prüfen und bearbeiten<textarea rows="8" id="helpPreview"></textarea></label>
+<button type="button" id="helpCopy">Bericht kopieren</button>
+<p role="status" id="helpStatus"></p>
+<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/new/choose" target="_blank" rel="noopener noreferrer">GitHub-Vorlage auswählen ↗</a>
+<p>Nur der Link öffnet GitHub. Füge den geprüften Text dort selbst ein. Du kannst ihn auch offline kopieren.</p>
+</details>
+</dialog>
 <a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
 <a href="#releases" class="versionLink" title="Versionshinweise in Einfacher Sprache"><i data-icon="list" aria-hidden="true"></i><!-- version-label --></a>
 </aside>
@@ -469,6 +496,8 @@
 <p><a href="#info">Hilfe &amp; Info</a></p>
 </section>
 <section id="info" data-pages="info" hidden>
+<button type="button" data-open-help="installation">Installation und Update</button>
+<button type="button" data-open-help="feedback">Fehler und Anregungen</button>
 <div id="versions" role="status"></div>
 <!-- build-info --><!-- /build-info -->
 </section>

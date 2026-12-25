@@ -511,3 +511,14 @@ main#dashboard select option:disabled{color:#8899ad}
 #barMemory [role=status]{font-size:14px;overflow-wrap:anywhere}
 #barMemory button{font-size:14px;padding:.55rem .8rem}
 #barMemory .syncPreview span{flex:1 1 155px}
+
+#quickHelp{margin:8px 0;min-height:44px}
+#helpDialog{color:#edf2fc;background:#151f32;border:1px solid #495977;border-radius:16px;width:min(94vw,680px);max-height:88dvh;padding:0 18px 18px;overflow:auto;overflow-wrap:anywhere}
+#helpDialog::backdrop{background:#050b17b8}
+#helpDialog .helpTools{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;padding:12px 0;background:#151f32;z-index:1}
+#helpDialog summary{cursor:pointer;padding:14px 0;min-height:44px;border-top:1px solid #495977}
+#helpDialog pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+#helpDialog :is(input,textarea,select){display:block;width:100%;min-width:0;min-height:44px;font:inherit;padding:10px;background:#0d1628;color:#edf2fc;border:1px solid #637293;border-radius:8px;margin:6px 0 14px}
+#helpDialog button{min-height:44px;white-space:normal}
+#helpDialog a{color:#93d6ff;text-decoration:underline}
+#helpDialog p,#helpDialog pre{line-height:1.55}
