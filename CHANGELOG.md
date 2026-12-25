@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.6.0] – 2026-12-25
+
 ### In Kürze
 
 Im Portal meldest du dich mit deiner E-Mail-Adresse und deinem Passwort an. Deine Sets und Pläne gehören zu deinem Konto. Admins brauchen zusätzlich einen persönlichen Code. Zum Radiohören brauchst du kein Konto.
@@ -15,19 +17,20 @@ Du kannst eigene Lieder als MP3 oder ZIP importieren. Gleiche Dateien werden üb
 ### Hinzugefügt
 
 - Das Portal trennt persönliche Pläne und Einstellungen, protokolliert Adminaktionen und bietet im Docker-Betrieb separate HTTPS-Zugänge für Studio und Player. [#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217)
-- Der DJ.Studio-Import vergleicht Titellängen und zeigt die geplante Setdauer. [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69)
 - Die Bibliothek übernimmt eigene MP3- und ZIP-Dateien mit eingebetteten Bildern und meldet Dubletten. [#70](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/70)
-
-- Der Wochenplan exportiert einzelne Sendeblöcke mit Mixmarken. Nach der Übernahme durch den Controller übernimmt am Setende der Auto-DJ. [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39)
-- Im lokalen Radio- und Smart-Betrieb kannst du die Reihenfolge ab dem fünften Titel bestätigen. Der Sender berechnet Puffer und Übergänge neu. [#43](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/43)
 - Der Set-Editor übernimmt Namen und Reihenfolge aus TagStudioSX und meldet fehlende oder mehrdeutige Titel. [#35](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/35)
 - Beim Set-Import siehst du, welche Titel Mixmarken mitbringen und wann Standardwerte gelten. [#36](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/36)
-- DJ.Studio-Playlists lassen sich als M3U oder M3U8 zuordnen. Gespeicherte Sets kannst du direkt im Wochenplan vorhören. [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69)
-- Die Hinweise zum Import eigener Suno-Titel beschreiben den verfügbaren Download und die offene API-Frage. [#70](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/70)
+- Du kannst M3U- und M3U8-Listen mit oder ohne Mixmarken laden. [#37](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/37)
+- Beim Import aus DJ.Studio siehst du abweichende Titellängen und die Setdauer. Im Wochenplan kannst du das Set vorhören. [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69)
+- Aus mehreren Titeln der Bibliothek kannst du ein DJ-Set erstellen und als M3U8 speichern. [#156](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/156)
+- Du kannst Sets kopieren und die Startzeiten der Titel prüfen. [#158](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/158)
+- Im lokalen Radio- und Smart-Betrieb kannst du die Reihenfolge ab dem fünften Titel bestätigen. Der Sender berechnet Puffer und Übergänge neu. [#43](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/43)
+- Eine Zeitleiste zeigt die geplanten Sendungen. [#44](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/44)
+- Der Wochenplan prüft wiederkehrende Termine auf Überschneidungen und berücksichtigt die Zeitumstellung in Zürich. [#45](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/45)
+- Der Wochenplan prüft die verfügbare Zeit und exportiert Sendeblöcke mit Mixmarken. Nach der Übergabe an den Controller spielt am Setende der Auto-DJ weiter. [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39)
 
 ### Behoben
 
-- Der Wochenplan zeigt die Zeitreserve und verhindert das Speichern zu kurzer Sendefenster für DJ-Sets. [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39)
 - DJ-Sets erkennen fehlende Titel nach ihrer Rückkehr anhand der ursprünglichen ID. Die Mixmarken bleiben erhalten. [#38](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/38)
 - Nach dem Neuladen bleiben die Auswahl und der letzte Schritt für Rückgängig erhalten. [#82](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/82)
 - Übergangsvorgaben übernehmen nur geprüfte Effekte und die Blendendauer. Die Mixpunkte des Ziels bleiben erhalten. [#83](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/83)

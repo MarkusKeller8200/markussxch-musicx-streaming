@@ -4,13 +4,13 @@
 
 **Portal mit Anmeldung** · [Docker-Zugänge, Konten und HTTPS einrichten](docs/pruefung/PORTAL-060.md#docker-mit-getrennten-https-zugängen). Der Player bleibt unabhängig erreichbar. Die lokalen HTTP-Dienste des bisherigen Piloten bitte nicht öffentlich freigeben.
 
-**Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [Studio und Prüfablauf für 0.5.0](docs/pruefung/ABNAHME-050.md).
+**Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [DJ-Sets und Wochenplan prüfen](docs/pruefung/DJ-SETS-060.md).
 
 **Musik importieren** · Eigene MP3-Dateien und ZIP-Downloads aus Suno in der Bibliothek auswählen. Bei DJ.Studio meldet der Set-Editor abweichende Titellängen. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import).
 
 **DJ-Sets im Browser** · Du kannst einen [einzelnen Termin für den Standalone-Controller exportieren](docs/AUTO-DJ.md#einen-sendeblock-an-den-standalone-controller-übergeben). Bei «Quelle» TagStudioSX oder DJ.Studio wählen und die M3U8-Datei importieren. Gespeicherte Sets lassen sich direkt im Wochenplan vorhören. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import). Der Wochenplan zeigt, wie viel Zeit nach dem Set bleibt. Öffne ein Set erneut, wenn ein fehlender Titel wieder in der Bibliothek ist. Die Mixmarken bleiben erhalten. Nach dem Neuladen kannst du die letzte Änderung rückgängig machen, sofern der Browser genug Speicher hat. [Prüfanleitung](docs/pruefung/DJ-SETS-060.md).
 
-[Versionen in Einfacher Sprache](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) · [0.5.0 testen](docs/pruefung/ABNAHME-050.md) · Übergänge vergleichen, die Takt-Eins bestätigen und den Messverlauf filtern.
+[Versionen in Einfacher Sprache](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) · [0.6.0 testen](docs/pruefung/DJ-SETS-060.md) · Listen importieren, Sets vorhören und Sendungen planen.
 
 **Seit 0.4.0** · Die Musikbibliothek zeigt importierte Titel auch dann an, wenn der lokale Analysespeicher nicht lesbar ist. Nach einem fehlerhaften Eintrag kannst du die betroffene Datei mit «Audio prüfen» erneut analysieren. Die Originaldatei bleibt unverändert.
 
@@ -18,7 +18,7 @@
 
 [Standalone auf NAS oder Linux testen](docs/pruefung/NAS-PILOT.md) · Testmusik erzeugen, Sendemonitor und Ersatzton prüfen und Lastmessungen vergleichen.
 
-**[Version 0.5.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.5.0)** · [Standalone installieren und testen](docs/plan/STANDALONE.md) · [API v1](docs/API.md) · Im Dashboard zeigt «Hilfe & Info» Version, Änderungen und Lizenzen.
+**[Version 0.6.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.6.0)** · [Standalone installieren und testen](docs/plan/STANDALONE.md) · [API v1](docs/API.md) · Im Dashboard zeigt «Hilfe & Info» Version, Änderungen und Lizenzen.
 
 Bisher MusiCX Streaming · [Wortmarke und Gestaltung](docs/BRANDING.md) · [Self-Hosting, NAS und VPS (Konzept)](docs/KONZEPT-SELF-HOSTING.md)
 
