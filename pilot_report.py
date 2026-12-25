@@ -11,7 +11,7 @@ def number(value):
     return value
 
 
-def evaluate(lines):
+def evaluate(lines, profile=None):
     first = final = None
     cpu, free, reserve, sender, ram = [],[],[],[],[]
     io = {}
@@ -19,6 +19,7 @@ def evaluate(lines):
     timestamps = []
     warnings = set()
     samples = 0
+    complete_io = True
     mixes = []
     for line in lines:
         row = json.loads(line)
@@ -50,6 +51,8 @@ def evaluate(lines):
             for key in ("read_kib","write_kib","rx_bytes","tx_bytes"):
                 if key in row.get("io",{}):
                     io[key]=io.get(key,0)+number(row["io"][key])
+                else:
+                    complete_io = False
         if "reserve_ms" in row:
             reserve.append(number(row["reserve_ms"]))
             sender.append(number(row["sender_free"]))
@@ -60,8 +63,20 @@ def evaluate(lines):
     if (first["clients"]!=final["clients"] or first["seconds"]!=final["seconds"]
             or number(final["time"])-number(first["time"])<number(first["seconds"])-1):
         raise ValueError("inconsistent run")
-    if len(reserve)!=samples+1 or len(cpu)!=samples or not ram or len(io)!=4:
+    if len(reserve)!=samples+1 or len(cpu)!=samples or len(ram)!=samples or not complete_io:
         warnings.add("Messwerte fehlen")
+    if profile:
+        if profile not in ("nas72","vps48"):
+            raise ValueError("unknown profile")
+        hours = 72 if profile=="nas72" else 48
+        if number(first["seconds"]) < hours*3600 or final["time"]-first["time"] < hours*3600:
+            warnings.add(f"Lauf kürzer als {hours} h")
+        if profile=="nas72" and number(first["clients"])<10:
+            warnings.add("Weniger als 10 Hörer")
+        if not mixes:
+            warnings.add("Keine Renderzeiten")
+        if not cores:
+            warnings.add("Keine Einzelkernwerte")
     times=[first["time"],*timestamps,final["time"]]
     if len(timestamps)!=samples or any(not 0<=b-a<=20 for a,b in zip(times,times[1:])):
         warnings.add("Messlücke")
@@ -85,6 +100,7 @@ def evaluate(lines):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("logs",nargs="+",type=Path)
+    parser.add_argument("--profile",choices=["nas72","vps48"],help="Dauer und Mindestlast zusätzlich prüfen")
     args=parser.parse_args()
     print("| Lauf | Hörer | Sekunden | CPU p95 % | CPU max. % | Kern max. % | Lesen KiB | Schreiben KiB | RAM frei MiB (min.) | Platz frei % (min.) | Startpuffer h | kbit/s (min.) | Mix max. ms | TB/30 Tage | Befund |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
@@ -92,7 +108,7 @@ def main():
     for index,path in enumerate(args.logs,1):
         try:
             with path.open(encoding="utf8") as f:
-                r=evaluate(f)
+                r=evaluate(f,args.profile)
             failed |= bool(r["warnings"])
             values=[index]+[r[k] for k in ("clients","seconds","cpu_p95","cpu_max","core_max","ram_mib","free","hours","slow","mix_max","tb")]
             values[6:6]=[r["io"].get("read_kib"),r["io"].get("write_kib")]
@@ -102,6 +118,8 @@ def main():
             print(f"| {index} | – | – | – | – | – | – | – | – | – | – | – | – | – | Messung unvollständig |")
             failed=True
     print("\nKurztests belegen keinen Dauerbetrieb. Mixfristen, OOM und externe Erreichbarkeit separat beurteilen.")
+    if args.profile:
+        print("Hosttrennung, 48 h ohne Core und Arbeitsrechner sowie Backup-Last separat belegen.")
     return int(failed)
 
 

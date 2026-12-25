@@ -1476,3 +1476,63 @@ test("listener lyrics follow buffer and disappear on pause and change",()=>{
  vm.runInNewContext("words={};paintTime()",ctx);
  assert.equal(fields.words.textContent,"");
 });
+
+test("release page shows only its own content and marks the version link",()=>{
+ const link=hash=>({hash,textContent:"Version",classList:{toggle(){}},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}});
+ const links=[link("#dashboard"),link("#releases")],heading={};
+ const pages=["dashboard","releases","info"].map(pages=>({dataset:{pages}}));
+ const ctx={location:{hash:"#releases"},$:()=>heading,requestAnimationFrame(){},
+  document:{querySelectorAll:q=>q.includes(".versionLink")?links:pages}};
+ const start=source.indexOf("function navigation(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ ctx.navigation();
+ assert.equal(heading.textContent,"Versionshinweise");
+ assert.equal(links[1]["aria-current"],"page");
+ assert.deepEqual(pages.map(p=>p.hidden),[true,false,true]);
+});
+
+test("keyboard switches between visible modes and wraps",()=>{
+ const ctx={};
+ const start=source.indexOf("function stepProbeMode(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ const events=[];
+ const buttons=[0,1,2].map(i=>({hidden:i===1,focus(){events.push("f"+i)},click(){events.push(i)}}));
+ const panel={querySelectorAll:()=>buttons};
+ for(const key of ["ArrowRight","ArrowLeft","Home","End","Tab"])
+  ctx.stepProbeMode(panel,{key,target:buttons[0],preventDefault(){}});
+ assert.deepEqual(events,["f2",2,"f2",2,"f0",0,"f2",2]);
+});
+
+test("a confirmed zero survives partner and deck changes only with matching bytes, analysis and phase",()=>{
+ const data=new Map(),fields={},ctx={localStorage:{getItem:k=>data.get(k)??null},$:id=>fields[id]??={}};
+ vm.runInNewContext(source.slice(source.indexOf("function barRecord("),source.indexOf("for(const i of [0,1]){\n const d=i?",source.indexOf("function barRecord("))),ctx);
+ const x={bpm:120,in:{phase:0,quality:.9},out:{phase:0,quality:.8}};
+ const a={sha:"a".repeat(64)},b={sha:"b".repeat(64)},grid={first:0,bpm:120};
+ const s={waves:[a,b],grid:[grid,grid],analysis:x,entryAnalysis:x};
+ ctx.restoreBeats(s);
+ assert.equal(data.size,0);
+ data.set("musicx.eins.v1."+a.sha,JSON.stringify({...s.records[0],shift:0}));
+ data.set("musicx.eins.v1."+b.sha,JSON.stringify({...s.records[1],shift:2}));
+ ctx.restoreBeats(s);
+ assert.equal(s.barShiftA,0);assert.equal(s.barShift,2);
+ assert.equal(fields.syncBeatA.value,"0");
+ s.waves=[{sha:"c".repeat(64)},a];s.grid[1]={...grid,first:.5};
+ ctx.restoreBeats(s);assert.equal(s.barShiftA,null);assert.equal(s.barShift,3);
+ s.grid[1]={...grid,first:.1};ctx.restoreBeats(s);assert.equal(s.barShift,null);
+ s.grid[1]=grid;s.entryAnalysis={...x,out:{phase:0,quality:.7}};
+ ctx.restoreBeats(s);assert.equal(s.barShift,null);
+ s.entryAnalysis=x;data.delete("musicx.eins.v1."+a.sha);ctx.restoreBeats(s);
+ assert.equal(s.barShift,null);assert.equal(data.size,1);
+});
+
+test("uncertain vocal evidence cannot replace a confirmed clash",()=>{
+ const plan={end:10,start:0,fade:4,earlierA:0,laterB:0};
+ const base={peak:10,gridPeak:10,plan,vocalClash:true};
+ const s={vocals:[{ranges:[[6000,7500]]},{ranges:[[100,900]]}]};
+ assert.equal(sync.vocalOverlap(s,plan),true);
+ for(const ranges of [[[800,300]],[[0,300],[250,500]],[[null,1]],["invalid"]]){
+  s.vocals[1]={ranges};
+  assert.equal(sync.vocalOverlap(s,plan),null);
+ }
+ assert.equal(sync.suggestSync([base,{...base,vocalClash:null,peak:0}]).pick,undefined);
+});

@@ -1,5 +1,6 @@
 """Recalculate a 4/4 candidate plan. Never write the running rotation."""
 import argparse
+import hashlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -31,7 +32,53 @@ def grid(info, edge):
     return origin, period
 
 
-def propose(a, b, x, y, previous, accents=None):
+def confirmations(path, folder):
+    """Match exported browser choices to the exact MP3 and both analysis edges."""
+    if path.stat().st_size > 4_000_000:
+        raise ValueError("Bestätigungsdatei zu gross")
+    data = json.loads(path.read_bytes())
+    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("records"), list):
+        raise ValueError("Unbekanntes Format der Bestätigungen")
+    saved, hashes = {}, {}
+    for item in data["records"]:
+        if not isinstance(item, dict) or not re.fullmatch("[0-9a-f]{64}", str(item.get("sha"))) or item["sha"] in saved:
+            raise ValueError("Ungültige oder doppelte Bestätigung")
+        if type(item.get("shift")) is not int or not 0 <= item["shift"] <= 3:
+            raise ValueError("Unbekannte Taktposition")
+        saved[item["sha"]] = item
+
+    def resolve(track, info, position):
+        identity = track["id"]
+        if not re.fullmatch("[a-f0-9]{24}", identity):
+            return None
+        if identity not in hashes:
+            try:
+                with (folder / (identity+".mp3")).open("rb") as stream:
+                    h = hashlib.sha256()
+                    for block in iter(lambda: stream.read(1024*1024), b""):
+                        h.update(block)
+                    hashes[identity] = h.hexdigest()
+            except OSError:
+                return None
+        item = saved.get(hashes[identity])
+        if not item:
+            return None
+        tag, beat = info.get("studio") or {}, info.get("downbeat") or {}
+        profile = [info["bpm"], info["in"]["phase"], info["in"]["quality"],
+                   info["out"]["phase"], info["out"]["quality"], tag.get("bpm"),
+                   tag.get("first"), tag.get("conf"), beat.get("first"), beat.get("last")]
+        origin, period = position
+        if (profile != item.get("profile") or item.get("bpm") != info["bpm"]
+                or type(item.get("origin")) not in (int, float) or not abs(item["origin"]) < 86400):
+            return None
+        beats = (item["origin"]-origin)/period
+        if abs(beats-round(beats))*period > .045:
+            return None
+        return (item["shift"]+round(beats)) % 4
+    return resolve
+
+
+def propose(a, b, x, y, previous, accents=None, confirmed=None):
     row = {"a":a["id"], "b":b["id"], "old_offset_beats":None}
     if not x or not y:
         return dict(row, status="missing_analysis")
@@ -48,15 +95,21 @@ def propose(a, b, x, y, previous, accents=None):
     pair, reason = smartmix.decision(a,b,x,y)
     if not pair:
         return dict(row,status="fallback",reason=reason)
-    if accents:
+    manual = [confirmed(a,x,ga),confirmed(b,y,gb)] if confirmed else [None,None]
+    if confirmed:
+        row["confirmed_offsets"] = manual
+    if accents and None in manual:
         shifts = accents(a,b,x,y,pair)
         if shifts is None:
             return dict(row,status="audio_unavailable")
         row["estimated_offsets"] = shifts
+        shifts = [n if n is not None else guess for n,guess in zip(manual,shifts)]
         if None in shifts:
             return dict(row,status="ambiguous_downbeat")
-        first_a += shifts[0]*pa
-        first_b += shifts[1]*pb
+    else:
+        shifts = [n or 0 for n in manual]
+    first_a += shifts[0]*pa
+    first_b += shifts[1]*pb
     beats = pair["beats"]
     duration = beats*pa
     limit = min(a["ms"]/1000, x["seconds"])
@@ -80,10 +133,10 @@ def propose(a, b, x, y, previous, accents=None):
         return dict(row,status="break")
     return dict(row,status="review",out_a=round(out,5),start_b=round(start,5),
                 bars=beats//4,fade_s=round(duration,5),rate_b=round(pb/pa,8),
-                return_bars=8,downbeat_confirmed=False)
+                return_bars=8,downbeat_confirmed=None not in manual)
 
 
-def build(tracks,cache,pairs,accents=None):
+def build(tracks,cache,pairs,accents=None,confirmed=None):
     rows = []
     counts = Counter()
     offsets = Counter()
@@ -91,7 +144,7 @@ def build(tracks,cache,pairs,accents=None):
         old = pairs.get(smartmix.media(a))
         if old and old.get("next") != smartmix.media(b):
             old = None
-        row = propose(a,b,cache.get(a["id"]),cache.get(b["id"]),old,accents)
+        row = propose(a,b,cache.get(a["id"]),cache.get(b["id"]),old,accents,confirmed)
         rows.append(row)
         counts[row["status"]] += 1
         if old and old.get("beats"):
@@ -150,7 +203,7 @@ def detector(folder):
     return detect
 
 
-def recalculate(accents=False):
+def recalculate(accents=False, confirmed=None):
     state = rolling.load()
     folder = Path(state["folder"]).resolve()
     if folder.parent != rolling.STATE.parent.resolve() or not folder.name.startswith("radio-"):
@@ -162,7 +215,8 @@ def recalculate(accents=False):
     if Path(state["folder"]).resolve()!=folder:
         raise RuntimeError("Puffer gewechselt")
     original = path.read_bytes()
-    report = build(state["tracks"],cache,json.loads(original),detector(folder) if accents else None)
+    report = build(state["tracks"],cache,json.loads(original),detector(folder) if accents else None,
+                   confirmations(confirmed,folder) if confirmed else None)
     latest = rolling.load()
     if latest["folder"]!=state["folder"]:
         raise RuntimeError("Puffer gewechselt")
@@ -172,6 +226,8 @@ def recalculate(accents=False):
         # A full audio pass may outlast a rolling refill. Explicitly mark the old snapshot.
         report["summary"]["snapshot_outdated"] = True
     name = "accent-plan-preview.json" if accents else "bar-plan-preview.json"
+    if confirmed:
+        name = "confirmed-plan-preview.json"
     rolling.atomic(rolling.STATE.with_name(name),json.dumps(report))
     return report["summary"]
 
@@ -179,4 +235,6 @@ def recalculate(accents=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--accents",action="store_true")
-    print(json.dumps(recalculate(parser.parse_args().accents)))
+    parser.add_argument("--confirmed",type=Path,help="Lokaler Export musicx-eins.json")
+    args = parser.parse_args()
+    print(json.dumps(recalculate(args.accents,args.confirmed)))

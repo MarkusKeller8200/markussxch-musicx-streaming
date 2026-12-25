@@ -32,6 +32,7 @@
 <a href="#info" aria-label="Hilfe &amp; Info"><i data-icon="code"></i>Hilfe &amp; Info</a>
 </nav>
 <a class="admin" href="http://127.0.0.1:18000/admin/stats.xsl" target="_blank" rel="noopener noreferrer"><i data-icon="lock"></i>Icecast Admin ↗</a>
+<a href="#releases" class="versionLink" title="Versionshinweise in Einfacher Sprache"><i data-icon="list" aria-hidden="true"></i><!-- version-label --></a>
 </aside>
 <main id="dashboard">
 <header><h1><i id="pageIcon" aria-hidden="true"></i><span id="heading">Dashboard</span></h1><div class="badge" id="sourceBadge">Prüfe …</div>
@@ -295,7 +296,7 @@
 <button id="entry4" type="button">+4 Takte</button>
 <button id="entry8" type="button">+8 Takte</button>
 <button id="entry16" type="button">+16 Takte</button>
-<span class="caption">Lokale Hörprobe · verschiebt nur Deck B · Auto-DJ und Cues bleiben unverändert</span>
+<span class="caption">Lokale Simulation · Nur Deck B startet später. Geschützte Cues und der Sendeplan bleiben unverändert. Diese Variante ist keine Messung.</span>
 </div>
 <div id="mixMessage" role="status">Lade Übergang …</div>
 <a class="caption" href="#queue">Warteschlange bearbeiten →</a>
@@ -332,6 +333,14 @@
 <option value="0">Nach Raster</option><option value="1">+1 Beat</option>
 <option value="2">+2 Beats · halber Takt</option><option value="3">+3 Beats</option></select>
 <span id="syncInfo" role="status">Taktposition wird geprüft …</span></div>
+<details id="barMemory">
+<summary>Takt-Eins pro Titel merken</summary>
+<p class="caption">Wähle oben die Eins für jedes Deck. Erst «Bestätigen» speichert sie in diesem Browser. Das gilt nur für die Sync-Vorschau und den separaten Prüfplan.</p>
+<div class="syncPreview"><b>Deck A</b><span id="savedA" role="status">Noch kein Raster</span><button type="button" id="saveA" disabled>Bestätigen A</button><button type="button" id="clearA" disabled>Zurücksetzen A</button></div>
+<div class="syncPreview"><b>Deck B</b><span id="savedB" role="status">Noch kein Raster</span><button type="button" id="saveB" disabled>Bestätigen B</button><button type="button" id="clearB" disabled>Zurücksetzen B</button></div>
+<button type="button" id="gridExport" disabled>Bestätigungen für Prüfplan exportieren</button>
+<span id="gridNotice" role="status"></span>
+</details>
 <div class="syncPreview"><button id="pilotListen" disabled>Auto-DJ vorhören</button>
 <span id="pilotReason" role="status"></span></div>
 <section id="phasePanel" hidden aria-label="Bassphase und Mixpunkte der Sync-Vorschau">
@@ -450,6 +459,12 @@
 <section id="upNext" data-pages="dashboard"><h2><i data-icon="list"></i>Als Nächstes</h2><div class="row"><i data-icon="repeat"></i><div><b id="next">Kein Sendeplan</b><div id="description" class="caption">Warte auf die Quelle</div></div></div><div id="upcoming"></div></section>
 <section data-pages="stream"><h2><i data-icon="monitor"></i>Systemstatus</h2><div class="row">Icecast <output id="ice">-</output></div><div class="row">Audioquelle <output id="source">-</output></div><div class="row">Sendestart <output id="start">-</output></div></section>
 </div>
+<section id="releases" data-pages="releases" hidden>
+<h2><i data-icon="list" aria-hidden="true"></i>Was ist neu?</h2>
+<p class="caption">Versionshinweise in Einfacher Sprache. Wähle eine Version aus, um die Änderungen zu lesen.</p>
+<!-- release-notes -->
+<p><a href="#info">Hilfe &amp; Info</a></p>
+</section>
 <section id="info" data-pages="info" hidden>
 <div id="versions" role="status"></div>
 <!-- build-info --><!-- /build-info -->

@@ -57,8 +57,9 @@ def notes(text):
             yield (*head.groups(), short[1].strip() if short else "")
 
 
-def panel():
-    m = metadata()
+def panel(m=None):
+    embedded = m is not None
+    m = m or metadata()
     meta = json.loads(read("project.json") or "{}")
     base = meta.get("repository", "")
     ref = m["tag"] or m["commit"]
@@ -78,15 +79,10 @@ def panel():
         html.append("<p>Der genaue Quellstand ist für diese Kopie nicht belegt.</p>")
     html.append('<p>'+' · '.join(f'<a href="{escape(url)}" target="_blank" rel="noopener noreferrer">{title} ↗</a>'
                                  for title, url in links if url and url.startswith("https://"))+'</p>')
-    html.append("<h2>Was ist neu?</h2>")
-    entries = list(notes(read("CHANGELOG.md")))
-    current = next((i for i,r in enumerate(entries) if r[0]==m["version"]), None)
-    if current is None:
-        html.append("<p>Für diesen Stand liegen keine veröffentlichten Hinweise vor.</p>")
-    for version, date, body in entries[current:]:
-        opened = " open" if version == m["version"] else ""
-        html.append(f"<details{opened}><summary>{escape(version)} · {date}</summary><p>"+
-                    escape(body or "Keine Kurzfassung vorhanden.")+"</p></details>")
+    if embedded:
+        html.append('<p><a href="#releases">Was ist neu? · Versionshinweise in Einfacher Sprache</a></p>')
+    else:
+        html.extend(["<h2>Was ist neu?</h2>", release_notes(m["version"])])
     html.append("<h2>Softwarelizenzen</h2>")
     for item in json.loads(read("docs/third-party.json") or "{}").get("items", []):
         html.append("<div>"+escape(item["name"]+" · "+item["license"])+"</div>")
@@ -96,9 +92,29 @@ def panel():
     return "\n".join(html).replace("<h2>", "<h2>"+symbol)
 
 
+def release_notes(version):
+    rows = list(notes(read("CHANGELOG.md")))
+    start = next((i for i, row in enumerate(rows) if row[0] == version), None)
+    if start is None:
+        return "<p>Für diesen Stand liegen keine veröffentlichten Hinweise vor.</p>"
+    cards = []
+    for index, (number, date, body) in enumerate(rows[start:]):
+        title = "Version " + escape(number) + (" · Installiert" if not index else "")
+        day = ".".join(reversed(date.split("-")))
+        cards.append('<details' + ('' if index else ' open') + '><summary>' + title +
+                     ' <time datetime="' + escape(date) + '">' + escape(day) +
+                     '</time></summary><p>' + escape(body or "Keine Kurzfassung vorhanden.") +
+                     '</p></details>')
+    return "\n".join(cards)
+
+
 def render(template):
+    m = metadata()
+    version = m["version"]
+    template = template.replace("<!-- version-label -->", escape("Version " + version if version else "Version unbekannt"))
+    template = template.replace("<!-- release-notes -->", release_notes(version))
     return re.sub(r"<!-- build-info -->.*?<!-- /build-info -->",
-                  lambda _: "<!-- build-info -->"+panel()+"<!-- /build-info -->", template, flags=re.S)
+                  lambda _: "<!-- build-info -->"+panel(m)+"<!-- /build-info -->", template, flags=re.S)
 
 
 if __name__ == "__main__":

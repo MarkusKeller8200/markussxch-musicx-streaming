@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+25.12.2026 · **0.5.0 in Entwicklung** · [Messungen und nächste Schritte](pruefung/ABNAHME-050.md). Versionsseite im Dashboard, lokale Taktbestätigungen und Prüfplan, Messfilter, Gesangsschutz und Lastprofile. 0.4.0 bleibt die veröffentlichte Version. Kein Neustart des Senders.
+
 25.12.2026 · **Version 0.4.0** · Der Import setzt unterbrochene Übertragungen fort. Die lokale Analyse lässt sich pro Titel wiederholen. Das Studio zeigt Songtexte an. Im Player ist dafür eine Freigabe pro Titel nötig. [Prüfstand](pruefung/ABNAHME-040.md) und [Versionshinweise](../CHANGELOG.md#040--2026-12-25).
 
 **Weiter in 0.5.0** · Der letzte 48-Stunden-Lauf hatte einen Quellenwechsel (#67). Die Wiederholung, die bestätigte Takt-Eins im TagStudio-Format (#110), der Zugriff für den Einstellungsworkflow (#170), der NAS-Vergleich (#196), der Betrieb auf zwei Hosts (#197), der Vergleich der Mixverfahren (#198) und bei Bedarf der VPS-Test (#180) bleiben offen. Die geschlossenen Beta-Issues wurden beim Abschluss nicht erneut praktisch getestet.
