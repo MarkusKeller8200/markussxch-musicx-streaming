@@ -473,7 +473,7 @@ test("meter numbers start hidden and remember the local preference",()=>{
  assert.equal(restored.checked,true);
  restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
 });
-for (const name of ["weekPreviewRows","djImport","weekSetBlock","weekReserve","djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["weekExport","weekPreviewRows","djImport","weekSetBlock","weekReserve","djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","previewTime","liveTime","keepInspector","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -1681,4 +1681,18 @@ test("saved week button schedules three sources and stops on click or navigation
  assert.equal(timers.size,0);
  assert.equal(env.audition,null);
  assert.match(button.textContent,/Vorhören/);
+});
+
+test("weekly transfer resolves Zurich dates and converts marks once",()=>{
+ const songs=exchangeTracks.map(t=>({...t,marks:{in:0.125,out:20.125,fade:3.5}}));
+ const rule={songs,start:1080,end:1081};
+ const block=studio.weekExport(rule,Date.UTC(2026,11,25));
+ assert.equal(block.starts_at,"2026-12-25T17:00:00.000Z");
+ assert.equal(block.tracks[0].in_ms,125);
+ assert.equal(block.tracks[0].out_ms,20125);
+ assert.equal(block.tracks[1].overlap_next_ms,3500);
+ assert.equal(block.tracks[2].overlap_next_ms,0);
+ assert.throws(()=>studio.weekExport({...rule,start:150,end:180},Date.UTC(2027,2,28)));
+ songs[0].marks.fade=16;
+ assert.throws(()=>studio.weekExport(rule,Date.UTC(2026,11,25)),/15 Sekunden/);
 });

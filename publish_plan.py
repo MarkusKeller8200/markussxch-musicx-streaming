@@ -7,6 +7,7 @@ import secrets
 import sys
 import subprocess
 
+from local_playout import utc_ms, timeline
 import dj_tags
 import transfer
 import worker_analysis
@@ -67,7 +68,39 @@ def schedule(sequence, target_ms=49*3600000):
     return entries,elapsed
 
 
-def publish(folder, fetch=request):
+def with_set(block, catalog, sequence, target_ms=49*3600000):
+    """One immutable block, then return to the automatic sequence at full length."""
+    if (not isinstance(block, dict) or block.get("format") != "musicx-set-1"
+            or not isinstance(block.get("tracks"), list) or not 1 <= len(block["tracks"]) <= 500):
+        raise ValueError("invalid set")
+    entries = []
+    durations = {v["sha256"]:v["out_ms"] for v in catalog.values()}
+    for i, row in enumerate(block["tracks"]):
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str) or row["id"] not in catalog:
+            raise ValueError(f"missing track {i+1}")
+        item = catalog[row["id"]]
+        cuts = {key:row.get(key) for key in ("in_ms","out_ms","overlap_next_ms")}
+        if any(type(v) is not int for v in cuts.values()) or cuts["overlap_next_ms"] > 15000:
+            raise ValueError("invalid mix marks")
+        entries.append(dict(item, **cuts, entry_id=f"set{i}"))
+    plan = dict(schema_version="0.1", station_id="set", revision=1,
+                starts_at=block.get("starts_at"), entries=entries)
+    timeline(plan, "set", durations.__getitem__)
+    elapsed = sum(e["out_ms"]-e["in_ms"]-e["overlap_next_ms"] for e in entries)
+    # The final cue-out is exact. No overlap shortens the block at the boundary.
+    first = next((i for i,t in enumerate(sequence) if t["sha256"] != entries[-1]["sha256"]), None)
+    if first is None:
+        raise ValueError("no different Auto-DJ track after set")
+    rotation = sequence[first:]+sequence[:first]
+    tail, length = schedule(rotation, max(1, target_ms-elapsed))
+    length += tail[0]["in_ms"]
+    tail[0]["in_ms"] = 0
+    if len(entries)+len(tail)>10000:
+        raise ValueError("too many entries")
+    return entries+tail, elapsed+length
+
+
+def publish(folder, fetch=request, *, block=None):
     jobs = os.getenv("MXT_JOBS")
     state = dict(done=0,total=0,remaining=0,errors=0,conflicts=0)
     def report(**fields):
@@ -76,7 +109,7 @@ def publish(folder, fetch=request):
             Path(jobs).mkdir(exist_ok=True, parents=True)
             atomic_bytes(Path(jobs)/"progress.json",encode(dict(state,at=int(time.time()))))
     try:
-        plan = build(folder, fetch, report)
+        plan = build(folder, fetch, report, block=block)
     except Exception as exc:
         report(phase="Fehler",errors=1,conflicts=int(isinstance(exc,HTTPError) and exc.code==409))
         raise
@@ -84,9 +117,12 @@ def publish(folder, fetch=request):
     return plan
 
 
-def build(folder, fetch, report):
+def build(folder, fetch, report, *, block=None):
     files = sorted(p for p in folder.rglob("*") if p.suffix.lower()==".mp3" and p.is_file())
     pool = {}
+    catalog = {}
+    if block is not None and (not isinstance(block,dict) or utc_ms(block.get("starts_at")) <= time.time()*1000):
+        raise ValueError("choose a future set")
     report(total=len(files),phase="Prüfen")
     for index,f in enumerate(files):
         report(done=index,phase="Prüfen",remaining=0)
@@ -95,6 +131,8 @@ def build(folder, fetch, report):
         data = f.read_bytes()
         sha = digest(data)
         if sha in pool:
+            if block is not None:
+                catalog[music_library.read_track(f)["id"]] = dict(pool[sha][0])
             continue
         report(phase="Übertragung",remaining=len(data))
         receipt = transfer.upload(fetch,sha,data,lambda n: report(remaining=n))
@@ -125,16 +163,24 @@ def build(folder, fetch, report):
         item = dict(track_id=track["track_id"],sha256=sha,in_ms=0,out_ms=ms,
                     title=tags.get("title","")[:120],artist=tags.get("artist","")[:120],
                     overlap_next_ms=min(4000,ms//4))
+        catalog[tags["id"]] = dict(item)
         pool[sha] = (item,tags,analysis)
     if not pool:
         raise ValueError("empty playlist")
     sequence = arrange(pool)
     for item,following in zip(sequence,sequence[1:]+sequence[:1]):
         item['overlap_next_ms'] = min(item['overlap_next_ms'], (following['out_ms']-following['in_ms'])//2)
-    entries,elapsed = schedule(sequence)
+    if block is None:
+        entries,elapsed = schedule(sequence)
+        start = (datetime.now(timezone.utc)+timedelta(seconds=30)).isoformat(timespec="seconds")
+    else:
+        entries,elapsed = with_set(block, catalog, sequence)
+        start = block["starts_at"]
+        if utc_ms(start) <= time.time()*1000:
+            raise ValueError("set start elapsed during import")
     station = os.environ.get("MXT_STATION","local")
     plan = dict(schema_version="0.1",station_id=station,revision=int(time.time()*1000),
-                starts_at=(datetime.now(timezone.utc)+timedelta(seconds=30)).isoformat(timespec="seconds"),
+                starts_at=start,
                 entries=entries)
     body = encode(plan)
     if len(body)>4*1024*1024:
@@ -145,7 +191,17 @@ def build(folder, fetch, report):
 
 
 if __name__=="__main__":
-    if sys.argv[1]=="--keys":
+    if sys.argv[1:2]==["--keys"]:
         keys(sys.argv[2])
     else:
-        publish(Path(sys.argv[1]))
+        import argparse
+        cli = argparse.ArgumentParser()
+        cli.add_argument("folder",type=Path)
+        cli.add_argument("--set",dest="block",type=Path)
+        args = cli.parse_args()
+        if args.block and args.block.stat().st_size > 131072:
+            cli.error("set exceeds 128 KiB")
+        block = json.loads(args.block.read_bytes()) if args.block else None
+        if args.block and not isinstance(block,dict):
+            cli.error("invalid set")
+        publish(args.folder.resolve(), block=block)
