@@ -48,6 +48,8 @@ In der [Bibliothek](http://127.0.0.1:18081/#library) Titel mit «+ DJ-Set» ausw
 
 `Start-MusiCX-Adaptive.cmd` startet bei Bedarf den Smart-Sender, das Dashboard und den Player. Tab 06 übernimmt den adaptiven Betrieb. Die Messungen starten nach der Umschaltung. Bei bereits aktiver Quelle bleibt die vorhandene Weiterleitung bestehen. Ihr Fenster muss offen bleiben. Der bisherige Starter `Start-MusiCX.cmd` bleibt verfügbar.
 
+Bei einer vorgesehenen Standardblende zeigt der Testsender den Grund an. Die Blende zählt bei adaptiver Auswahl weiterhin als Ersatz, die Fehlerzahl bleibt unverändert. Fehlende Analysen und veraltete Mixdaten bleiben prüfbar.
+
 Bei einem Ausfall des Testsenders versucht die neue Weiterleitung höchstens dreimal in fünf Minuten einen Wiederanlauf, mit mindestens 30 Sekunden Abstand. Ein bewusster Stopp im Studio bleibt auch nach einem Dashboard-Neustart wirksam. Mit «Testsender starten» wird die Pause aufgehoben. Bei geschlossenem Tab 06 endet die Überwachung der Quelle. Der bisherige Dashboard-Watchdog überwacht Dashboard und Player separat.
 
 Der Windows-Watchdog prüft zusätzlich, ob ein über den Starter verwalteter Dauertest unerwartet beendet wurde. Er setzt ein vollständiges, fehlerfreies Protokoll mit derselben Quelle innerhalb von 90 Sekunden fort. Bei grösseren Lücken beginnt eine neue Messdatei. Das alte Protokoll bleibt erhalten. Höchstens drei Wiederanläufe pro fünf Minuten. Ein reguläres Testende, Strg+C und `Stop-MusiCX.cmd` beenden die Überwachung dieser Messung. Ein manuell gestartetes `python live_check.py` läuft unabhängig vom Watchdog.

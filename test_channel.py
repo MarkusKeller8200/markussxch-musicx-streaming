@@ -49,22 +49,41 @@ def prepare(a,b,folder,sample):
     begin = time.monotonic()
     cpu,_ = sample()
     mode = mix_policy()["mode"]
+    def standard_mix():
+        return dict(pair=dict(end=a["ms"]/1000,start=0,fade=4,next=smartmix.media(b)))
+
+    standard_reason = None
     try:
         pairs = json.loads((folder/"mix.json").read_text())
-        pair = pairs[smartmix.media(a)]
-        if pair["next"] != smartmix.media(b):
-            raise ValueError()
         cache = json.loads(smartmix.CACHE.read_text())
-        mix = dict(pair=pair,analysis=cache[a["id"]],nextAnalysis=cache[b["id"]])
-    except (KeyError,ValueError,TypeError,OSError):
-        mix = dict(pair=dict(end=a["ms"]/1000,start=0,fade=4,next=smartmix.media(b)))
+        x,y = cache[a["id"]],cache[b["id"]]
+        if not isinstance(pairs,dict):
+            raise ValueError()
+        key = smartmix.media(a)
+        if key not in pairs and mode in ("adaptive","prefer") and x and y:
+            # Recheck the planner before treating an absent entry as intentional.
+            # Missing cache data, stale pairs and missing expected cues stay errors.
+            if smartmix.planned(a,b,x,y) is None:
+                _,reason = smartmix.decision(a,b,x,y)
+                standard_reason = reason or "Kein sicherer Sync-Plan"
+        if standard_reason:
+            mix = standard_mix()
+        else:
+            pair = pairs[key]
+            if pair["next"] != smartmix.media(b):
+                raise ValueError()
+            mix = dict(pair=pair,analysis=x,nextAnalysis=y)
+    except (KeyError,ValueError,TypeError,OSError,AttributeError,ArithmeticError,IndexError):
+        mix = standard_mix()
     info = dict(current=a,queue=[b],mix=mix)
     try:
-        detail,pcm = shadow_mix.render(info,mode,raw=True)
+        detail,pcm = shadow_mix.render(info,"classic" if standard_reason else mode,raw=True)
+        if standard_reason:
+            detail.update(reason=standard_reason,failed=False)
         if not pcm or len(pcm)%8:
             raise ValueError("incomplete stereo frame")
     except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError):
-        info["mix"] = dict(pair=dict(end=a["ms"]/1000,start=0,fade=4,next=smartmix.media(b)))
+        info["mix"] = standard_mix()
         detail,pcm = shadow_mix.render(info,"classic",raw=True)
         detail["reason"] = "Ersatzblende nach Fehler"
         detail["failed"] = True
