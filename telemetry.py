@@ -41,6 +41,25 @@ def database():
         yield db
 
 
+def linux_cores(cpuinfo, logical):
+    """Only count complete socket/core pairs for all reported processors."""
+    pairs = set()
+    processors = set()
+    for block in cpuinfo.split("\n\n"):
+        fields = {k.strip(): v.strip() for k, v in
+                  (line.split(":", 1) for line in block.splitlines() if ":" in line)}
+        if "processor" not in fields:
+            continue
+        ids = [fields.get(key, "") for key in ("processor", "physical id", "core id")]
+        if not all(value.isdecimal() for value in ids) or ids[0] in processors:
+            return None
+        processors.add(ids[0])
+        pairs.add(tuple(ids[1:]))
+    if logical is not None and len(processors) != logical:
+        return None
+    return len(pairs) or None
+
+
 @lru_cache(maxsize=1)
 def system_info():
     name = platform.system() + " " + platform.release()
@@ -57,21 +76,18 @@ def system_info():
                 offset = count = 0
                 while offset < length.value:
                     size = int.from_bytes(buf[offset+4:offset+8], "little")
-                    if size < 8:
+                    if size < 8 or offset + size > length.value:
                         raise ValueError()
                     count += 1
                     offset += size
                 cores = count or None
             name += " (Build " + platform.version().split(".")[-1] + ")"
         elif platform.system() == "Linux":
-            name = platform.freedesktop_os_release().get("PRETTY_NAME", name)
-            pairs = set()
-            for block in Path("/proc/cpuinfo").read_text().split("\n\n"):
-                fields = {k.strip(): v.strip() for k, v in
-                          (line.split(":", 1) for line in block.splitlines() if ":" in line)}
-                if "physical id" in fields and "core id" in fields:
-                    pairs.add((fields["physical id"], fields["core id"]))
-            cores = len(pairs) or None
+            try:
+                name = platform.freedesktop_os_release().get("PRETTY_NAME", name)
+            except (OSError, ValueError, AttributeError):
+                pass
+            cores = linux_cores(Path("/proc/cpuinfo").read_text(), logical)
     except (OSError, ValueError, AttributeError):
         pass
     return dict(os=name, arch=platform.machine(), logical=logical, cores=cores)
@@ -207,8 +223,12 @@ def connection(address):
 
 
 def host():
-    usage = shutil.disk_usage(ROOT)
-    result = dict(disk=usage.used, capacity=usage.total)
+    result = {}
+    try:
+        usage = shutil.disk_usage(ROOT)
+        result.update(disk=usage.used, capacity=usage.total, diskFree=usage.free)
+    except OSError:
+        pass
     if os.name == "nt":
         import ctypes as c
         memory = (c.c_ulonglong * 8)()

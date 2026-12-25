@@ -141,9 +141,21 @@
    return;
   }
   line("Specs","Betriebssystem",sys.os);
-  line("Specs","Architektur",sys.arch);
-  line("Specs","CPU-Kerne",sys.cores??"Nicht gemeldet");
+  line("Specs","Architektur",sys.arch||"Nicht gemeldet");
+  line("Specs","Physische CPU-Kerne",sys.cores??"Nicht gemeldet");
   line("Specs","Logische Prozessoren",sys.logical??"Nicht gemeldet");
+ }
+ function resources(r){
+  gauge("CPU-Last",r.cpu,100,r.cpu==null?"–":r.cpu+" %");
+  const ram=n=>(n/1073741824).toFixed(1)+" GiB";
+  const summary=(used,total,free,format)=>used==null||!total?"–":
+   format(used)+" belegt · "+format(total)+" gesamt · "+(free==null?"Verfügbarkeit unbekannt":format(free)+" verfügbar");
+  gauge("Arbeitsspeicher",r.ram,r.memory,summary(r.ram,r.memory,r.memory-r.ram,ram));
+  gauge("Anwendungslaufwerk",r.disk,r.capacity,summary(r.disk,r.capacity,r.diskFree,size));
+  const st=r.storage||{};
+  line("Disk","Anwendung",size(st.app));line("Disk","Medienbibliothek",size(st.media));line("Disk","Audiopuffer",size(st.buffer));
+  if(!st.containers)line("Disk","Container","Keine Docker-Daten");
+  for(const [name,n] of Object.entries(st.containers||{}))line("Disk","Container · "+name,size(n));
  }
  function testReport(r){
   for(const id of ["Quality","Compute","LoadBars","LoadCaption","MixHistory"])el(id).replaceChildren();
@@ -222,14 +234,7 @@
   }
   line("Rates","Eingang",rate(r.rates?.[0]),"mtIn");line("Rates","Ausgang",rate(r.rates?.[1]),"mtOut");
   if(!r.rates)line("Rates",r.net?"Zweiter Messpunkt ausstehend":"Docker-Messung nicht verfügbar","");
-  gauge("CPU-Last",r.cpu,100,r.cpu==null?"–":r.cpu+" %");
-  const ram=n=>(n/1073741824).toFixed(1)+" GiB";
-  gauge("Arbeitsspeicher",r.ram,r.memory,r.memory?ram(r.ram)+" / "+ram(r.memory)+" · "+ram(r.memory-r.ram)+" verfügbar":"–");
-  gauge("Anwendungslaufwerk",r.disk,r.capacity,size(r.disk)+" / "+size(r.capacity)+(r.capacity?" · "+size(r.capacity-r.disk)+" frei":""));
-  const st=r.storage||{};
-  line("Disk","Anwendung",size(st.app));line("Disk","Medienbibliothek",size(st.media));line("Disk","Audiopuffer",size(st.buffer));
-  if(!st.containers)line("Disk","Container","Keine Docker-Daten");
-  for(const [name,n] of Object.entries(st.containers||{}))line("Disk",name,size(n));
+  resources(r);
   for(const [place,lat,lon,n] of places){
    line("Places",place,n);
    if(lat==null)continue;

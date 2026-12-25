@@ -416,6 +416,31 @@ test("studio dropdowns retain labels and native keyboard controls",()=>{
   assert.ok(field.includes('<option value="'+value+'">'));
  }
 });
+test("monitor separates reported cores, available space and container storage",()=>{
+ const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
+ const rows={},gauges={},box={replaceChildren(){}};
+ const ctx={el:()=>box,line:(_,label,value)=>rows[label]=value,
+  gauge:(label,used,total,description)=>gauges[label]=description};
+ vm.runInNewContext(monitor.slice(monitor.indexOf("const size="),monitor.indexOf("const rate="))+
+  monitor.slice(monitor.indexOf("function machine("),monitor.indexOf("function testReport(")),ctx);
+ ctx.machine({os:"Linux",arch:"arm64",logical:8,cores:null});
+ assert.equal(rows.Betriebssystem,"Linux");
+ assert.equal(rows.Architektur,"arm64");
+ assert.equal(rows["Physische CPU-Kerne"],"Nicht gemeldet");
+ assert.equal(rows["Logische Prozessoren"],8);
+ ctx.resources({cpu:0,ram:2**30,memory:4*2**30,disk:6e9,capacity:10e9,diskFree:3e9,
+  storage:{app:2000,media:4000,buffer:3000,containers:{icecast:1000}}});
+ assert.equal(gauges["CPU-Last"],"0 %");
+ assert.equal(gauges.Arbeitsspeicher,"1.0 GiB belegt · 4.0 GiB gesamt · 3.0 GiB verfügbar");
+ assert.equal(gauges.Anwendungslaufwerk,"6.00 GB belegt · 10.00 GB gesamt · 3.00 GB verfügbar");
+ assert.equal(rows["Container · icecast"],"1 kB");
+ assert.equal(rows.Anwendung,"2 kB");
+ assert.equal(rows.Medienbibliothek,"4 kB");
+ ctx.resources({disk:6e9,capacity:10e9});
+ assert.match(gauges.Anwendungslaufwerk,/Verfügbarkeit unbekannt/);
+ assert.equal(gauges.Arbeitsspeicher,"–");
+ assert.equal(rows.Container,"Keine Docker-Daten");
+});
 test("traffic accounting distinguishes directions and reports excess",()=>{
  const monitor=fs.readFileSync(path.join(__dirname,"../dashboard/monitor.js"),"utf8");
  const ctx={};
