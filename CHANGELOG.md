@@ -6,6 +6,21 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### In Kürze
+
+Links unten siehst du die Version. Klicke darauf, um die Änderungen zu lesen. Im Studio kannst du dir für jedes Lied den ersten Schlag im Takt merken. Du kannst die Auswahl jederzeit zurücksetzen.
+
+### Hinzugefügt
+
+- Die Versionsseite zeigt die installierte und frühere Versionen auch ohne Internet ([#215](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/215)).
+- Im Mix Inspector lässt sich die Takt-Eins pro Datei bestätigen. Der separate Prüfplan liest den lokalen Export mit `--confirmed` ([#109](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/109)).
+- Der Messverlauf unterstützt Pfeiltasten, Pos1 und Ende. Ein verspäteter Abruf kann keine neuere Messreihe überschreiben ([#143](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/143), [#144](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/144), [#147](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/147)).
+- Die Auswertung zeigt Unterbrechungsgründe und prüft die Profile für NAS und VPS ([#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67), [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196), [#180](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/180)).
+
+### Geändert
+
+- Bei überlappendem Gesang muss die Alternative nachweislich frei von gemeinsamem Gesang sein. Die Vorschau unterscheidet lokale Varianten von Messungen ([#29](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/29), [#122](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/122), [#124](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/124), [#160](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/160)).
+
 ### Doku
 
 - Projektseite, Vorschau und Versionshinweise in Einfacher Sprache für 0.1.0 bis 0.4.0 überarbeitet ([#212](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/212)).

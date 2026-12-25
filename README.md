@@ -2,6 +2,8 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
+**Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [Studio und Prüfablauf für 0.5.0](docs/pruefung/ABNAHME-050.md).
+
 [Versionen in Einfacher Sprache](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) · [0.4.0 testen](docs/pruefung/ABNAHME-040.md) · Lokaler Worker, wiederaufnehmbare Übertragung, optionale Hosttrennung, Songtexte und Mixvergleich.
 
 **Neu in 0.4.0** · Die Musikbibliothek zeigt importierte Titel auch dann an, wenn der lokale Analysespeicher nicht lesbar ist. Nach einem fehlerhaften Eintrag kannst du die betroffene Datei mit «Audio prüfen» erneut analysieren. Die Originaldatei bleibt unverändert.

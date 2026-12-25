@@ -73,12 +73,20 @@ def summary(rows):
             longest = max(longest,current)
         else:
             current = 0
+    problems = []
+    for condition, reason in (
+            (span < DURATION, "duration"), (len(valid) != len(rows), "missing"),
+            (fallback, "fallback"), (gaps, "gap"), (low < TARGET, "reserve"),
+            (starts != 1, "source"), (not refills, "no_refill")):
+        if condition:
+            problems.append(reason)
     return dict(source_changes=changes,longest_ok_seconds=longest,seconds=span, missing=len(rows)-len(valid), gaps=gaps, min_ms=low,
+                current_ok_seconds=current, remaining_ok_seconds=max(0,DURATION-current),
+                unmet=problems,
                 reasons=Counter(r.get("reason", "unknown") for r in rows if not r.get("source")),
                 sources=starts, increases=refills, fallback=fallback,
                 resumes=sum(bool(r.get("resumed")) for r in rows),
-                passed=bool(span >= DURATION and len(valid) == len(rows) and
-                            not fallback and not gaps and low >= TARGET and starts == 1 and refills))
+                passed=not problems)
 
 
 def latest():
