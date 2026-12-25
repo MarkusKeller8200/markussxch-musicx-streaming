@@ -128,6 +128,7 @@
 <button id="dsNew">+ Neues Set</button>
 <button id="dsCopy" disabled>Set kopieren</button>
 <button id="dsForget" disabled>Set aus Liste nehmen</button>
+<label>Quelle <select id="dsOrigin"><option value="">MusiCX / M3U</option><option>TagStudioSX</option><option>DJ.Studio</option></select></label>
 <label class="dsFile">M3U importieren<input id="dsFile" type="file" accept=".m3u,.m3u8" aria-label="M3U oder M3U8 importieren"></label>
 <button id="dsUndo" disabled>Rückgängig</button>
 </div>
@@ -211,6 +212,7 @@
 <div class="qBar"><button id="weekSave">Speichern</button><button type="button" id="weekCancel">Abbrechen</button></div>
 </form>
 <div id="weekStatus" role="status"></div>
+<div id="weekPreview" role="status"></div>
 <div id="weekList"></div>
 </section>
 <section id="queue" hidden aria-labelledby="queueTitle">
@@ -239,6 +241,7 @@
 <div class="qBar">
 <input data-pages="queue" type="search" id="qSearch" aria-label="Titel aus der Bibliothek einfügen" placeholder="Titel oder Interpret suchen …" maxlength="120">
 <button id="qUndo" disabled>Rückgängig</button><button id="qReset" disabled>Zum Live-Plan</button>
+<button id="qPublish" hidden disabled>In Sendepuffer übernehmen</button>
 <button id="weekImport" disabled>Als DJ-Set planen</button><a href="#week">Wochenplan →</a>
 </div>
 <div id="qResults" data-pages="queue"></div>

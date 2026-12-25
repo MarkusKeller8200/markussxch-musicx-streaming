@@ -77,8 +77,7 @@ class PortalTest(unittest.TestCase):
         self.assertIn("401 Unauthorized", self.request("/api/session"))
         self.assertIn("403 Forbidden", self.request("/logout", cookie, {}, "http://127.0.0.1:18081"))
         self.assertIn("403 Forbidden", self.request("/api/services?detail=1", cookie))
-        for route in ["/api/services/dashboard/restart", "/api/test-channel/start", "/api/test-channel/stop",
-                      "/api/traffic", "/api/mix-policy", "/api/profile/club", "/api/unknown"]:
+        for route in [*portal.OPERATIONS, "/api/unknown"]:
             self.assertIn("403 Forbidden", self.request(route, cookie, {}))
         self.assertIn("Max-Age=0", self.request("/logout", cookie, {}))
         self.assertIn("401 Unauthorized", self.request("/api/library", cookie))
@@ -176,3 +175,30 @@ class PortalTest(unittest.TestCase):
             self.assertTrue(portal.allowed("user", "POST", path))
         self.assertFalse(portal.allowed("guest", "GET", "/"))
         self.assertFalse(portal.allowed("user", "DELETE", "/api/library"))
+
+    def test_operational_audit(self):
+        import sqlite3
+        user = self.sign_in()
+        self.assertIn("403 Forbidden", self.request("/api/queue", user, {}))
+        self.accounts.change(self.name, "admin")
+        cookie = self.sign_in()
+        def accepted(handler):
+            handler.send_response(202)
+            handler.end_headers()
+        with patch.object(dashboard.Monitor, "do_POST", accepted):
+            result = self.request("/api/queue?private=example", cookie, {"private":"hidden-data"})
+            self.assertIn("202 Accepted", result)
+        with patch.object(dashboard.Monitor, "do_POST", accepted), \
+             patch.object(self.accounts,"finish_operation",side_effect=sqlite3.OperationalError()):
+            self.assertIn("202 Accepted", self.request("/api/traffic", cookie, {}))
+        with patch.object(self.accounts, "begin_operation", side_effect=sqlite3.OperationalError()), \
+             patch.object(dashboard.Monitor, "do_POST") as call:
+            self.assertIn("503 Service Unavailable", self.request("/api/traffic", cookie, {}))
+            call.assert_not_called()
+        self.assertIn("403 Forbidden", self.request("/api/profile/club", cookie, {}))
+        view = self.request("/accounts",cookie)
+        self.assertIn("Sendepuffer ändern · HTTP 202", view)
+        self.assertIn("Programmprofil club · HTTP 403", view)
+        self.assertIn("Datenbudget ändern · Ausgang offen", view)
+        for value in ("hidden-data", "private=example", cookie, self.password):
+            self.assertNotIn(value, view)

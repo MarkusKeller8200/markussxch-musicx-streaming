@@ -148,6 +148,28 @@ class Accounts:
         identity = self.identity(token)
         return identity[1] if identity else None
 
+    @staticmethod
+    def ensure_audit(db):
+        db.execute("""CREATE TABLE IF NOT EXISTS audit (
+            stamp TEXT DEFAULT CURRENT_TIMESTAMP, actor TEXT, action TEXT, target TEXT)""")
+
+    def begin_operation(self, token, operation):
+        """Record the attempt before delegating any privileged write."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.identity(token)
+            if not identity or identity[1] != "admin":
+                raise PermissionError
+            self.ensure_audit(db)
+            return db.execute("INSERT INTO audit(actor,action,target) VALUES (?,'operation',?)",
+                              (identity[0], operation+" · Ausgang offen")).lastrowid
+
+    def finish_operation(self, row, operation, status):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            result = "HTTP "+str(int(status)) if status else "ohne Antwort"
+            db.execute("UPDATE audit SET target=? WHERE rowid=? AND action='operation'",
+                       (operation+" · "+result, row))
+
     def manage(self, token, action="", target="", password="", code=""):
         """Recheck the operator and commit the change and its audit entry together."""
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -156,8 +178,7 @@ class Accounts:
             if not identity or identity[1] != "admin":
                 raise PermissionError
             actor = identity[0]
-            db.execute("""CREATE TABLE IF NOT EXISTS audit (
-                stamp TEXT DEFAULT CURRENT_TIMESTAMP, actor TEXT, action TEXT, target TEXT)""")
+            self.ensure_audit(db)
             if action:
                 target = account_name(target)
                 if target == actor or action not in ("create", "reset", "admin", "user", "disabled"):

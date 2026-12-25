@@ -473,7 +473,7 @@ test("meter numbers start hidden and remember the local preference",()=>{
  assert.equal(restored.checked,true);
  restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
 });
-for (const name of ["weekSetBlock","weekReserve","djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["weekExport","weekPreviewRows","djImport","weekSetBlock","weekReserve","djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","previewTime","liveTime","keepInspector","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -1594,4 +1594,105 @@ test("rescheduling preserves independent mix marks and compares the whole set wi
   const long=[{ms:5400000}];
   assert.equal(studio.weekReserve(long,120),1800);
   assert.equal(studio.weekReserve(long,studio.weekDuration(day,60,180).minutes),-1800);
+});
+
+const exchangeTracks=["Mära","Zürich","Dritte"].map((artist,i)=>({
+ id:String(i+1).repeat(24),artist,title:["Grüsse <live>","02 #1 50%","Ende"][i],ms:24000,bpm:120
+}));
+test("TagStudioSX M3U8 imports name, Unicode, repeat positions and missing entries without paths",()=>{
+ const a="#EXTINF:24,Mära - Grüsse <live>\n..\\01_Library\\Titel.mp3\n";
+ const b="#EXTINF:-1,02 #1 50%\nS:\\Lieder\\02 #1 50%.mp3\n";
+ const raw="\uFEFF#EXTM3U\n#PLAYLIST:Schöne Nacht\n"+a+b+a+"#EXTINF:-1,Unbekannt\n../Titel.mp3\n";
+ const {doc,message}=studio.djImport(raw,"TagStudioSX","x.m3u8",studio.djIndex(exchangeTracks));
+ assert.equal(doc.name,"Schöne Nacht");
+ assert.deepEqual(Array.from(doc.rows,r=>r.id?.[0]),["1","2","1",undefined]);
+ assert.ok(!JSON.stringify(doc).includes("01_Library"));
+ assert.equal(studio.djProblem(doc.rows,3),"Titel fehlt");
+ assert.match(message,/1 fehlen/);
+ assert.match(message,/0 Titel mit Mixmarken/);
+ assert.equal(studio.djSeconds(doc.rows.slice(0,3)),64);
+ assert.equal(Object.keys(doc.rows[0].marks).length,0);
+});
+test("TagStudioSX optional marks belong to the next entry and use seconds, not milliseconds",()=>{
+ const raw="#MUSICX:IN=0.125,OUT=20.125,FADE=3.5\nEnde.mp3\nEnde.mp3";
+ const {doc}=studio.djImport(raw,"TagStudioSX","Zwei.m3u8",studio.djIndex(exchangeTracks));
+ assert.equal(doc.rows[0].marks.in*1000,125);
+ assert.equal(doc.rows[1].marks.in,undefined);
+ assert.equal(studio.djSeconds(doc.rows),40.5);
+ assert.equal(studio.djProblem(doc.rows,0),"");
+});
+test("external imports never fetch links or accept non-MP3 entries",()=>{
+ for(const path of ["https://example.org/a.mp3","file:///a.mp3","//host/a.mp3","../a.wav","../a%2fb.mp3"])
+  assert.throws(()=>studio.parsePlaylist("#EXTINF:10,Test\n"+path,"TagStudioSX"));
+ assert.throws(()=>studio.parsePlaylist("#EXTINF:10,Test\n../a.mp3"));
+});
+test("DJ.Studio example reports missing data and the saved weekly preview retains timing",()=>{
+ const raw="#EXTM3U\n#OTHER:unknown\n"+exchangeTracks.map(t=>"#EXTINF:24,"+t.artist+" - "+t.title+"\n"+t.id+".mp3").join("\n");
+ const {doc,message}=studio.djImport(raw,"DJ.Studio","Abend.m3u8",studio.djIndex(exchangeTracks));
+ assert.match(message,/1 unbekannte/);
+ assert.match(message,/Beatgrids/);
+ assert.match(message,/0 Titel mit Mixmarken/);
+ const block=studio.weekSetBlock(doc.name,doc.rows);
+ const rows=studio.weekPreviewRows(JSON.parse(JSON.stringify(block)).songs);
+ assert.deepEqual(Array.from(rows,t=>t.id),exchangeTracks.map(t=>t.id));
+ assert.deepEqual(Array.from(studio.djLayout(rows),s=>s.at),[0,20,40]);
+ assert.equal(studio.djSeconds(rows),64);
+ rows[0].marks.in=3;
+ assert.equal(block.songs[0].marks.in,undefined);
+ assert.throws(()=>studio.weekPreviewRows([{...rows[0],id:"../other"}]));
+ assert.throws(()=>studio.weekPreviewRows([{...rows[0],marks:{out:30}}]));
+});
+
+test("saved week button schedules three sources and stops on click or navigation",async()=>{
+ const nodes={},starts=[],button={},timers=new Set();
+ let closes=0;
+ const env={structuredClone,AbortController,location:{hash:"#sets"},active:false,pendingMount:false,
+  $:id=>nodes[id]??={value:"50",querySelectorAll:()=>[]},set:(id,value)=>env.$(id).textContent=value,
+  scene:null,showEntryCompare(){},previewReady(){},startVolume(){},clockText:String,
+  setInterval:fn=>{timers.add(fn);return fn},clearInterval:fn=>timers.delete(fn),
+  djLayout:studio.djLayout,djSeconds:studio.djSeconds,djProblem:studio.djProblem,
+  weekPreviewRows:studio.weekPreviewRows,djDecode:async()=>({}),
+  djWire:(ctx,src,out,rows,layout,i)=>starts.push(layout[i].at),
+  AudioContext:class {
+   currentTime=0;
+   async resume(){}
+   async close(){closes++}
+   createGain(){return {gain:{},connect(){}}}
+   createBufferSource(){return {}}
+  }};
+ const block=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
+ vm.runInNewContext("var audition=null,playWeekSet;"+block("playWeekSet=(songs,"," const presetsKey=")+
+   block("function routeWeek(){","window.addEventListener(\"hashchange\",routeWeek)")+
+   block("function stopMix(){","\n}")+"\n}",env);
+ const raw=exchangeTracks.map(t=>"#EXTINF:24,"+t.artist+" - "+t.title+"\n"+t.id+".mp3").join("\n");
+ const songs=studio.djImport(raw,"DJ.Studio","Test.m3u8",studio.djIndex(exchangeTracks)).doc.rows;
+ songs[0].marks.fade=10;
+ await env.playWeekSet(songs,button);
+ assert.deepEqual(starts,[0,14,34].slice(0,2));
+ env.audition.ctx.currentTime=8;
+ await env.audition.timer();
+ assert.deepEqual(starts,[0,14,34]);
+ await env.playWeekSet(songs,button);
+ assert.equal(closes,1);
+ assert.equal(timers.size,0);
+ await env.playWeekSet(songs,button);
+ env.routeWeek();
+ assert.equal(closes,2);
+ assert.equal(timers.size,0);
+ assert.equal(env.audition,null);
+ assert.match(button.textContent,/Vorhören/);
+});
+
+test("weekly transfer resolves Zurich dates and converts marks once",()=>{
+ const songs=exchangeTracks.map(t=>({...t,marks:{in:0.125,out:20.125,fade:3.5}}));
+ const rule={songs,start:1080,end:1081};
+ const block=studio.weekExport(rule,Date.UTC(2026,11,25));
+ assert.equal(block.starts_at,"2026-12-25T17:00:00.000Z");
+ assert.equal(block.tracks[0].in_ms,125);
+ assert.equal(block.tracks[0].out_ms,20125);
+ assert.equal(block.tracks[1].overlap_next_ms,3500);
+ assert.equal(block.tracks[2].overlap_next_ms,0);
+ assert.throws(()=>studio.weekExport({...rule,start:150,end:180},Date.UTC(2027,2,28)));
+ songs[0].marks.fade=16;
+ assert.throws(()=>studio.weekExport(rule,Date.UTC(2026,11,25)),/15 Sekunden/);
 });

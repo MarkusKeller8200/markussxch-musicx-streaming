@@ -27,6 +27,20 @@ USER_WRITE = {
 }
 
 
+OPERATIONS = {
+    "/api/services/dashboard/restart":"Dashboard neu starten",
+    "/api/services/player/restart":"Player neu starten",
+    "/api/test-channel/start":"Testkanal starten",
+    "/api/test-channel/recover":"Testkanal wiederherstellen",
+    "/api/test-channel/stop":"Testkanal stoppen",
+    "/api/probes/resume":"Messung fortsetzen",
+    "/api/traffic":"Datenbudget ändern",
+    "/api/mix-policy":"Mixregeln ändern",
+    "/api/queue":"Sendepuffer ändern",
+    **{"/api/profile/"+mode:"Programmprofil "+mode for mode in ("auto","day","soft","club")},
+}
+
+
 def allowed(role, method, path):
     if role == "admin":
         return method in ("GET", "POST")
@@ -46,6 +60,13 @@ class Portal(dashboard.Monitor):
 
     def do_POST(self):
         self.dispatch("POST")
+
+    def log_request(self, code="-", size="-"):
+        self.log_message("Portal HTTP %s", code)
+
+    def send_response(self, code, message=None):
+        self.response_status = code
+        super().send_response(code, message)
 
     def end_headers(self):
         self.send_header("Referrer-Policy", "no-referrer")
@@ -112,7 +133,7 @@ class Portal(dashboard.Monitor):
 
     def account_page(self, token, method):
         accounts = self.server.accounts
-        labels = {"create":"Konto anlegen", "reset":"Passwort zurücksetzen", "user":"Benutzer",
+        labels = {"operation":"Betrieb", "create":"Konto anlegen", "reset":"Passwort zurücksetzen", "user":"Benutzer",
                   "admin":"Admin", "disabled":"Gesperrt"}
         try:
             if method == "POST":
@@ -153,7 +174,7 @@ class Portal(dashboard.Monitor):
 <input required name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{{6}}"></label>
 <p>Jeder Code gilt einmal. Warte nach der Anmeldung auf den nächsten Code.</p>
 <button>Änderung speichern</button></form>
-<h2>Letzte Kontoänderungen</h2><ol>{log or "<li>Noch keine Änderungen</li>"}</ol>
+<h2>Letzte Konto- und Betriebsaktionen</h2><ol>{log or "<li>Noch keine Änderungen</li>"}</ol>
 <form method="post" action="/logout"><button>Abmelden</button></form>
 <script defer src="/portal.js"></script></main></body></html>""")
 
@@ -222,7 +243,24 @@ class Portal(dashboard.Monitor):
             return self.page(dashboard.build_info.render(template))
         if method == "GET":
             return super().do_GET()
-        return super().do_POST()
+        if role != "admin" or allowed("user", method, path):
+            return super().do_POST()
+        operation = OPERATIONS.get(path, "Sonstige Admin-Anfrage")
+        try:
+            row = accounts.begin_operation(token, operation)
+        except PermissionError:
+            return self.send_error(403)
+        except (OSError, sqlite3.Error):
+            return self.send_error(503)
+        self.response_status = None
+        try:
+            return super().do_POST()
+        finally:
+            try:
+                accounts.finish_operation(row, operation, self.response_status)
+            except (OSError, sqlite3.Error):
+                # Never retry a command when only its result could not be recorded.
+                self.log_error("Betriebsprotokoll unvollständig, Eintrag %d", row)
 
 
 def main():

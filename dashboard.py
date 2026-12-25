@@ -293,6 +293,31 @@ class Monitor(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = f"{HOST}:{self.server.server_port}"
+        if self.path == "/api/queue":
+            if (self.client_address[0] != HOST or self.headers.get("Host") != host
+                    or self.headers.get("Origin") != "http://"+host or self.headers.get("X-MusiCX") != "queue"
+                    or self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding")):
+                self.send_error(403)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 4096:
+                    raise ValueError()
+                edit = json.loads(self.rfile.read(length))
+                count = rolling.reorder(edit, live_info)
+            except RuntimeError:
+                self.send_error(409)
+                return
+            except (ValueError, TypeError, RecursionError):
+                self.send_error(422)
+                return
+            except (KeyError, OSError, sqlite3.Error):
+                self.send_error(503)
+                return
+            body = json.dumps({"tracks":count}).encode()
+            self.headers_for("application/json",len(body))
+            self.wfile.write(body)
+            return
         analysis = re.fullmatch(r"/api/library/analyse/(catalog|import)/([a-f0-9]{24})",self.path)
         if analysis:
             import subprocess

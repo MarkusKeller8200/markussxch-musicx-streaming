@@ -43,3 +43,39 @@ Der Server speichert unbestätigte Ereignisse lokal und sendet sie nach Wiederve
 ## Kompatibilitätstest
 
 Beim Beispiel beginnt der zweite Titel um 12:03:56 UTC. Der Plan endet um 12:08:26 UTC. Für einen Integrationstest die Platzhalter durch Prüfsummen und Dauern echter Testmedien ersetzen. Zusätzlich falsche Prüfsumme, doppelte Meldung, unbekannte Version und veraltete Revision testen.
+
+## Playlist-Import
+
+Im Set-Editor die Quelle wählen, «M3U importieren» anklicken und eine lokale M3U8-Datei in UTF-8 auswählen. Maximal 500 Einträge und 1 MiB. Die Datei enthält Verweise auf MP3-Titel. Der Browser öffnet keine darin genannten Pfade. Er sucht in der MusiCX-Bibliothek, behält die Reihenfolge und lässt Wiederholungen zu. Fehlende und mehrdeutige Treffer vor dem Speichern einzeln zuordnen. Das Original bleibt unverändert.
+
+### TagStudioSX
+
+Abgleich mit [setexport.m3u8](https://github.com/MarkusKeller8200/markussxch-tagstudio/blob/030870fae16a075583ff757445777bd93cae5f9e/setexport.py) und den [Exporttests](https://github.com/MarkusKeller8200/markussxch-tagstudio/blob/030870fae16a075583ff757445777bd93cae5f9e/tests/test_setexport.py) für [#35](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/35) und [#36](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/36). Ein optionales `#PLAYLIST` benennt das Set. `#EXTINF` liefert die Beschriftung. Die Dauer stammt aus dem zugeordneten Katalogeintrag. In den beiden externen Importmodi dürfen bei vorhandener Beschriftung relative Elternordner vor dem Dateinamen stehen. Der normale Import bleibt streng. URLs und Netzwerkfreigaben sind ausgeschlossen.
+
+Der aktuelle TagStudioSX-Export liefert keine Mixpunkte. Ohne Marken gelten Einstieg bei 0, Ende am Dateiende und vier Sekunden Überblendung zum nächsten Titel. Der letzte Titel läuft bis zum Ausstieg. Kurze Titel mit zu wenig Platz werden markiert.
+
+Für den Austausch mit Marken unterstützt MusiCX folgende optionale Erweiterung. Der Exporter in TagStudioSX wurde hier nicht geändert.
+
+```m3u
+#EXTM3U
+#PLAYLIST:Abend
+#EXTINF:24,Beispiel - Erster Titel
+#MUSICX:IN=0.125,OUT=20.125,FADE=3.5
+Erster Titel.mp3
+#EXTINF:24,Beispiel - Zweiter Titel
+Zweiter Titel.mp3
+```
+
+Jede Zeile mit Marken gilt einmal für den folgenden Eintrag. IN und OUT sind bestätigte Positionen ab Dateianfang, FADE die Überlappung mit dem Folgetitel von 1 bis 16 Sekunden. Alle drei Werte stehen im Textformat in Sekunden mit höchstens drei Nachkommastellen. Beim Export aus Core Millisekunden durch 1000 teilen. 125 ms entsprechen 0.125 s. Keine unbestätigten Cues als Ausstieg einsetzen. Das Beispiel dauert 40.5 Sekunden.
+
+### DJ.Studio
+
+Für [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69) den [Playlist-Export](https://help.dj.studio/en/articles/8106079-exporting-mixes) als M3U8 oder M3U wählen. Die separat angebotenen Übergangsmarker für DJ-Software sind im Playlist-Export nicht zugesichert. MusiCX erkennt explizite MUSICX-Marken und VLC-Start- und Stoppzeiten. Unbekannte Kommentarzeilen werden gezählt. Beatgrids, Tempoverläufe und proprietäre Effekte werden nicht rekonstruiert.
+
+Nach dem Zuordnen die Blenden prüfen, «Im Wochenplan eintragen» wählen und die Sendung speichern. Über «Vorhören» am Eintrag spielt der Browser die gespeicherte Kopie. Erneutes Drücken oder Verlassen der Seite stoppt die Vorschau. Der Sendepuffer bleibt unverändert.
+
+Mit `node --test tests/studio.test.cjs` die Beispieldaten prüfen. Drei Titel zu 24 Sekunden beginnen bei Standardblenden nach 0, 20 und 40 Sekunden und enden nach 64 Sekunden. Die Tests verwenden simulierte Audioquellen. Ein Originalexport aus DJ.Studio und ein Hörvergleich stehen aus.
+
+### Eigene Suno-Titel
+
+Stand 25.12.2026 zu [#70](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/70). [Suno MCP](https://suno.com/mcp) beschreibt Musikproduktion und Speicherung in der Bibliothek. Für einen automatischen Abruf bestehender Titel inklusive Audiodateien und Cover konnte ich keine unterstützte Schnittstelle mit dokumentierten Kontorechten bestätigen. Es wurde kein Konto verbunden. Der [offizielle Download](https://help.suno.com/en/articles/2409921) erlaubt die Auswahl eigener Titel. Für den lokalen Import die ausgewählten MP3-Dateien gegebenenfalls entpacken, in TagStudioSX prüfen und anschliessend über die Bibliothek übernehmen. Es gibt hier keinen automatischen Suno-Download oder Abgleich.

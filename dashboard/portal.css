@@ -22,7 +22,7 @@
 .portal-login a { font-size:.92rem }
 .signout { margin:.35rem .65rem; flex-shrink:0 }
 .signout button { font-size:.84rem; min-height:2.5rem }
-.portal-user :is(a[href="#admin"], aside .admin, #admin, #channelPower, #pilotMode, #pilotSave, #resumeProbe, .profiles) {
+.portal-user :is(a[href="#admin"], aside .admin, #admin, #channelPower, #pilotMode, #pilotSave, #resumeProbe, #qPublish, .profiles) {
   display:none !important;
 }
 
