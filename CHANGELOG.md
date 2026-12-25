@@ -13,6 +13,8 @@ Im Monitoring siehst du, wie viel Platz noch verfügbar ist. Die Anzeige trennt 
 ### Behoben
 
 - Das Monitoring unterscheidet physische Kerne von logischen Prozessoren und zeigt bei unvollständigen Daten keine geschätzte Kernzahl. [#96](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/96)
+- Der Standalone-Sender verlängert nach wiederholten Fehlern die Wartezeit und berücksichtigt geplante Titelgrenzen. [#49](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/49)
+- Ein isoliertes Testmodell prüft die Entscheidung über Haupt- und Ersatzquelle bei Netztrennung und Rückkehr. [#199](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/199)
 - Die Laufwerksanzeige nutzt den tatsächlich verfügbaren Speicher. Die Werte für einzelne Container sind klar gekennzeichnet. [#87](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/87)
 
 ## [0.6.0] – 2026-12-25

@@ -272,6 +272,26 @@ def broadcast(node):
                 pump.join(10)
 
 
+def maintain_broadcast(node):
+    """Leave Icecast's reserve in place while the primary source cannot connect."""
+    delay = 5
+    while True:
+        remaining = (node.radio.state["next"] or 0)/1000 - time.time()
+        if remaining > 0:
+            # A planned future boundary is not a connection failure.
+            time.sleep(min(remaining, 5))
+            continue
+        started = time.monotonic()
+        try:
+            broadcast(node)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            if time.monotonic() - started >= 300:
+                delay = 5
+            print("Using Icecast reserve:", type(error).__name__, "retry in", delay, "s", flush=True)
+            time.sleep(delay)
+            delay = min(60, 2*delay)
+
+
 if __name__=="__main__":
     sender = Sender("/data",os.environ["MXT_STATION"])
     data = Path("/emergency/backup.mp3").read_bytes()
@@ -279,9 +299,4 @@ if __name__=="__main__":
     atomic_bytes(sender.root/(sha+".mp3"),data)
     sender.radio.approve([dict(track_id="emergency",artist="emergency",sha256=sha)])
     threading.Thread(target=sender.loop,daemon=True).start()
-    while True:
-        try:
-            broadcast(sender)
-        except (OSError,ValueError,subprocess.SubprocessError) as error:
-            print("Using Icecast reserve:",type(error).__name__,flush=True)
-            time.sleep(5)
+    maintain_broadcast(sender)
