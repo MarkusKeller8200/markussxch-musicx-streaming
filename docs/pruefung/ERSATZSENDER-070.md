@@ -30,3 +30,7 @@ Nutze zwei getrennte Testgeräte mit eigenem gültigem Sendeplan und lokaler Res
 ## Abnahmeprotokoll
 
 Pro Fall die Geräte, Versionen, Planrevision, aktive Quelle, UTC-Zeitpunkte, Dauer ohne Ton pro Player, Zahl der Wiederverbindungen und manuelle Eingriffe festhalten. Nur mit genau einer bestätigten aktiven Quelle, gültigem Programm und nachvollziehbarer Rückkehr abnehmen. Offene Messungen bleiben ohne Ergebnis.
+
+## Messung vom 26.12.2026
+
+Im [isolierten Docker-Test](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/51861975442/job/160338904559) von #236 erkannten beide HTTP-Clients Reserve, beide Ersatztitel und die Rückkehr zum Hauptsender. Je Client gab es 0 Wiederverbindungen, maximal 274 ms zwischen Datenblöcken und höchstens 40 ms leises Signal. Die Hauptquelle war nach 2,68 s wieder sichtbar. Das ist die Rückkehrzeit im Status, keine gemessene Sendepause. Der gemeinsame Endpunkt bleibt ein einzelner Ausfallpunkt. Bei Standortausfall fallen beide lokalen Sender aus. Der Versuch auf einem Host belegt keine Standortredundanz.
