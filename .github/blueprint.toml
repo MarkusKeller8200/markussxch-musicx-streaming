@@ -287,6 +287,9 @@ architektur_repo = ""
 # Abläufen aus AGENTS.md kommt immer.
 skills_quelle = ""
 skills_gemeinsam = []
+# Werkzeuge Dritter für Agenten (#219), zusätzlich zur Grundliste .github/blueprint/werkzeuge.toml:
+# [{ name = "playwright", version = "1.2.3", zweck = "Oberfläche testen" }] – Name wie in .mcp.json, feste Version.
+werkzeuge_zusatz = []
 
 [betrieb]
 # Trennung von Entwicklung, Test und Produktion (Start-Checkliste: Frage «Umgebungen»).
@@ -431,15 +434,9 @@ intervall = "weekly"
 # Paketen); Sicherheits-Updates kommen trotzdem sofort. 0 = aus
 cooldown_tage = 5
 commit_praefix = ""               # Präfix der Commit-Nachrichten, z. B. "CI" oder "deps"; leer = Standard
-
-[renovate]
-# Renovate für interne Pakete aus eigenen Repositorys (#129), z. B. eduksx/core als vcs-Eintrag in composer.json, für
-# die Dependabot keine Update-PRs anlegt. Leer = nichts. Mit Einträgen entsteht renovate.json (nur diese Pakete,
-# Label «abhaengigkeiten», kein Automerge), und dependabot.yml nimmt sie per «ignore» aus (keine doppelten PRs).
-# Voraussetzung: Renovate-GitHub-App für das Repository installieren (von Hand, Kennung renovate_app). Bei Composer
-# braucht der vcs-Eintrag in composer.json den Paketnamen («"name": "eduksx/core"»).
-pakete = []                       # z. B. ["eduksx/core"] oder ["@eduksx/ui"]
-intervall = "weekly"              # "daily", "weekly" oder "monthly"
+# Eigene Pakete aus einem Paketregister (#227): ohne diese Wartezeit und je als eigener Pull Request statt in der Gruppe,
+# z. B. ["eduksx/core"] (Composer) oder ["@eduksx/ui"] (npm). Vor dem Merge die Versionshinweise auf Brüche prüfen
+eigene_pakete = []
 
 [copilot]
 aktiv = false                     # Copilot-Lizenz vorhanden? Dann Code Review und Coding Agent einrichten
@@ -543,3 +540,16 @@ oeffentlicher_schluessel = ""     # z. B. "~/.ssh/projekt-server.pub"
 # url = "https://example.org/github-hook"
 # ereignisse = ["issues", "pull_request", "release"]
 # secret_env = "WEBHOOK_SECRET"
+
+[geschuetzte_pfade]
+# Dateien, die Workflows, KI-Agenten und Werkzeuge steuern (#219): Ein Pull Request, der sie ändert, braucht die
+# Bestätigung «/geprueft <Code>» der verantwortlichen Person auf GitHub. Kommentare über eine App (Agenten) zählen nicht.
+# Liste der Pfade: .github/blueprint/geschuetzte_pfade.py; Ablauf: docs/GITHUB-ABLAUF.md §6.
+# Vorgabe: aus, weil jeder solche Pull Request (auch Updates und Dependabot) einen Schritt von Hand braucht. Einschalten
+# mit aktiv = true; ausgeschaltet kommen Workflow, Skript und Ruleset nicht ins Projekt.
+aktiv = false
+# Wenn aktiv, Prüfung vor dem Merge verlangen: eigenes Ruleset ohne Ausnahme für Admins (private Repositorys im Gratis-Plan: nur
+# sichtbar, hält den Merge nicht auf). Direkte Pushes auf den Standard-Branch lehnt GitHub damit ab.
+pflicht = true
+pfade = []                        # weitere Muster, z. B. ["deploy/*", "docker/*"]
+bestaetigen = []                  # GitHub-Konten, die bestätigen dürfen; leer = Eigentümer:in (Organisation: nötig)
