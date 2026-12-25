@@ -558,11 +558,12 @@ class Monitor(BaseHTTPRequestHandler):
             except OSError:
                 self.send_error(503)
                 return
-            with stream:
+            with stream, telemetry.connection(probe=True) as heartbeat:
                 self.headers_for("audio/mpeg")
                 try:
                     while chunk := stream.read(4096):
                         self.wfile.write(chunk)
+                        heartbeat()
                 except OSError:
                     pass
             return

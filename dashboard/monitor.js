@@ -224,10 +224,21 @@
   for(const k of ["Live","Rates","Host","Disk","History","Tracks","Points","Places","Axis"])el(k).replaceChildren();
   const now=Math.floor(Date.now()/1000);
   chart(series,now);
+  const signals={sound:"Ton erkannt",quiet:"Kurze leise Phase",silent:"Warnung · mindestens 10 s Stille",
+   checking:"Audio wird geprüft",undecodable:"Warnung · Audiodaten nicht lesbar",
+   reconnecting:"Verbindung unterbrochen",offline:"Warnung · Stream nicht erreichbar",
+   stopped:"Prüfung beendet",stale:"Prüfwert veraltet"};
+  if(data.signal)line("Live","Lokale Signalprüfung",signals[data.signal]||"Unbekannt");
+  if(data.audience){
+   for(const [key,label] of [["player","Player-Verbindungen"],["probes","Interne Prüfverbindungen"]]){
+    const a=data.audience[key];
+    line("Live",label,a.latest+" zuletzt · Ø "+a.mean+" · Spitze "+a.peak);
+   }
+  }
   if(!r){el("Status").textContent="Erste Messung ausstehend · Intervall 30 s";return}
   const stale=now-r.time>90;
   el("Status").textContent=(stale?"Veraltet · ":"Stand ")+date(r.time)+" · alle 30 s";
-  if(!r.streams?.length)el("Live").textContent=r.streams?"Keine aktive Quelle":"Icecast nicht erreichbar";
+  if(!r.streams?.length)line("Live","Quelle",r.streams?"Keine aktive Quelle":"Icecast nicht erreichbar");
   for(const s of r.streams||[]){
    line("Live",[s.name,s.path].filter(Boolean).join(" · "),(s.listeners??"–")+" Verbindungen · "+rate(s.bitrate),"mtIn");
    line("Live",[s.artist,s.title].filter(Boolean).join(" – ")||"Keine Titeldaten","Peak "+(s.peak??"–")+" · Start "+(s.start?new Date(s.start).toLocaleString("de-CH"):"–"));

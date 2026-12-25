@@ -2,6 +2,7 @@
 import array
 import argparse
 import statistics
+import telemetry
 from contextlib import contextmanager
 from collections import deque
 import json
@@ -232,10 +233,12 @@ def capture(info=None, details=None):
     print("Warte auf Titelwechsel …", flush=True)
     deadline = time.monotonic() + 1900
     count = 0
-    with stage("Icecast-Stream"), dashboard.upstream(dashboard.MOUNT) as stream:
+    with stage("Icecast-Stream"), dashboard.upstream(dashboard.MOUNT) as stream, \
+            telemetry.connection(probe=True) as heartbeat:
         while time.monotonic() < deadline:
             check_stop()
             chunk = stream.read(24000)
+            heartbeat()
             if len(chunk) != 24000:
                 raise ValueError("Stream abgebrochen")
             chunks.append(chunk)

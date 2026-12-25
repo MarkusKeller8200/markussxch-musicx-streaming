@@ -106,6 +106,22 @@ class TelemetryTest(unittest.TestCase):
              patch.object(Path,"read_text",side_effect=["docker0: 100 0 0 0 0 0 0 0 90\nens3: 27 0 0 0 0 0 0 0 42","abc"]):
             self.assertEqual(m.uplink(),dict(wan=[27,42],nic="ens3",boot="abc"))
 
+    def test_audience_by_period_and_probe_cleanup(self):
+        now = int(time.time())
+        with patch.object(m.time, "time", return_value=now-7200):
+            with m.connection("127.0.0.1"), m.connection("127.0.0.1"):
+                m.record(dict(time=now-7200, streams=[]))
+        with patch.object(m.time, "time", return_value=now):
+            with m.connection("127.0.0.1"), m.connection(probe=True):
+                m.record(dict(time=now, streams=[]))
+                short = m.history(1)
+                self.assertEqual(short["audience"]["player"]["peak"], 1)
+                self.assertEqual(short["audience"]["probes"]["latest"], 1)
+                self.assertEqual(len(short["places"]), 1)
+                self.assertEqual(m.history(24)["audience"]["player"]["mean"], 1.5)
+            m.record(dict(time=now, streams=[]))
+            self.assertEqual(m.history(1)["audience"]["probes"]["latest"], 0)
+
     def test_sessions_and_tracks(self):
         t = int(time.time())-180
         stream = m.mounts({"icestats": {"source": {"listenurl": "http://localhost/musicx.mp3",
@@ -117,6 +133,20 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual([s["peak"] for s in data["sessions"]], [2, 5])
         self.assertEqual([s["title"] for s in data["tracks"]], ["A", "B", "A"])
         self.assertIsNone(data["series"][3][3])
+
+    def test_restart_and_range_do_not_create_false_title_changes(self):
+        now = int(time.time())
+        stream = dict(path="/musicx.mp3", start="source1", title="A", name="Station", listeners=2)
+        with patch.object(m.time, "time", return_value=now):
+            for age, streams in [(3610, [stream]), (3580, [stream]), (3550, None),
+                                 (3400, [stream]), (3370, [dict(stream, title="B")]),
+                                 (3340, [dict(stream, start="source2", title="B")])]:
+                m.record(dict(time=now-age, streams=streams))
+            data = m.history(1)
+            self.assertEqual([t["title"] for t in data["tracks"]], ["B", "B"])
+            self.assertEqual(len(data["series"]), 5)
+            self.assertEqual(data["sessions"][-1]["begin"], now-3580)
+            self.assertEqual(len(m.history(24)["tracks"]), 3)
 
     def test_group_locations_without_addresses(self):
         csv = m.DB.with_name("geo.csv")

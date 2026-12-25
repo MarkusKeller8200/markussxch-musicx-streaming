@@ -186,17 +186,17 @@ def locate(address):
 
 
 @contextmanager
-def connection(address):
+def connection(address=None, *, probe=False):
     # Only grouped geographic data leaves this function.
     key = None
     try:
         try:
-            point = locate(address)
+            point = None if probe else locate(address)
         except (OSError, ValueError, csv.Error):
             point = ["Unbekannt", None, None]
         with database() as db:
             key = db.execute("INSERT INTO origins(t,place) VALUES(?,?)",
-                             (int(time.time()), json.dumps(point))).lastrowid
+                             (int(time.time()), None if probe else json.dumps(point))).lastrowid
     except (OSError, sqlite3.Error):
         pass
     seen = time.monotonic()
@@ -339,7 +339,11 @@ def collect(upstream, last):
 
 def record(row):
     with database() as db:
-        db.execute("INSERT OR REPLACE INTO samples VALUES(?,?)", (row["time"], json.dumps(row)))
+        # NULL place identifies internal probes. No addresses enter the history.
+        counts = db.execute("SELECT count(place),count(*)-count(place) FROM origins WHERE t BETWEEN ? AND ?",
+                            (row["time"]-90, row["time"])).fetchone()
+        sample = dict(row, audience=dict(player=counts[0], probes=counts[1]))
+        db.execute("INSERT OR REPLACE INTO samples VALUES(?,?)", (row["time"], json.dumps(sample)))
         if not db.execute("SELECT 1 FROM settings WHERE name='backfill'").fetchone():
             add_intervals(db, (json.loads(s) for s, in db.execute("SELECT data FROM samples ORDER BY t")))
             db.execute("INSERT INTO settings VALUES('backfill','1')")
@@ -365,36 +369,65 @@ def monitor(upstream):
         time.sleep(max(1, INTERVAL-(time.monotonic()-start)))
 
 
+def signal_status(now):
+    try:
+        result = json.loads(music_library.CACHE.with_name("signal-watch.json").read_text("utf8"))
+        if not 0 <= now-result["time"] <= 18:
+            return "stale"
+        if result["status"] in ("sound", "quiet", "silent", "checking", "undecodable",
+                                "reconnecting", "offline", "stopped"):
+            return result["status"]
+    except (OSError, TypeError, ValueError, KeyError):
+        pass
+    return None
+
+
 def history(hours):
+    now = int(time.time())
+    since = now-hours*3600
     with database() as db:
         report = traffic_report(db, hours, int(time.time()))
         places = [json.loads(p)+[n] for p, n in db.execute(
-            "SELECT place,count(*) FROM origins WHERE t >= ? GROUP BY place ORDER BY count(*) DESC",
+            "SELECT place,count(*) FROM origins WHERE place IS NOT NULL AND t >= ? GROUP BY place ORDER BY count(*) DESC",
             (int(time.time())-90,))]
         rows = [json.loads(data) for data, in db.execute(
-            "SELECT data FROM samples WHERE t >= ? ORDER BY t", (int(time.time())-hours*3600,))]
+            "SELECT data FROM samples WHERE t BETWEEN ? AND ? ORDER BY t", (since-3*INTERVAL, now))]
     series, sessions, tracks = [], [], []
     previous = {}
+    last_titles = {}
     for row in rows:
         t = row["time"]
         streams = row["streams"]
         listeners = None if streams is None else sum(int(s["listeners"] or 0) for s in streams)
-        series.append([t, *row.get("rates", [None, None]), listeners, row.get("cpu")])
+        if t >= since:
+            series.append([t, *row.get("rates", [None, None]), listeners, row.get("cpu")])
         current = {}
         for s in streams or []:
             k = (s["path"], s["start"])
             item = previous.get(k)
             if not item or t-item["end"] > 3*INTERVAL:
                 item = dict(path=s["path"], begin=t, peak=0, name=s["name"])
+                if t >= since:
+                    sessions.append(item)
+            elif item["end"] < since <= t:
+                item = dict(path=s["path"], begin=t, peak=0, name=s["name"])
                 sessions.append(item)
             title = " – ".join(filter(None, (s.get("artist"), s.get("title"))))
-            if title and title != item.get("last"):
-                tracks.append(dict(path=s["path"], title=title, time=t))
-            item["last"] = title
+            if title:
+                # An unchanged mount start and title can outlive a dashboard restart.
+                prior = last_titles.get(s["path"])
+                identity = (s["start"], title)
+                if t >= since and (prior != identity or (not s["start"] and k not in previous)):
+                    tracks.append(dict(path=s["path"], title=title, time=t))
+                last_titles[s["path"]] = identity
             item.update(end=t, peak=max(item["peak"], int(s["listeners"] or 0)))
             current[k] = item
         previous = current
-    if rows:
+    audience = [r["audience"] for r in rows if r["time"] >= since and "audience" in r]
+    totals = {key: dict(latest=audience[-1][key], peak=max(a[key] for a in audience),
+                        mean=round(sum(a[key] for a in audience)/len(audience), 2))
+              for key in ("player", "probes")} if audience else None
+    if series:
         rows[-1].pop("boot", None)
-    return dict(traffic=report, latest=rows[-1] if rows else None, series=series, places=places,
+    return dict(traffic=report, audience=totals, signal=signal_status(now), latest=rows[-1] if series else None, series=series, places=places,
                 sessions=sessions[-100:][::-1], tracks=tracks[-100:][::-1])

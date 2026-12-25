@@ -503,7 +503,7 @@
 <div id="system" hidden>
  <div class="mtHead"><span id="mtStatus" role="status">Warte auf Messwerte …</span>
  <select id="mtPeriod" aria-label="Zeitraum"><option value="1">Letzte Stunde</option><option value="24">24 Stunden</option><option value="48" selected>48 Stunden</option><option value="168">7 Tage</option></select></div>
- <section><h2><i data-icon="radio" aria-hidden="true"></i>Aktuelle Streams</h2><div id="mtLive"></div></section>
+ <section><h2><i data-icon="radio" aria-hidden="true"></i>Aktuelle Streams</h2><div id="mtLive"></div><p class="caption">Player und interne Prüfungen im gewählten Zeitraum, alle 30 Sekunden erfasst. Icecast zählt auch direkte Zugriffe. Verbindungen sind keine eindeutigen Personen.</p></section>
  <section>
   <div class="mtHead"><h2><i data-icon="time" aria-hidden="true"></i>Hauptstream · Dauertest 48 h</h2><span id="mtRunState" role="status"></span></div>
   <progress id="mtRunProgress" aria-label="Messdauer von 48 Stunden" max="172800" value="0"></progress>
@@ -538,7 +538,7 @@
   <section><h2><i data-icon="disk" aria-hidden="true"></i>Festplattenbelegung</h2><div id="mtDisk"></div><div class="caption">Docker zeigt beschreibbare Schichten ohne Images und Volumes. Medien gemäss Katalog, auch auf externen Laufwerken.</div></section>
  </div>
  <section><h2><i data-icon="chart" aria-hidden="true"></i>Stream-Verlauf</h2><div class="caption">Beobachtete Sendezeiten und höchste gemessene Hörerzahl je Abschnitt · bis zu 100 Abschnitte</div><div id="mtHistory"></div></section>
- <section><h2><i data-icon="time" aria-hidden="true"></i>Zuletzt gesendet</h2><div class="caption">Letzte 100 Titelwechsel laut Icecast im gewählten Zeitraum</div><div id="mtTracks"></div></section>
+ <section><h2><i data-icon="time" aria-hidden="true"></i>Zuletzt gesendet</h2><div class="caption">Ist · bis zu 100 beobachtete Titelwechsel laut Icecast im Zeitraum. Zeitpunkt der ersten Messung, keine exakte Startzeit. Soll · <a href="#plan">Sendeplan</a></div><div id="mtTracks"></div></section>
 </div>
 <section id="autodj" data-pages="autodj">
 <h2><i data-icon="repeat"></i>Auto-DJ</h2>
