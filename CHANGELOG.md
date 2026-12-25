@@ -12,6 +12,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Der Player und die Einbettung erklären, was bei fehlendem Ton zu tun ist. Interne Anleitungen bleiben im Dashboard. [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186)
 - Die lokale Vorschau und die öffentliche Infoseite kennzeichnen fehlende Datenschutzangaben. [#187](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/187)
 - Der Player und die Einbettung verlinken Betreiber, Nutzungsbedingungen und Rechtehinweise. [#188](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/188)
+- Das Dashboard zeigt bei leerem Hauptanschluss den laufenden Ersatzstream und dessen Titel. [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67)
 - Stationsname, Logo und Akzentfarben lassen sich im Player unabhängig von der Softwaremarke hinterlegen. [#200](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/200)
 
 ### In Kürze
