@@ -71,6 +71,8 @@ Voraussetzungen sind Docker Desktop mit Linux-Containern, lokales FFmpeg, ein la
 
 Der [Mixvergleich](docs/pruefung/MIXVERGLEICH-070.md) zeigt CPU, Speicher und Abweichungen vom geplanten Mixpunkt.
 
+Für einen verdeckten Hörvergleich mit Prüftönen erzeugt `python mix_listening.py Hoerprobe` drei WAV-Paare und einen Bewertungsbogen.
+
 **Monitoring** · Die Standardansicht umfasst 48 Stunden. Sie zählt pro bestätigtem Übergang die höchste absolute Abweichung der fünf Messpunkte vor EQ. Unvollständige Messungen erscheinen nur im Verlauf. Die Quote technischer Ersatzblenden bezieht sich auf abgeschlossene Übergänge. Sicherheitsrückfälle wegen Beatqualität zählen separat von technischen Fehlern. CPU-Zeit pro Mix und laufende Last sind verschiedene Messgrössen. Lastwerte entstehen alle fünf Sekunden und werden in Blöcken von bis zu 30 Sekunden protokolliert. Grau markiert Zeitabschnitte ohne Daten. Angezeigte Messdauer kann mehrere Testläufe umfassen.
 
 **Qualitätsprüfung im Testsender und MP3-Test** · Der Zuschnitt zählt dekodierte Samples, damit Lücken in den MP3-Zeitstempeln die Decks nicht gegeneinander verschieben. Nach der Tempoanpassung prüft der Renderer die Bassimpulse an fünf Stellen vor dem EQ. Für einen direkten Wechsel müssen alle fünf Messungen innerhalb der Modusgrenze liegen. Bei drei oder vier verwertbaren Messungen oder bei Überschreitung der direkten Grenze ist höchstens ein weicher Wechsel möglich. Über 40 ms oder unter drei Messungen folgt die klassische Blende. Das Protokoll hält verworfene Werte unter `rejectedPhase` fest.
