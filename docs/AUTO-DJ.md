@@ -31,6 +31,19 @@ Du kannst für jeden Übergang Effekt und Bassverlauf wählen. Speichere häufig
 
 ## Wochenplan
 
+### Einen Sendeblock an den Standalone-Controller übergeben
+
+Für eine gespeicherte Sendung im Wochenplan die gewünschte Woche auswählen und «Export» beim Wochentag anklicken. Der Browser berechnet den Zeitpunkt in Europe/Zurich und schreibt eine JSON-Datei ohne Pfade und Audio. Eine fehlende Stunde beim Wechsel zur Sommerzeit wird abgewiesen. Für die doppelte Stunde im Herbst gilt der erste Termin.
+
+Die Übernahme ist ein separater, bewusster Vorgang. Auf dem eingerichteten Controller mit derselben Bibliothek und identischen absoluten Pfaden ersetzt dieser Aufruf den bislang vorgemerkten Plan. Er überträgt bei Bedarf die MP3-Dateien des ausgewählten Ordners an die konfigurierte private Core-Instanz. Nur einen dafür freigegebenen Ordner verwenden.
+
+```shell
+python publish_plan.py "Musikordner" --set "musicx-set-JJJJ-MM-TT.json"
+```
+
+Genügend Vorlauf für Import und Synchronisation vorsehen. Der Export enthält einen einzelnen Termin. Die Wochenserie wird nicht automatisch veröffentlicht. Der Sender übernimmt wie bisher an einer Titelgrenze. Ein verspäteter Einstieg kann bereits abgelaufene Einträge überspringen. Fehlt eine ID oder reicht die Audiodauer nicht aus, wird kein neuer Plan veröffentlicht. Der Controller unterstützt hier einfache Blenden bis 15 Sekunden. Am letzten Ausstieg endet der Block ohne zusätzliche Überlappung. Ein anderer Titel der automatischen Rotation beginnt bei null. Die verbleibende Reserve wird automatisch aufgefüllt.
+
+
 Im [Wochenplan](http://127.0.0.1:18081/#week) legt «+ Sendung» ein wiederkehrendes Zeitfenster an. Ein Klick ins Raster übernimmt Wochentag und Beginn im Halbstundenraster. Das Formular erlaubt minutengenaue Zeiten und mehrere Starttage. Ein früheres Ende liegt am Folgetag. Gleiche Anfangs- und Endzeiten sowie Überschneidungen sind gesperrt. Direkt angrenzende Sendungen sind zulässig. Änderungen gelten für die ganze Serie, auch wenn eine andere Woche angezeigt wird.
 
 Zur Auswahl stehen Tagesverlauf, Ruhig, Tag, Club und DJ-Set. «Als DJ-Set planen» kopiert die Titel ab Position 4 der Warteschlange. Die vorgeschlagene Länge beruht auf geschätzten Vier-Sekunden-Blenden. Ein Set ohne Titelliste reserviert das Zeitfenster. Die Liste ist eine Kopie der Titelinformationen ohne Audiodateien und ohne nachträgliche Synchronisation.
@@ -47,7 +60,15 @@ Die Zoomstufen zeigen 2, 15, 30 oder 60 Minuten. «Live» führt zur aktuellen P
 
 Die [Warteschlange](http://127.0.0.1:18081/#queue) startet mit der Programmvorschau von bis zu zwölf Titeln. Aktueller Titel und drei angekündigte Titel bleiben fest. Verschiebe weitere Titel per Ziehen oder Pfeiltasten. «Zuerst» setzt einen Titel an die erste freie Stelle. Die Suche fügt Bibliothekstitel dort oder am Ende ein. Der lokale Entwurf fasst bis zu 40 Titel. «Rückgängig» nimmt den letzten Schritt zurück, «Zum Live-Plan» verwirft die Abweichungen. Der Browser speichert die Reihenfolge für die aktuelle Sendesitzung. Bei einem Planwechsel haben die frisch fixierten Titel Vorrang.
 
-«▶ Mix» spielt den Übergang in den gewählten Titel lokal ab. Der erste Wechsel verwendet die verfügbaren Planzeiten. Weitere Wechsel nutzen vier Sekunden lineare Blende als Schätzung. Die Zeitspalte zeigt den Abstand ab Titelbeginn oder bei verfügbarer Synchronisation eine geschätzte Uhrzeit. Die Dauer bezieht sich auf den angezeigten Ausschnitt ab Beginn des aktuellen Titels. Die Live-Rotation und der Sendepuffer bleiben unverändert.
+«▶ Mix» spielt den Übergang in den gewählten Titel lokal ab. Der erste Wechsel verwendet die verfügbaren Planzeiten. Weitere Wechsel nutzen vier Sekunden lineare Blende als Schätzung. Die Zeitspalte zeigt den Abstand ab Titelbeginn oder bei verfügbarer Synchronisation eine geschätzte Uhrzeit. Die Dauer bezieht sich auf den angezeigten Ausschnitt ab Beginn des aktuellen Titels. Die Bearbeitung bleibt zunächst lokal.
+
+### Reihenfolge für den Sender übernehmen
+
+Im lokalen Dashboard bei «MusiCX Radio» und «MusiCX Smart» die Reihenfolge prüfen, «In Sendepuffer übernehmen» drücken und bestätigen. Das ist eine Änderung der laufenden Sendung. Bei Smart werden die ersten drei Übergänge beibehalten und die weiteren anhand vorhandener, passender Analysen neu geplant. Ohne Analyse gelten die Standardblenden. Die manuell gesetzte Reihenfolge hat Vorrang vor der automatischen Auswahl. Ab dem Ende des Entwurfs folgen die übrigen Titel und die automatische Nachplanung. Entfernte Titel sind bei diesem Nachfüllen ausgeschlossen.
+
+Der Server akzeptiert nur Katalog-IDs. Neue Titel müssen mindestens 30 Sekunden lang sein und Interpret, BPM und Camelot-Tonart besitzen. Der Entwurf darf bis zu 40 Titel umfassen. Der Puffer wird wie bei der normalen Nachplanung auf 49 Stunden beziehungsweise 51.5 Stunden für Smart ausgelegt. Die tatsächliche Laufzeit hängt von den Mixpunkten ab.
+
+Der lokale Endpunkt `POST /api/queue` erwartet JSON mit der Sendesitzung `session`, der unveränderten Vorschau `base` und der vollständigen gewünschten Reihenfolge `ids`. Nur Anfragen vom lokalen Dashboard mit passendem Ursprung und `X-MusiCX: queue` werden akzeptiert. Während des Kopierens wird die bisherige Playlist weiter gelesen. Bei geändertem Titel, neuer Sendesitzung oder konkurrierender Planung den Live-Plan erneut prüfen. Der normale Auto-DJ, Adaptive und externe Sender sind von dieser Schaltfläche ausgenommen.
 
 ## Live Studio
 

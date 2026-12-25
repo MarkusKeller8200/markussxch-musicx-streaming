@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Der Wochenplan exportiert einzelne Sendeblöcke mit Mixmarken. Nach der Übernahme durch den Controller übernimmt am Setende der Auto-DJ. [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39)
+- Im lokalen Radio- und Smart-Betrieb kannst du die Reihenfolge ab dem fünften Titel bestätigen. Der Sender berechnet Puffer und Übergänge neu. [#43](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/43)
 - Der Set-Editor übernimmt Namen und Reihenfolge aus TagStudioSX und meldet fehlende oder mehrdeutige Titel. [#35](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/35)
 - Beim Set-Import siehst du, welche Titel Mixmarken mitbringen und wann Standardwerte gelten. [#36](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/36)
 - DJ.Studio-Playlists lassen sich als M3U oder M3U8 zuordnen. Gespeicherte Sets kannst du direkt im Wochenplan vorhören. [#69](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/69)

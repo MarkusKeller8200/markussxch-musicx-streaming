@@ -285,14 +285,19 @@ def media(t):
     return "/music/"+t["id"]+".mp3"
 
 
-def update(state,cache):
-    tracks = state["tracks"]
-    folder = Path(state["folder"])
+def plan_pairs(tracks,cache):
     pairs = {}
     for a,b in zip(tracks,tracks[1:]):
         pair = planned(a,b,cache.get(a["id"]),cache.get(b["id"]))
         if pair:
             pairs[media(a)] = dict(pair,next=media(b))
+    return pairs
+
+
+def update(state,cache):
+    tracks = state["tracks"]
+    folder = Path(state["folder"])
+    pairs = plan_pairs(tracks,cache)
     rolling.atomic(folder/"mix.json",json.dumps(pairs))
     rolling.atomic(CACHE,json.dumps(cache))
     adaptive = sum(bool(p.get("beats")) for p in pairs.values())

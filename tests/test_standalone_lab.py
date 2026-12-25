@@ -126,3 +126,32 @@ paint({live:true,services,fallback:true},1000);
 assert.equal(fields.signal.textContent,"Ersatzprogramm");
 assert.equal(fields.buffer.value,0);
 """],cwd=root,check=True)
+
+
+class SetBoundaryTests(unittest.TestCase):
+    def test_set_then_auto(self):
+        from local_playout import LocalPlayout, utc_ms
+        catalog = {k:dict(track_id=k,sha256=k*64,in_ms=0,out_ms=24000,overlap_next_ms=4000)
+                   for k in "abc"}
+        order = ["a","b","a"]
+        block = dict(format="musicx-set-1",starts_at="2026-12-25T17:00:00.000Z",
+                     tracks=[dict(id=k,in_ms=125,out_ms=20125,overlap_next_ms=3500 if i<2 else 0)
+                             for i,k in enumerate(order)])
+        sequence = [dict(t,in_ms=500) for t in catalog.values()]
+        entries, length = publish_plan.with_set(block,catalog,sequence,120000)
+        self.assertEqual([t["track_id"] for t in entries[:4]],order+["b"])
+        self.assertEqual(entries[3]["in_ms"],0)
+        self.assertEqual(sequence[1]["in_ms"],500)
+        self.assertEqual(length,sum(t["out_ms"]-t["in_ms"]-t["overlap_next_ms"] for t in entries))
+        with tempfile.TemporaryDirectory() as folder:
+            radio=LocalPlayout(Path(folder),"local")
+            with patch.object(radio,"duration",return_value=24000):
+                radio.submit(dict(schema_version="0.1",station_id="local",revision=1,
+                                  starts_at=block["starts_at"],entries=entries))
+                at=utc_ms(block["starts_at"])
+                for delta,uid in zip([0,16500,33000,53000],order+["b"]):
+                    self.assertEqual(radio.take(at+delta)["track_id"],uid)
+                    self.assertFalse(radio.state["fallback"])
+        for change in ({"id":"unknown"},{"out_ms":25000},{"overlap_next_ms":16000}):
+            with self.assertRaises(ValueError):
+                publish_plan.with_set(dict(block,tracks=[dict(block["tracks"][0],**change)]),catalog,sequence,120000)

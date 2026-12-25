@@ -1792,7 +1792,7 @@ function qSave(message){
  set("qStatus",message);
 }
 function qApply(rows,message,remember=true){
- if(!q.base.length||rows===q.rows)return;
+ if(q.busy||!q.base.length||rows===q.rows)return;
  if(audition?.queue)stopMix();
  if(remember){q.undo.push(q.rows);if(q.undo.length>24)q.undo.shift()}
  q.rows=rows;qSave(message);qRender();qSearch();
@@ -1936,6 +1936,7 @@ function qDrag(row,i){
 function qRender(){
  $("weekImport").disabled=q.rows.length<=4;
  const times=queueTimes(q.rows,q.pair);
+ $("qPublish").disabled=!qDirty()||!!q.busy||q.rows.length<4;
  $("qReset").disabled=!qDirty();$("qUndo").disabled=!q.undo.length;
  set("qBadge",qDirty()?"Entwurf · lokal":"Live-Plan · Vorschau");
  set("qTotal",q.rows.length?q.rows.length+" Titel · ca. "+clockText(times.at(-1).until)+" ab Titelbeginn":"");
@@ -1983,6 +1984,7 @@ function syncQueue(data){
  set("queueTitle",planView?"Sendeplan":"Warteschlange");
  $("qSwitch").href=planView?"#queue":"#plan";
  set("qSwitch",planView?"Zur Warteschlange →":"Zeitachse →");
+ $("qPublish").hidden=!data?.live||!["MusiCX Radio","MusiCX Smart"].includes(data.server_name)||!data.stream_start_iso8601;
  const base=data?.live?data.radio?.preview:null;
  if(!base?.length||base[0].id!==data.current?.id){
   if(audition?.queue)stopMix();
@@ -2037,8 +2039,29 @@ async function qSearch(){
  if(!found.length)box.textContent="Keine Treffer";
 }
 $("qSearch").oninput=qSearch;
-$("qUndo").onclick=()=>{if(q.undo.length)qApply(q.undo.pop(),"Änderung rückgängig gemacht",false)};
+$("qUndo").onclick=()=>{if(!q.busy&&q.undo.length)qApply(q.undo.pop(),"Änderung rückgängig gemacht",false)};
 $("qReset").onclick=()=>qApply(q.base,"Live-Plan wiederhergestellt");
+$("qPublish").onclick=async()=>{
+ if(q.busy||!qDirty()||q.rows.length<4)return;
+ if(!confirm("Reihenfolge ab dem fünften Platz für die laufende Sendung übernehmen?"))return;
+ const key=q.key,edit={session:key.slice("musicx.queue.v1:".length),base:q.base.map(t=>t.id),ids:q.rows.map(t=>t.id)};
+ q.busy=true;$("qPublish").disabled=true;
+ set("qStatus","Sendepuffer wird vorbereitet …");
+ try{
+  const response=await fetch("/api/queue",{method:"POST",headers:{"Content-Type":"application/json","X-MusiCX":"queue"},body:JSON.stringify(edit)});
+  if(!response.ok){
+   set("qStatus",response.status===409?"Plan geändert oder beschäftigt. Live-Plan prüfen.":response.status===422?
+    "Titel oder Reserve ungeeignet. Laufzeit, Tempo und Tonart prüfen.":"Sendepuffer nicht bestätigt. Zugriff und Speicher prüfen.");
+   return;
+  }
+  if(q.key===key&&q.rows.map(t=>t.id).join()===edit.ids.join()){
+   q.undo=[];q.signature="";
+   try{localStorage.removeItem(key)}catch{}
+  }
+  set("qStatus","Sendepuffer aktualisiert. Live-Plan wird neu geladen.");
+ }catch{set("qStatus","Keine Bestätigung. Vor dem erneuten Übernehmen den Live-Plan prüfen.")}
+ finally{q.busy=false;$("qPublish").disabled=!qDirty()||!q.signature}
+};
 function stopMix(){
  const run=audition;audition=null;
  if(run?.pendingProbe&&scene===run.owner){
@@ -3127,6 +3150,18 @@ function weekPreviewRows(songs){
   throw Error("Titel oder Mixmarken im Set prüfen");
  return rows;
 }
+function weekExport(rule,day){
+ const rows=weekPreviewRows(rule.songs),span=weekDuration(day,rule.start,rule.end);
+ if(span.missing||weekReserve(rows,span.minutes)<0)throw Error("Zeitfenster für dieses Datum prüfen");
+ const tracks=rows.map((t,i)=>{
+  const fade=i+1===rows.length?0:Math.round((t.marks.fade??4)*1000);
+  if(fade>15000)throw Error("Der Standalone-Sender unterstützt höchstens 15 Sekunden Blende");
+  if(t.marks.style&&t.marks.style!=="fade"||t.marks.bassMode&&t.marks.bassMode!=="none")
+   throw Error("Der Standalone-Sender unterstützt hier nur einfache Blenden");
+  return {id:t.id,in_ms:Math.round((t.marks.in??0)*1000),out_ms:Math.round((t.marks.out??t.ms/1000)*1000),overlap_next_ms:fade};
+ });
+ return {format:"musicx-set-1",starts_at:new Date(weekInstant(day,rule.start)[0]).toISOString(),tracks};
+}
 function weekSetBlock(name,rows){
  return {name:name.trim(),songs:structuredClone(rows)};
 }
@@ -3292,6 +3327,19 @@ function weekMinutes(value){
    if(r.mode==="set"&&r.songs.length){
     const button=qButton("▶ Vorhören","Gespeichertes Set vorhören · "+r.name,()=>playWeekSet(r.songs,button));
     line.append(button);
+    for(const day of r.days){
+     const stamp=monday+day*dayMs;
+     line.append(qButton("Export "+names[day],"Sendeblock für "+date(stamp)+" exportieren",()=>{
+      try{
+       const block=weekExport(r,stamp);
+       const a=document.createElement("a");
+       a.href=URL.createObjectURL(new Blob([JSON.stringify(block)],{type:"application/json"}));
+       a.download="musicx-set-"+new Date(stamp).toISOString().slice(0,10)+".json";
+       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+       status("Sendeblock exportiert. Die Übernahme am Controller erfolgt separat.");
+      }catch(err){status(err.message,true)}
+     }));
+    }
    }
    list.append(line);
   }

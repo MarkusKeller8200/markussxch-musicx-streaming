@@ -89,7 +89,7 @@ def pool_data():
     return list(old.values()), root
 
 
-def publish(folder, plan, root, mode, history, recent=()):
+def publish(folder, plan, root, mode, history, recent=(), *, validate=None, smart=False):
     missing = [t for t in plan if not (folder / (t["id"]+".mp3")).exists()]
     if shutil.disk_usage(folder).free < sum(t["size"] for t in missing)+2*1024**3:
         raise OSError("Zu wenig Speicher")
@@ -109,8 +109,45 @@ def publish(folder, plan, root, mode, history, recent=()):
         if t.get("outro_ms") is not None:
             row["outro_ms"] = t["outro_ms"]
     playlist = "".join("/music/"+t["id"]+".mp3\n" for t in plan)
-    atomic(folder/"rotation.m3u", playlist)
-    atomic(STATE, json.dumps(dict(folder=str(folder), tracks=public, mode=mode, history=history, recent=recent)))
+    snapshot = json.dumps(dict(folder=str(folder), tracks=public, mode=mode, history=history, recent=recent))
+    if validate is None:
+        atomic(folder/"rotation.m3u", playlist)
+        atomic(STATE, snapshot)
+        return
+    # Stage media first. The playout cursor sees the new list only after validation.
+    changes = {}
+    if smart:
+        import smartmix
+        cache = json.loads(smartmix.CACHE.read_bytes()) if smartmix.CACHE.exists() else {}
+        verified = {t["id"]: cache[t["id"]] for t in plan if t["id"] in cache
+                    and cache[t["id"]].get("stamp") == t["stamp"]
+                    and cache[t["id"]].get("size") == t["size"]}
+        pairs = smartmix.plan_pairs(public, verified)
+        mix = folder/"mix.json"
+        prior = json.loads(mix.read_bytes()) if mix.exists() else {}
+        for left, right in zip(public[:3], public[1:4]):
+            key = smartmix.media(left)
+            if prior.get(key, {}).get("next") == smartmix.media(right):
+                pairs[key] = prior[key]
+            else:
+                pairs.pop(key, None)
+        changes[mix] = json.dumps(pairs)
+    changes[STATE] = snapshot
+    changes[folder/"rotation.m3u"] = playlist
+    previous = {path: path.read_text(encoding="utf8") if path.exists() else None for path in changes}
+    validate()
+    written = []
+    try:
+        for path, value in changes.items():
+            atomic(path, value)
+            written.append(path)
+    except OSError:
+        for path in reversed(written):
+            if previous[path] is None:
+                path.unlink(missing_ok=True)
+            else:
+                atomic(path, previous[path])
+        raise
 
 
 def load():
@@ -150,6 +187,65 @@ def refill(uid, mode=None, smart=False):
         plan = build(pool, prefix[:max(4,len(prefix)-30)], mode, time.time(),
                      hours=51.5 if smart else 49, history=history, previous=previous)
     publish(Path(state["folder"]), plan, root, mode, history, previous)
+
+
+def reorder(edit, live):
+    """Apply an explicit local edit only against the exact announced rotation."""
+    import smartmix
+    if not isinstance(edit, dict):
+        raise ValueError("invalid edit")
+    base, ids = edit.get("base"), edit.get("ids")
+    for values, limit in ((base, 12), (ids, 40)):
+        if (not isinstance(values, list) or not 4 <= len(values) <= limit
+                or any(not isinstance(v, str) or not re.fullmatch("[a-f0-9]{24}", v) for v in values)
+                or len(set(values)) != len(values)):
+            raise ValueError("invalid ids")
+    if base[:4] != ids[:4] or not edit.get("session"):
+        raise ValueError("protected queue")
+    if not lock.acquire(blocking=False):
+        raise RuntimeError("busy")
+    try:
+        state = load()
+        def check():
+            info = live()
+            if (not info.get("live") or info.get("server_name") not in ("MusiCX Smart", "MusiCX Radio")
+                    or info.get("stream_start_iso8601") != edit["session"]
+                    or info.get("current", {}).get("id") != base[0]
+                    or [t["id"] for t in info.get("radio", {}).get("preview", [])] != base):
+                raise RuntimeError("stale queue")
+            return info["server_name"]
+
+        station = check()
+        smart = station == "MusiCX Smart"
+        tracks = state["tracks"]
+        start = next((i for i,t in enumerate(tracks) if t["id"] == base[0]), -1)
+        if start < 0 or [t["id"] for t in tracks[start:start+12]] != base:
+            raise RuntimeError("stale rotation")
+        pool, root = pool_data()
+        lookup = {t["id"]:t for t in pool}
+        mode = state["mode"]
+        profiles = {t["id"]:t["profile"] for t in tracks}
+        tail = [t["id"] for t in tracks[start+len(base):] if t["id"] not in ids]
+        prefix = []
+        for uid in ids+tail:
+            t = lookup.get(uid)
+            if (not t or not t.get("bpm") or t["ms"] < 30000 or not dj.artists(t)
+                    or not re.fullmatch(r"(?:[1-9]|1[0-2])[AB]", t.get("key") or "")):
+                raise ValueError("invalid track")
+            prefix.append(dict(t, profile=profiles.get(uid, profile_at(datetime.now().hour, mode))))
+        history = (state["history"]+[dj.identity(t) for t in tracks[:start]])[-75:]
+        recent = (state.get("recent", [])+tracks[:start])[-dj.GAP:]
+        removed = [dj.identity(t) for t in tracks[start:start+len(base)] if t["id"] not in ids]
+        plan = build(pool, prefix, mode, time.time(), hours=51.5 if smart else 49,
+                     history=history+removed, previous=recent)
+        def validate():
+            if check() != station or load() != state:
+                raise RuntimeError("changed while copying")
+        with smartmix.guard:
+            publish(Path(state["folder"]), plan, root, mode, history, recent, validate=validate, smart=smart)
+        return len(plan)
+    finally:
+        lock.release()
 
 
 def launch(uid, mode=None, smart=False):
