@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sender und Player
 
+- Der Browser-Test prüft die laufende Wiedergabe während der Hilfesuche auf 360 Pixel Breite. [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186)
 - Der Player und die Einbettung erklären, was bei fehlendem Ton zu tun ist. Interne Anleitungen bleiben im Dashboard. [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186)
 - Die lokale Vorschau und die öffentliche Infoseite kennzeichnen fehlende Datenschutzangaben. [#187](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/187)
 - Der Player und die Einbettung verlinken Betreiber, Nutzungsbedingungen und Rechtehinweise. [#188](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/188)
