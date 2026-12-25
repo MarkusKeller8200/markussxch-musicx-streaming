@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### In Kürze
+
+Im lokalen Testportal kannst du dich mit deiner E-Mail-Adresse und deinem Passwort anmelden. Als Benutzer kannst du Musik verwalten. Nur Admins dürfen dort die Senderdienste steuern.
+
+### Hinzugefügt
+
+- Separater lokaler Portaltest mit persönlichen Konten, serverseitiger Rollenprüfung, Abmeldung und Kontosperre ([#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217)).
+
 ## [0.5.0] – 2026-12-25
 
 ### In Kürze
