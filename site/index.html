@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MusiCXtream · MarKusSX</title>
-<meta name="description" content="Lokale Ausspielung und Notbetrieb für das MusiCXtream-Radioprogramm.">
-<meta property="og:image" content="https://markuskeller8200.github.io/markussxch-musicx-streaming/symbol.jpg">
+<meta name="description" content="Plane dein Webradio, höre Übergänge vor und sende aus deiner eigenen Musikbibliothek. Alle Versionen in Einfacher Sprache.">
+<meta property="og:title" content="MusiCXtream · Musik planen. Radio senden.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://markuskeller8200.github.io/markussxch-musicx-streaming/">
+<meta property="og:description" content="Deine Musikbibliothek, dein Auto-DJ und dein eigener Radiosender.">
+<meta property="og:image" content="https://markuskeller8200.github.io/markussxch-musicx-streaming/social-preview.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="MusiCXtream – Musik planen. Radio senden.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://markuskeller8200.github.io/markussxch-musicx-streaming/social-preview.jpg">
 <style>
 *{box-sizing:border-box}
 body{--v:#b59aff;--o:#ff8a00;--b:#32b8f2;--a:var(--b);color:#f2f5f8;background:#151b24;margin:auto;width:min(1120px,90%);font:1rem/1.6 system-ui,sans-serif}
@@ -41,18 +50,18 @@ footer{border-top:1px solid #354052;color:#c0ccdb}footer img{display:block}foote
 body{background:#10121b}
 h1{font-size:min(8.8vw,5.4rem)}
 @media(min-width:741px){h1{font-size:min(7.3vw,5.25rem)}}
+.versions article{border-top:1px solid #394056;padding:1.6rem 0;display:grid;grid-template-columns:22% 1fr;scroll-margin-top:1rem}.versions article:target{border-color:var(--o)}.versions p{max-width:65ch;margin:.5rem 0 1rem}.versions h3,.versions summary{font-family:"Space Grotesk",sans-serif}.versions h3{font-size:1.45rem}.versions summary{cursor:pointer;color:#76d5ff;font-weight:700}.versions summary:focus-visible{outline:2px solid orange}.versions h4{margin:1rem 0 .4rem}.versions li{border:none;padding:.2rem 0;color:#d0d8e6}.versions ul{padding-left:1.2rem;max-width:68ch}.versions a{color:#8edcff}.versions time{display:block;color:#aab7c9;font-size:.92rem}.versions article small{font-size:1rem;color:#c2a9ff}.versions article:first-of-type small{color:var(--o)}.versions details{margin-bottom:1rem}.versions div{min-width:0;overflow-wrap:anywhere}@media(max-width:650px){.versions article{display:block}.versions time{display:inline;margin-left:1em}.versions h3{margin-top:.6rem}nav .brand{width:100%}}
 </style>
 </head>
 <body>
-<nav aria-label="Projekt"><a class="brand" href="https://markussx.ch/ai-music"><b>M</b>ar<strong>K</strong>us<span>SX</span></a><a href="core/">Programmplanung</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming">GitHub ↗</a></nav>
+<nav aria-label="Projekt"><a class="brand" href="https://markussx.ch/ai-music"><b>M</b>ar<strong>K</strong>us<span>SX</span></a><a href="#versionen">Versionen</a><a href="core/">Programmplanung</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming">GitHub ↗</a></nav>
 <main>
 <header>
 <div>
 <small>Version 0.4.0</small>
 <h1><span class="mxt"><span>M</span>usi<span>C</span><span>X</span>tream</span></h1>
-<p>Du kannst einen unterbrochenen Musikimport fortsetzen, einzelne Titel erneut prüfen und Songtexte für den Player freigeben. <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.4.0">Versionshinweise ↗</a></p>
-<p>Das Radio soll auch dann weitersenden, wenn die Verbindung zur Programmplanung ausfällt. Dafür hält der Streamingserver den Sendeplan und die Musik lokal bereit.</p>
-<div class="links"><a class="action" href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/KONZEPT.md">Konzept lesen ↗</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/examples/sendeplan.json">Beispielplan ansehen</a></div>
+<p>Plane dein Radio mit Musik von deinem Rechner. Der Auto-DJ stellt das Programm zusammen. Im Studio hörst du, wie zwei Lieder ineinander übergehen.</p>
+<div class="links"><a class="action" href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/plan/STANDALONE.md">Sender einrichten</a><a href="#v0.4.0">Neu in 0.4.0 ↓</a></div>
 </div>
 <img src="symbol.jpg" width="960" height="960" alt="">
 </header>
@@ -76,6 +85,53 @@ h1{font-size:min(8.8vw,5.4rem)}
 <li><h3><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l3-9h14l3 9v7H2zM2 13h20M6 16.5h1M10 16.5h1"/></svg>Medien puffern</h3><p>Ein lokaler Vorrat für 48 Stunden überbrückt Unterbrüche der Verbindung zur Redaktion.</p></li>
 <li><h3><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V5l12-2v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0"/></svg>Ersatzprogramm starten</h3><p>Fehlt der nächste Sendeplan, übernimmt die lokale Musikrotation.</p></li></ol>
 <div class="links"><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming#readme">Dokumentation</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/BETRIEB.md">Betrieb und Tests</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/new/choose">Idee oder Fehler melden</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/CHANGELOG.md">Änderungen</a><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases">Releases</a></div>
+</section>
+<section class="versions" id="versionen">
+<small>In Einfacher Sprache</small><h2>Was hat sich geändert?</h2>
+<article id="v0.4.0"><div><small>v0.4.0</small><time datetime="2026-12-25">25.12.2026</time></div><div><h3>Musik einlesen und Songtexte anzeigen</h3><p>Du kannst den Import nach einer Pause fortsetzen. Fertige Dateien bleiben gespeichert. Mit «Audio prüfen» kannst du ein Lied erneut prüfen. Du entscheidest für jedes Lied, ob die Hörer den Text sehen dürfen.</p><details><summary>Technische Änderungen</summary><h4>Hinzugefügt</h4>
+<ul><li><b>MP3-Import und Audioanalyse</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/149">#149</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/151">#151</a>). Der Import liest die Angaben in der Datei. Fehlende Angaben zu Tempo und Takt kann der lokale Rechner ergänzen. Gespeicherte Markierungen bleiben erhalten.</li><li><b>Übertragung in Blöcken</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/181">#181</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/182">#182</a>). Die Zentrale bestätigt den gespeicherten Stand. Nach einem Abbruch setzt der Import beim bestätigten Block fort. Prüfsummen schützen vor beschädigten Daten.</li><li><b>Songtexte</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/33">#33</a>). Im Studio sind vorhandene Texte sichtbar. Im Hörerplayer erscheinen nur freigegebene Texte zur aktuellen Datei.</li></ul>
+<h4>Geändert</h4>
+<ul><li><b>Auto-DJ</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/16">#16</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/75">#75</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/102">#102</a>). Der Sender gleicht die Lautstärke nach der Blende an. Die Mixvorschau berücksichtigt früh ausklingende Titel und führt das Tempo des zweiten Titels zurück.</li><li><b>Windows-Start</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/85">#85</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/90">#90</a>). Der Start prüft laufende Dienste und kann sie in getrennten Terminal-Tabs öffnen.</li></ul>
+<h4>Behoben</h4>
+<ul><li><b>Bibliothek</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/149">#149</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/151">#151</a>). Ein beschädigter Analyseeintrag blendet die übrigen Titel nicht mehr aus. «Audio prüfen» berechnet den betroffenen Eintrag neu.</li></ul>
+<h4>Sicherheit</h4>
+<ul><li>PR <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/2">#2</a> aktualisiert die CodeQL-Aktionen für Initialisierung und Analyse von 4.39.5 auf 4.39.7.</li></ul>
+<h4>Tests</h4>
+<ul><li>Der automatische Linux-Test prüft die Wiedergabe bei Ausfall und Neustart. Der 48-Stunden-Lauf hatte einen Quellenwechsel. Die Wiederholung (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67">#67</a>) und die Tests auf NAS-Hardware (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196">#196</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197">#197</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198">#198</a>) stehen aus.</li></ul>
+<h4>Doku</h4>
+<ul><li><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/pruefung/ABNAHME-040.md">Prüfablauf für Import, Sender und Mixvergleich</a>.</li></ul></details><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.4.0">Release 0.4.0 auf GitHub ↗</a></div></article>
+<article id="v0.3.1"><div><small>v0.3.1</small><time datetime="2026-12-24">24.12.2026</time></div><div><h3>Den Vorrat des Senders prüfen</h3><p>Du siehst, wie lange die Musik noch reicht. Fällt die Planung aus, kann der Sender eigene Ersatzmusik spielen. Unter «Hilfe & Info» findest du die Version und die Änderungen.</p><details><summary>Technische Änderungen</summary><h4>Hinzugefügt</h4>
+<ul><li><b>Programmplanung</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/175">#175</a>). MusiCX Core, Beispielplan und Schnittstellen gehören jetzt zum Streaming-Projekt. Der Sender kann einen vollständigen Plan lokal abspielen.</li><li><b>Sendemonitor</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/194">#194</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/195">#195</a>). Er zeigt den Vorrat und den Wechsel auf Ersatzmusik an. Die Bedienung für Import und Freigabe bleibt auf dem lokalen Rechner.</li></ul>
+<h4>Geändert</h4>
+<ul><li>Der Sender zieht übersprungene Liedanfänge von der Restzeit ab. Beim Übergang berücksichtigt er die Lautstärke beider Tonspuren.</li></ul>
+<h4>Behoben</h4>
+<ul><li>Nach einem Neustart stellt der Sender die letzte Meldung erneut zu. Beim Planwechsel verhindert er direkte Titelwiederholungen.</li></ul>
+<h4>Tests</h4>
+<ul><li>Der Linux-Test prüft den Ersatzton über dieselbe Hörverbindung. Nach dem Neustart wartet er auf die Antwort der Webanwendung. Der Test auf den beiden NAS-Geräten steht noch aus.</li></ul>
+<h4>Doku</h4>
+<ul><li><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/plan/STANDALONE.md">Installation mit Docker Compose</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/API.md">API v1</a> und <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/blob/main/docs/pruefung/NAS-PILOT.md">Prüfablauf für NAS und Linux</a>.</li></ul></details><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.3.1">Release 0.3.1 auf GitHub ↗</a></div></article>
+<article id="v0.3.0"><div><small>v0.3.0</small><time datetime="2026-12-23">23.12.2026</time></div><div><h3>Übergänge vorhören</h3><p>Du siehst, wie lange das Lied noch läuft. Im Studio kannst du zwei Lieder vorhören. So hörst du vor der Sendung, wie sie zusammenpassen.</p><details><summary>Technische Änderungen</summary><h4>Hinzugefügt</h4>
+<ul><li><b>Dashboard und Player</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/30">#30</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/31">#31</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/34">#34</a>). Restzeit, nächster Übergang und Pegel sind auch bei eingebettetem Player ablesbar.</li><li><b>Live-Studio</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/40">#40</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/78">#78</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/125">#125</a>). Zwei Wellenformen helfen beim Vergleich. Filter, Echo und Basswechsel lassen sich lokal vorhören.</li></ul>
+<h4>Geändert</h4>
+<ul><li>Die Anzeige nennt die aktive Hörquelle. Bei Bedarf übernimmt Liquidsoap die Wiedergabe (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/133">#133</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/134">#134</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/136">#136</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/138">#138</a>).</li></ul>
+<h4>Tests</h4>
+<ul><li>Die Messung des Testsenders lässt sich nach einem Unterbruch wieder aufnehmen (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/132">#132</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/137">#137</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/142">#142</a>). Die technische Prüfung umfasst die Anzeige und die Vorschau. Für die Klangbeurteilung ist eine Hörprobe nötig.</li></ul></details><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.3.0">Release 0.3.0 auf GitHub ↗</a></div></article>
+<article id="v0.2.0"><div><small>v0.2.0</small><time datetime="2026-12-23">23.12.2026</time></div><div><h3>Den Takt vergleichen</h3><p>Du kannst zwei Lieder vergleichen. Die Anzeige zeigt dir, ob die Schläge zusammenpassen. Du siehst auch, ob das zweite Lied zu früh oder zu spät beginnt.</p><details><summary>Technische Änderungen</summary><h4>Hinzugefügt</h4>
+<ul><li><b>Mix-Vorschau</b>. Messwerte für Taktanfang, Zeitversatz und Tempoänderung helfen bei der Wahl des Übergangs.</li></ul>
+<h4>Geändert</h4>
+<ul><li>Die automatische Prüfung wertet den gesamten Pull Request aus. Bei reinen Änderungen an ausgewählten Anzeigen entfällt der längere Docker-Audiotest (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/171">#171</a>).</li></ul>
+<h4>Tests</h4>
+<ul><li>Die Studio-Tests laufen automatisch. Änderungen an der Mixlogik und neue Versionen durchlaufen weiterhin den vollständigen Audiotest.</li><li>Die synthetische WAV-Blende erreichte in einzelnen Läufen 45 ms Versatz. Der Grenzwert blieb bei 40 ms (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/164">#164</a>).</li></ul></details><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.2.0">Release 0.2.0 auf GitHub ↗</a></div></article>
+<article id="v0.1.0"><div><small>v0.1.0</small><time datetime="2026-12-23">23.12.2026</time></div><div><h3>Den eigenen Sender starten</h3><p>Du wählst Musik auf deinem Rechner aus. Der Auto-DJ plant die nächsten 48 Stunden. Er ergänzt den Plan laufend. Im Dashboard kannst du den Sender prüfen und Musik vorhören.</p><details><summary>Technische Änderungen</summary><h4>Hinzugefügt</h4>
+<ul><li><b>Lokaler Testsender</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/7">#7</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/11">#11</a>). Der Sender gibt Musik als MP3-Stream aus. Das Dashboard zeigt die Verbindung und die Lautstärke beider Kanäle.</li><li><b>Musikbibliothek</b> (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/12">#12</a>). Der Import liest Titel, Interpret, Cover und Tonart. Filter und Vorschau helfen bei der Auswahl.</li><li><b>Auto-DJ</b>. Die Planung hält 48 Stunden Programm bereit und ergänzt den Vorrat laufend.</li></ul>
+<h4>Geändert</h4>
+<ul><li>DJ-Sets lassen sich mit eigenen Startzeiten kopieren (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/157">#157</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/158">#158</a>). Auto-DJ und Mix Inspector vergleichen spätere Einstiege (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/159">#159</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/160">#160</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/161">#161</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/162">#162</a>).</li></ul>
+<h4>Behoben</h4>
+<ul><li>Die Bibliothek unterscheidet Fehler beim Lesen des Covers von Problemen beim Abspielen der MP3-Datei (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/163">#163</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/165">#165</a>, <a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/166">#166</a>).</li><li>Dashboard und Player verwenden feste Dateien für Neustartanforderungen (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/167">#167</a>).</li></ul>
+<h4>Tests</h4>
+<ul><li>Der interne Teststream nutzt ein künstliches Tonsignal (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/7">#7</a>). Die 48 Stunden bezeichnen den geplanten Vorrat. Der Nachweis für einen unterbrechungsfreien Dauerbetrieb ist separat zu führen (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67">#67</a>).</li></ul>
+<h4>Doku</h4>
+<ul><li>Die erste Projektseite enthält den Bericht zu den Repository-Einstellungen (<a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/1">#1</a>).</li></ul></details><a href="https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.1.0">Release 0.1.0 auf GitHub ↗</a></div></article>
 </section>
 </main>
 <footer><a href="einstellungen.html">Repository-Einstellungen</a><a href="https://github.com/sponsors/MarkusKeller8200"><img src="unterstuetzen-github-sponsors.svg" alt="GitHub Sponsors" height="38"></a><a href="https://ko-fi.com/markussxch"><img src="unterstuetzen-ko-fi.svg" alt="Unterstützen auf Ko-fi" height="38"></a></footer>

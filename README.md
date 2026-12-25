@@ -1,6 +1,8 @@
 # MusiCXtream
 
-[0.4.0 testen](docs/pruefung/ABNAHME-040.md) · Lokaler Worker, wiederaufnehmbare Übertragung, optionale Hosttrennung, Songtexte und Mixvergleich.
+[![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
+
+[Versionen in Einfacher Sprache](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) · [0.4.0 testen](docs/pruefung/ABNAHME-040.md) · Lokaler Worker, wiederaufnehmbare Übertragung, optionale Hosttrennung, Songtexte und Mixvergleich.
 
 **Neu in 0.4.0** · Die Musikbibliothek zeigt importierte Titel auch dann an, wenn der lokale Analysespeicher nicht lesbar ist. Nach einem fehlerhaften Eintrag kannst du die betroffene Datei mit «Audio prüfen» erneut analysieren. Die Originaldatei bleibt unverändert.
 
