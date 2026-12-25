@@ -6,9 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.5.0] – 2026-12-25
+
 ### In Kürze
 
-Links unten siehst du die Version. Klicke darauf, um die Änderungen zu lesen. Im Studio kannst du dir für jedes Lied den ersten Schlag im Takt merken. Du kannst die Auswahl jederzeit zurücksetzen. Wenn die MP3 schon eine bestätigte Takt-Eins enthält, kann das Studio sie auch nach dem Umbenennen lesen.
+Im Studio kannst du Übergänge vergleichen. Du siehst, wann das zweite Lied einsetzt und ob die Schläge zusammenpassen. Du kannst den ersten Schlag im Takt für jedes Lied bestätigen. Steht diese Angabe in der MP3, bleibt sie auch beim Umbenennen erhalten. Klicke links unten auf die Versionsnummer, um alle Änderungen zu lesen.
 
 ### Hinzugefügt
 
@@ -21,6 +23,7 @@ Links unten siehst du die Version. Klicke darauf, um die Änderungen zu lesen. I
 ### Geändert
 
 - GitHub kann die Projekteinstellungen nach der korrigierten Repository-Freigabe wieder abgleichen ([#170](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/170)).
+- Dashboard, Player und Projektseite verwenden die MusiCXtream-Wortmarke und eine lokal geladene Schrift ([#192](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/192), [#193](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/193)).
 - Bei überlappendem Gesang muss die Alternative nachweislich frei von gemeinsamem Gesang sein. Die Vorschau unterscheidet lokale Varianten von Messungen ([#29](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/29), [#122](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/122), [#124](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/124), [#160](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/160)).
 
 ### Doku
