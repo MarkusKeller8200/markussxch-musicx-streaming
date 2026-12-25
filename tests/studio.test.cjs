@@ -1523,6 +1523,12 @@ test("a confirmed zero survives partner and deck changes only with matching byte
  ctx.restoreBeats(s);assert.equal(s.barShift,null);
  s.entryAnalysis=x;data.delete("musicx.eins.v1."+a.sha);ctx.restoreBeats(s);
  assert.equal(s.barShift,null);assert.equal(data.size,1);
+ s.grid[1]={...grid,confirmed_shift:0};
+ ctx.restoreBeats(s);assert.equal(s.barShift,0);assert.equal(fields.savedB.textContent,"MP3 +0");
+ data.set("musicx.eins.v1."+a.sha,JSON.stringify({...s.records[1],shift:3}));
+ ctx.restoreBeats(s);assert.equal(s.barShift,3);
+ data.clear();s.grid[1].estimated=true;
+ ctx.restoreBeats(s);assert.equal(s.barShift,null);assert.equal(data.size,0);
 });
 
 test("uncertain vocal evidence cannot replace a confirmed clash",()=>{

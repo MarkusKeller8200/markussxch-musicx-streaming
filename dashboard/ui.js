@@ -2083,7 +2083,9 @@ function barRecord(s,i){
  const profile=[x.bpm,x.in.phase,x.in.quality,x.out.phase,x.out.quality,
   x.studio?.bpm,x.studio?.first,x.studio?.conf,x.downbeat?.first,x.downbeat?.last].map(v=>v??null);
  if(!profile.slice(0,5).every(Number.isFinite))return null;
- return {sha,profile,origin:g.first,bpm:g.bpm};
+ const shift=g.confirmed_shift;
+ const embedded=!g.estimated&&x[i?"in":"out"].quality>=.26&&Number.isInteger(shift)&&shift>=0&&shift<=3?shift:null;
+ return {sha,profile,origin:g.first,bpm:g.bpm,embedded};
 }
 function compatibleBeat(record,saved){
  if(!record||!saved||saved.sha!==record.sha||saved.bpm!==record.bpm||
@@ -2100,7 +2102,7 @@ function readBeat(r){
 function restoreBeats(s){
  s.records=[barRecord(s,0),barRecord(s,1)];
  for(const i of [0,1]){
-  const n=readBeat(s.records[i]);
+  const n=readBeat(s.records[i])??s.records[i]?.embedded??null;
   s[i?"barShift":"barShiftA"]=n;
   $(i?"syncBeat":"syncBeatA").value=n==null?"auto":String(n);
  }
@@ -2114,8 +2116,10 @@ function paintBeats(s){
   const locked=!r||s.custom||$(i?"syncBeat":"syncBeatA").disabled;
   $("save"+deck).disabled=locked||n==null||n===saved;
   $("clear"+deck).disabled=locked||saved==null;
+  const active=saved??r?.embedded;
+  const label=saved!=null?"Bestätigt +"+saved:active!=null?"MP3 +"+active:"Nicht gespeichert";
   $("saved"+deck).textContent=!r?"Keine sichere Zuordnung":s.custom?"Eigene Mixpunkte":
-    (saved==null?"Nicht gespeichert":"Bestätigt +"+saved)+(n===saved?"":n==null?" · Automatik":" · Hörprobe +"+n);
+    label+(n==active?"":n==null?" · Automatik":" · Hörprobe +"+n);
   ready||=saved!=null;
  }
  $("gridExport").disabled=!ready;
@@ -2132,7 +2136,7 @@ for(const i of [0,1]){
   }catch{set("gridNotice","Speichern im Browser nicht möglich.");return}
   set("gridNotice",save?"Lokal bestätigt.":"Bestätigung entfernt.");
   if(!save){
-   $(i?"syncBeat":"syncBeatA").value="auto";
+   $(i?"syncBeat":"syncBeatA").value=r.embedded==null?"auto":String(r.embedded);
    $("syncBeat").onchange();
   }else prepareSync(s);
   paintBeats(s);
@@ -3744,7 +3748,7 @@ function selectSyncPlan(s,plan){
  const [a,b]=plan.grid;
  const origin=s.custom?"Eins per Mixpunkt":s.detected.map((n,i)=>{
   const manual=i?s.barShift:s.barShiftA;
-  return (i?"B ":"A ")+(manual!=null?(s.records&&readBeat(s.records[i])===manual?"bestätigt +":"Hörprobe +")+manual:n==null?
+  return (i?"B ":"A ")+(manual!=null?(s.records&&readBeat(s.records[i])===manual?"bestätigt +":s.records?.[i]?.embedded===manual?"MP3 +":"Hörprobe +")+manual:n==null?
    (s.grid[i].accent?"Eins aus Audio geschätzt":"Eins unklar, Raster"):"Eins geschätzt +"+n);
  }).join(" · ");
  set("syncInfo","Hörprobe · B "+b.bpm+" → "+a.bpm+" BPM für "+plan.bars+(plan.bars===1?" Takt":" Takte")+" · zurück über 8 Takte · "+origin+
