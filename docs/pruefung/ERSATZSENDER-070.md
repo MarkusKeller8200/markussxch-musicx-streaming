@@ -6,6 +6,14 @@ Der Standalone-Sender wartet nach einem Verbindungsfehler 5, 10, 20, 40 und dana
 
 Der Test in tests/test_standby_model.py simuliert die Auswahl der Quelle durch eine zentrale Instanz. Diese Instanz ist noch nicht als Dienst vorhanden. Eine Sperrdatei im lokalen Volume schützt nur Prozesse mit demselben Volume. Sie koordiniert keine zwei Geräte.
 
+## Automatischer Test auf einem Docker-Host
+
+Im temporären Compose-Projekt von `python ci_standalone.py` entscheidet der Testablauf, welcher Sender den gemeinsamen Icecast-Mount /musicx.mp3 belegen darf. Er prüft den gestoppten Hauptcontainer und die bestätigte Liquidsoap-Reserve. Bei unklarem Zustand bricht der Versuch ab. Erst danach startet ein separater, kurzlebiger Sender mit zwei lokalen Titeln aus einem eigenen Plan. Er synchronisiert sich nicht mit dem Controller und verwendet ein eigenes temporäres Datenverzeichnis. Vor dem Neustart der Hauptquelle muss der Ersatzprozess beendet sein.
+
+Zwei unabhängige HTTP-Verbindungen über den Player müssen nacheinander Reserve (330 Hz), Ersatzplan (880 und 990 Hz) und Hauptprogramm (440 oder 660 Hz) empfangen. Der Test dekodiert die MP3-Daten im Speicher. Er meldet je Verbindung die Zahl erneuter Verbindungsaufbauten, den grössten Abstand zwischen zwei 4096-Byte-Blöcken und die längste zusammenhängende leise Stelle in 20-ms-Schritten unter rund −50 dBFS. Bei 192 kbit/s entspricht ein Block etwa 171 ms. Die Zeit bis zur Rückmeldung der Hauptquelle wird zusätzlich ab Startauftrag gemessen.
+
+Die Messung beginnt während der Liquidsoap-Reserve. Die Empfangszeiten beschreiben den Testclient vor dem Audiopuffer. Ein gemeinsamer Icecast-Ausfall unterbricht beide Quellen. Ein Ausfall des Standorts kann zusätzlich beide Hosts und die Internetverbindung treffen. Dafür ist ein unabhängiger Standort mit separat erreichbarem Endpunkt zu prüfen. Dieser Versuch richtet keinen automatischen Wechsel im produktiven Sender ein.
+
 ## Voraussetzung
 
 Nutze zwei getrennte Testgeräte mit eigenem gültigem Sendeplan und lokaler Reserve sowie einen getrennten gemeinsamen Icecast-Endpunkt. Verwende ausschliesslich Testmaterial. Lasse den produktiven Stream und die laufenden Messungen unverändert. Prüfe vor dem Versuch pro Gerät zusätzlich Planrevision, Ablaufzeiten und lokalen Vorrat. Beide Player bleiben auf derselben Testadresse /musicx.mp3.

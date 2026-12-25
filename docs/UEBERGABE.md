@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 25.12.2026
 
+26.12.2026 · **0.7.0 · [#199](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/199)** · Der isolierte [Ersatzsendertest](pruefung/ERSATZSENDER-070.md) verwendet einen zweiten Prozess mit lokalem Plan. Zwei HTTP-Clients prüfen die Rückkehr zum Hauptprogramm. Das Verfahren ist auf die Testumgebung beschränkt.
+
 25.12.2026 · **0.7.0 · [Betriebsprüfung](pruefung/BETRIEB-070.md)** · [#50](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/50), [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197), [#200](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/200) · Getrennte Datenordner für Sender und Controller, vier eindeutige Sendeereignisse nach Neustart und zwei wiederhergestellte Sendermarken geprüft. Die öffentliche Hilfe [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186) zeigt nur Hinweise für Hörer. Die Messungen auf den Zielgeräten fehlen noch.
 
 25.12.2026 · **0.7.0** · [#95](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/95), [#98](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/98), [#99](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/99) · Admin und Monitoring mit simuliertem Verbindungsabbruch und gesperrtem Neustart getestet. Im Windows-Pilot die Wiederverbindung in einer Sendepause prüfen.
