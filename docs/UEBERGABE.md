@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 25.12.2026
 
+26.12.2026 · [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196) · [#180](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/180) · Beide Dauerprofile mit synthetischen Daten geprüft. Zehn Hörer sind das Mindestziel. Fehlende Linux-Zähler sind kein Beleg für fehlerfreien Betrieb. Zielmessungen stehen aus.
+
 26.12.2026 · **0.7.0 · [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186)** · Automatischer Test der mobilen Hilfe mit laufendem Prüfton. Der Test vergleicht die Wiedergabezeit vor, während und nach der Suche sowie Titel und Ansicht.
 
 25.12.2026 · **0.7.0 · [Betriebsprüfung](pruefung/BETRIEB-070.md)** · [#50](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/50), [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197), [#200](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/200) · Getrennte Datenordner für Sender und Controller, vier eindeutige Sendeereignisse nach Neustart und zwei wiederhergestellte Sendermarken geprüft. Die öffentliche Hilfe [#186](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/186) zeigt nur Hinweise für Hörer. Die Messungen auf den Zielgeräten fehlen noch.

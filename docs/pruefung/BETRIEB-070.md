@@ -36,3 +36,18 @@ Der schmale Browser-Test verwendet Chrome oder Chromium im PATH und ein frisches
 ### Während der Wiedergabe
 
 Automatischer Test der mobilen Hilfe mit laufendem Prüfton. Der Test vergleicht die Wiedergabezeit vor, während und nach der Suche sowie Titel und Ansicht. Mit `python -m unittest discover -s tests -p test_help_playback.py -v` ausführen. Der Test öffnet das Dashboard in einem frischen Chrome-Profil mit einem lokalen synthetischen Signal. Er prüft die Medienzeit und Unterbrechungen im Browser. Die Audioausgabe am Gerät bleibt stumm.
+
+## NAS und VPS unter Last
+
+Nur auf dem isolierten Linux-Testhost mit aktivem Standalone-Plan ausführen. Die Last entsteht auf dem Messrechner. Zuerst beide NAS mit demselben Programm vergleichen. Den VPS nur bei Bedarf prüfen. Je Durchlauf einen neuen Dateinamen verwenden.
+
+```sh
+python pilot_measure.py --standalone --clients 10 --seconds 259200 --output nas.jsonl
+python pilot_report.py --profile nas72 nas.jsonl
+```
+
+Für das Profil `vps48` die Dauer auf 172800 Sekunden setzen, eine eigene Datei verwenden und diese mit `--profile vps48` prüfen. Die Profile akzeptieren die Laststufen 10, 50 und 100. Ein Einzelhörer dient nur dem Kurztest.
+
+Der Bericht vergleicht Player-, Sender- und Systemmessungen. Er meldet fehlende Titelwechsel, Lücken über 20 Sekunden und fehlende Einzelkernwerte. Ein Anstieg von `oom_kill` in `/proc/vmstat` zeigt durch Speichermangel beendete Prozesse auf dem gesamten Host. Zur Zuordnung die Systemprotokolle vor Ort prüfen. Bei fehlendem Zähler, Rücksprung oder alten Logs bleibt die Zahl offen. Eine Null ist nur bei vollständiger Zählerreihe aussagekräftig.
+
+Die simulierten 48- und 72-Stunden-Reihen in `tests/test_endurance_profile.py` testen die Auswertung. Sie belegen weder die Hardwareleistung noch die Trennung vom Core. Backup-Zeitfenster, mindestens 48 Stunden ohne Core und Arbeitsrechner, Mixfristen sowie die tatsächliche Netzlast separat protokollieren.
