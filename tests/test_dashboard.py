@@ -104,6 +104,25 @@ class ReviewTest(unittest.TestCase):
             with self.assertRaises(KeyError):
                 d.probe_pair(("a","c"))
 
+    def test_busy_dashboard_refuses_restart_without_touching_services(self):
+        handler = Mock(path="/api/services/dashboard/restart", client_address=(d.HOST, 1234))
+        handler.server.server_port = d.PORT
+        host = f"{d.HOST}:{d.PORT}"
+        handler.headers = {"Host": host, "Origin": "http://" + host, "X-MusiCX": "restart"}
+        with patch.object(d.launcher, "request_restart") as restart, \
+                patch.object(d.channel_control, "status") as status, \
+                patch.object(d.launcher, "running") as running:
+            for state, adaptive in [("starting", False), ("live", False), ("stopping", False), ("off", True)]:
+                status.return_value = {"status": state}
+                running.return_value = adaptive
+                handler.send_error.reset_mock()
+                d.Monitor.do_POST(handler)
+                handler.send_error.assert_called_once_with(409)
+                restart.assert_not_called()
+            running.return_value = False
+            d.Monitor.do_POST(handler)
+            restart.assert_called_once_with("dashboard")
+
     def test_local_restart_only(self):
         handler = Mock(path="/api/services/player/restart", client_address=(d.HOST, 1234))
         handler.server.server_port = d.PORT

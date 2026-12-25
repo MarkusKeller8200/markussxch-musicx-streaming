@@ -493,11 +493,12 @@
 <button id="mtSave" type="submit" disabled>Speichern</button>
 </form>
 <p id="mtFeedback" role="status"></p>
-  <h2><i data-icon="server" aria-hidden="true"></i>Lokale Dienste</h2>
+  <h2 id="mtServices" tabindex="-1"><i data-icon="server" aria-hidden="true"></i>Lokale Dienste</h2>
+  <p id="mtBlock" role="status" hidden></p>
   <p class="caption" id="mtGuard" role="status">Watchdog wird geprüft …</p>
   <div class="mtService">Dashboard <span id="mtDashboardState"></span><button type="button" id="mtDashboard" disabled>Dashboard neu starten</button></div>
   <div class="mtService">Player <span id="mtPlayerState"></span><button type="button" id="mtPlayer" disabled>Player neu starten</button></div>
-  <p class="caption">Ein Dashboard-Neustart unterbricht den Testsender. Bei adaptivem Betrieb übernimmt vorübergehend Liquidsoap. Für einen dauerhaften Stopp Stop-MusiCX.cmd verwenden.</p>
+  <p class="caption">Bei aktivem Testsender oder lokal verwalteter adaptiver Engine ist der Dashboard-Neustart gesperrt. Sender und Messdienste werden nicht neu gestartet. Für einen dauerhaften Stopp Stop-MusiCX.cmd verwenden.</p>
 <a href="#system">Zum Monitoring →</a>
 </section>
 <div id="system" hidden>

@@ -113,6 +113,12 @@
     const draft=JSON.parse(localStorage.getItem(localKey));
     if(draft&&!settings.limitGB){
      el("Limit").value=draft.limitGB;el("Mode").value=draft.mode;
+     if(draft.source==="icecast"||(draft.source==="host"&&data.latest?.nic))el("Source").value=draft.source;
+     else if(draft.source==="host"){
+      el("Feedback").textContent="Gespeicherte Netzwerkquelle fehlt. Bitte Messquelle neu wählen.";
+      el("Source").value="";
+      return;
+     }
      el("Feedback").textContent="Lokale Vorschau geladen. Zum Übernehmen auf dem Server speichern.";
     }
    }catch{}
@@ -121,6 +127,11 @@
  el("Form").onsubmit=async event=>{
   event.preventDefault();
   const settings={limitGB:el("Limit").valueAsNumber,mode:el("Mode").value,source:el("Source").value};
+  if(!Number.isFinite(settings.limitGB)||settings.limitGB<0||settings.limitGB>100000000||
+     !["up","down","both"].includes(settings.mode)||!["icecast","host"].includes(settings.source)){
+   el("Feedback").textContent="Bitte Monatslimit, Zählrichtung und Messquelle prüfen.";
+   return;
+  }
   el("Save").disabled=true;
   try{
    if(localOnly)localStorage.setItem(localKey,JSON.stringify(settings));
@@ -137,7 +148,12 @@
   const box=el("Specs");
   box.replaceChildren();
   if(!sys){
-   box.textContent="Für Betriebssystem und CPU-Kerne einmal Restart-Dashboard.cmd im MusiCX-Ordner ausführen.";
+   box.textContent="Älterer Dashboard-Dienst. Systemdaten fehlen. ";
+   const link=document.createElement("a");
+   link.href="#admin";
+   link.textContent="Dashboard-Neustart prüfen";
+   link.onclick=()=>{focusServices=true};
+   box.append(link);
    return;
   }
   line("Specs","Betriebssystem",sys.os);
@@ -271,35 +287,46 @@
  el("Period").onchange=refresh;
  const services=["Dashboard","Player"];
  const labels={managed:"Überwacht",external:"Manuell gestartet",offline:"Inaktiv",pending:"Neustart läuft …",failed:"Startproblem · watchdog.log prüfen"};
- let sending=false,requestId=0;
+ let sending=false,requestId=0,focusServices=false,disconnected=false;
  async function checkServices(){
   if(location.hash!=="#admin"||sending)return;
+  if(focusServices){
+   focusServices=false;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(location.hash==="#admin"){el("Services").focus();el("Services").scrollIntoView({block:"center"})}
+   }));
+  }
   const id=++requestId;
   try{
    const response=await fetch("/api/services",{signal:AbortSignal.timeout(3500)});
    if(!response.ok)throw Error();
    const data=await response.json();
    if(id!==requestId)return;
-   el("Guard").textContent=data.active?"Watchdog aktiv · bis zu drei automatische Startversuche in fünf Minuten":"Watchdog inaktiv · Restart-Dashboard.cmd ausführen";
+   el("Block").hidden=!data.dashboardBlock;
+   el("Block").textContent=data.dashboardBlock||"";
+   el("Guard").textContent=(disconnected?"Verbindung wiederhergestellt · ":"")+(data.active?"Watchdog aktiv · bis zu drei automatische Startversuche in fünf Minuten":"Watchdog inaktiv · Restart-Dashboard.cmd nur in einer Sendepause ausführen");
+   disconnected=false;
    for(const name of services){
     const status=data[name.toLowerCase()];
     el(name+"State").textContent=!data.active&&status==="managed"?"Ohne Überwachung":labels[status]||"Unbekannt";
-    el(name).disabled=!data.active||status!=="managed"||Object.values(data).includes("pending");
+    el(name).disabled=!data.active||status!=="managed"||Object.values(data).includes("pending")||
+     (name==="Dashboard"&&!!data.dashboardBlock);
    }
   }catch{
    if(id!==requestId)return;
-   el("Guard").textContent="Verbindung wird erneut geprüft. Bei längerem Ausfall Restart-Dashboard.cmd ausführen.";
+   disconnected=true;
+   el("Guard").textContent="Dienst nicht erreichbar oder veraltet. Verbindung wird erneut geprüft. Restart-Dashboard.cmd nur in einer Sendepause ausführen.";
    for(const name of services){el(name).disabled=true;el(name+"State").textContent="–"}
   }
  }
  for(const name of services)el(name).onclick=async()=>{
-  if(sending||!confirm(name+" neu starten? Die Verbindung wird kurz unterbrochen. Ungespeicherte Änderungen bitte vorher speichern."))return;
+  if(sending||el(name).disabled||!confirm(name+" neu starten? Die Verbindung wird kurz unterbrochen. Ungespeicherte Änderungen bitte vorher speichern."))return;
   sending=true;requestId++;
   for(const n of services)el(n).disabled=true;
   el(name+"State").textContent="Neustart angefordert …";
   try{
    const res=await fetch("/api/services/"+name.toLowerCase()+"/restart",{method:"POST",headers:{"X-MusiCX":"restart"},signal:AbortSignal.timeout(5000)});
-   if(!res.ok)el(name+"State").textContent="Neustart abgelehnt";
+   if(!res.ok){el("Guard").textContent="Neustart abgelehnt. Dienststatus wird erneut geprüft.";return}
   }catch{el(name+"State").textContent="Verbindung wird geprüft …"}
   finally{sending=false}
  };

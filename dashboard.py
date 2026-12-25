@@ -253,6 +253,14 @@ def review_summary(entry=None):
         return result
 
 
+def dashboard_restart_blocker():
+    if channel_control.status().get("status") in ("starting", "live", "stopping"):
+        return "Der Testsender ist aktiv. Warte mit dem Neustart bis zum Ende des Tests."
+    if launcher.running("adaptive") or launcher.running("manual-adaptive"):
+        return "Die adaptive Engine läuft. Starte das Dashboard erst in einer Sendepause neu."
+    return ""
+
+
 class Monitor(BaseHTTPRequestHandler):
     def headers_for(self, mime, size=None, mix_info=None):
         self.send_response(200)
@@ -434,6 +442,9 @@ class Monitor(BaseHTTPRequestHandler):
                 self.send_error(403)
                 return
             try:
+                if restart and restart[1] == "dashboard" and dashboard_restart_blocker():
+                    self.send_error(409)
+                    return
                 started = launcher.resume_probe() if resume else launcher.request_restart(restart[1])
                 if not started:
                     self.send_error(409)
@@ -544,7 +555,8 @@ class Monitor(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         if path == "/api/services":
-            body = json.dumps(launcher.service_status()).encode()
+            body = json.dumps(dict(launcher.service_status(),
+                                   dashboardBlock=dashboard_restart_blocker())).encode()
             self.headers_for("application/json", len(body))
             self.wfile.write(body)
             return
