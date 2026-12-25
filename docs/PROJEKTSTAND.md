@@ -1,6 +1,8 @@
 # MusiCX Streaming · Projektstand
 
-24.12.2026 · **0.4.0 in Entwicklung** · [Prüfstand und Entscheide](pruefung/ABNAHME-040.md). Blocktransfer, lokale Analyse, optionale getrennte Hosts, Songtexte und Mixvergleich. Der Windows-Langzeittest enthält einen Quellenwechsel. Für die Abnahme bleiben ein neuer durchgehender Lauf, die Hörproben, die NAS-Messungen, der externe Taktvertrag und die Actions-Berechtigung offen. Kein Release.
+25.12.2026 · **Version 0.4.0** · Der Import setzt unterbrochene Übertragungen fort. Die lokale Analyse lässt sich pro Titel wiederholen. Das Studio zeigt Songtexte an. Im Player ist dafür eine Freigabe pro Titel nötig. [Prüfstand](pruefung/ABNAHME-040.md) und [Versionshinweise](../CHANGELOG.md#040--2026-12-25).
+
+**Weiter in 0.5.0** · Der letzte 48-Stunden-Lauf hatte einen Quellenwechsel (#67). Die Wiederholung, die bestätigte Takt-Eins im TagStudio-Format (#110), der Zugriff für den Einstellungsworkflow (#170), der NAS-Vergleich (#196), der Betrieb auf zwei Hosts (#197), der Vergleich der Mixverfahren (#198) und bei Bedarf der VPS-Test (#180) bleiben offen. Die geschlossenen Beta-Issues wurden beim Abschluss nicht erneut praktisch getestet.
 
 24.12.2026 · **Entwicklung 0.4.0** · Teil von #149 und #151. Defekte Einträge im lokalen Prüf- und Analysespeicher werden einzeln übersprungen. Ein nicht lesbarer SQLite-Speicher verhindert die Anzeige der importierten Titel nicht mehr. Einzelne ungültige Analysen lassen sich über «Audio prüfen» erneut berechnen. Die Anwendung überschreibt keine defekte Datenbank. Import, Wiederanlauf und Hörprobe mit eigenen Dateien bleiben zur Abnahme offen.
 
