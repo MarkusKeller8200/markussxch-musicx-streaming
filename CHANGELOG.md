@@ -6,17 +6,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
-### In Kürze
-
-Im Player findest du die Angaben zum Sender und zum Datenschutz. Fehlende Angaben sind gekennzeichnet.
-
-Im Monitoring siehst du, wie viel Platz noch verfügbar ist. Die Anzeige trennt die Dateien der Anwendung, die Musik, den Audiopuffer und die Container.
-
 ### Sender und Player
 
 - Die lokale Vorschau und die öffentliche Infoseite kennzeichnen fehlende Datenschutzangaben. [#187](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/187)
 - Der Player und die Einbettung verlinken Betreiber, Nutzungsbedingungen und Rechtehinweise. [#188](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/188)
 - Stationsname, Logo und Akzentfarben lassen sich im Player unabhängig von der Softwaremarke hinterlegen. [#200](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/200)
+
+### In Kürze
+
+Im Player findest du die Angaben zum Sender und zum Datenschutz. Fehlende Angaben sind gekennzeichnet.
+
+Im Monitoring siehst du, wie viel Platz noch verfügbar ist. Die Anzeige trennt die Dateien der Anwendung, die Musik, den Audiopuffer und die Container.
 
 ### Behoben
 
