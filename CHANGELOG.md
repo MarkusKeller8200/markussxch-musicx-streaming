@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- Der Wochenplan zeigt die Zeitreserve und verhindert das Speichern zu kurzer Sendefenster für DJ-Sets. [#39](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/39)
 - DJ-Sets erkennen fehlende Titel nach ihrer Rückkehr anhand der ursprünglichen ID. Die Mixmarken bleiben erhalten. [#38](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/38)
 - Nach dem Neuladen bleiben die Auswahl und der letzte Schritt für Rückgängig erhalten. [#82](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/82)
 - Übergangsvorgaben übernehmen nur geprüfte Effekte und die Blendendauer. Die Mixpunkte des Ziels bleiben erhalten. [#83](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/83)

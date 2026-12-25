@@ -2984,7 +2984,7 @@ async function djDecode(ctx,row,slot,i,signal){
  };
  $("dsPlan").onclick=()=>{
   if(!save())return;
-  weeklySet={name:doc.name.trim(),songs:copy().rows};
+  weeklySet=weekSetBlock(doc.name,doc.rows);
   location.hash="#week";
  };
  $("dsFile").onchange=async e=>{
@@ -3084,6 +3084,14 @@ function weekDuration(day,start,end){
  if(!a.length||!b.length)return {missing:true};
  return {minutes:(b[0]-a[0])/60000,repeated:a.length>1||b.length>1};
 }
+function weekSetBlock(name,rows){
+ return {name:name.trim(),songs:structuredClone(rows)};
+}
+function weekReserve(songs,minutes){
+ const seconds=djSeconds(songs);
+ if(!Number.isFinite(seconds)||seconds<=0)return null;
+ return minutes*60-Math.round(seconds*1000)/1000;
+}
 function weekValid(r){
  return r&&typeof r.id==="string"&&typeof r.name==="string"&&r.name.trim().length>0&&
   ["auto","day","club","soft","set"].includes(r.mode)&&typeof r.setName==="string"&&
@@ -3151,7 +3159,10 @@ function weekMinutes(value){
   if(isSet&&songs.length){
    const seconds=djSeconds(songs);
    $("weekSetInfo").textContent=songs.length+" Titel · ca. "+clockText(seconds)+" · gespeicherte Titelfolge";
-   if(seconds>length*60)info+=" · Set voraussichtlich zu lang";
+   const reserve=weekReserve(songs,length);
+   if(reserve===null)issue=issue||"Spieldauer ungültig. Bitte Mixmarken prüfen.";
+   else if(reserve<0)issue=issue||"Für das Set fehlen "+clockText(Math.ceil(-reserve))+". Bitte das Zeitfenster verlängern.";
+   else info+=reserve===0?" · Set passt genau":" · Reserve "+clockText(Math.floor(reserve));
   }
   $("weekCheck").textContent=issue||info;$("weekCheck").classList.toggle("weekError",!!issue);
   $("weekSave").disabled=!!issue||!weekValid(r)||version===undefined;
@@ -3224,6 +3235,8 @@ function weekMinutes(value){
      notices.add(r.name+" · "+date(stamp)+" entfällt in dieser Vorschau wegen der Zeitumstellung.");
     }else if(span.repeated||span.minutes!==(r.end-r.start+1440)%1440)
      notices.add(r.name+" · "+date(stamp)+" · "+span.minutes+" min tatsächliche Laufzeit.");
+    if(!span.missing&&r.mode==="set"&&r.songs.length&&weekReserve(r.songs,span.minutes)<0)
+     notices.add(r.name+" · "+date(stamp)+" · Das Set ist länger als das Zeitfenster.");
     lanes[p.day].append(block);
    }
    const line=qNode("div","","qBar weekEntry"),info=qNode("div","");

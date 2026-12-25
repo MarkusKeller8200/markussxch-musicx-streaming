@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname,"../dashboard/ui.js"),"utf8");
-const studio = {TextEncoder};
+const studio = {TextEncoder,structuredClone};
 test("test channel follows the buffered listener across prefetch, pause and mix out",()=>{
  const ctx={};
  for(const name of ["testView","liveTime","tempoWarp"]){
@@ -473,7 +473,7 @@ test("meter numbers start hidden and remember the local preference",()=>{
  assert.equal(restored.checked,true);
  restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
 });
-for (const name of ["djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["weekSetBlock","weekReserve","djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","previewTime","liveTime","keepInspector","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -1576,4 +1576,22 @@ test("set playback rejects missing or short files and discards late decodes afte
   ctx.decodeAudioData=async()=>{abort.abort();return {duration:60}};
   await assert.rejects(decode(),{name:"AbortError"});
   await assert.rejects(decode(),{name:"AbortError"});
+});
+
+test("rescheduling preserves independent mix marks and compares the whole set with the slot",()=>{
+  const rows=mixRows(),block=studio.weekSetBlock(" Abend ",rows);
+  rows.reverse();
+  rows[1].marks.in=7;
+  const saved=JSON.parse(JSON.stringify(block));
+  assert.equal(saved.name,"Abend");
+  assert.deepEqual(saved.songs,mixRows());
+  assert.equal(studio.weekReserve(saved.songs,1),12);
+  saved.songs[2].marks.out=34;
+  assert.equal(studio.weekReserve(saved.songs,1),0);
+  saved.songs[2].marks.out=34.001;
+  assert.ok(studio.weekReserve(saved.songs,1)<0);
+  const day=Date.UTC(2027,2,28);
+  const long=[{ms:5400000}];
+  assert.equal(studio.weekReserve(long,120),1800);
+  assert.equal(studio.weekReserve(long,studio.weekDuration(day,60,180).minutes),-1800);
 });
