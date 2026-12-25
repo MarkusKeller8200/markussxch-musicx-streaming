@@ -1,4 +1,3 @@
-import shutil
 import subprocess
 import unittest
 
@@ -18,15 +17,15 @@ class SignalTest(unittest.TestCase):
         self.assertEqual(check(39, True), "undecodable")
         self.assertEqual(check(40, True, (2, False)), "sound")
 
-    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg unavailable")
+    @unittest.skipUnless(watch.decoder(), "FFmpeg unavailable")
     def test_decode_generated_silence_and_tone(self):
         try:
-            subprocess.run(["ffmpeg", "-version"], check=True, stdout=subprocess.DEVNULL, timeout=5)
+            subprocess.run([watch.decoder(), "-version"], check=True, stdout=subprocess.DEVNULL, timeout=5)
         except OSError:
             self.skipTest("FFmpeg cannot be started")
         for source, expected in [("anullsrc", True), ("sine=frequency=440", False)]:
             chunk = subprocess.check_output([
-                "ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, "-t", "3",
+                watch.decoder(), "-v", "error", "-f", "lavfi", "-i", source, "-t", "3",
                 "-b:a", "192k", "-f", "mp3", "pipe:1"], timeout=10)
             seconds, silent = watch.decode(chunk[1500:1500+watch.WINDOW])
             self.assertGreater(seconds, 1.8)

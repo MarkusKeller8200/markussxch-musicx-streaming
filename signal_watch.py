@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 
+from radio_files import decoder
 import music_library
 import telemetry
 
@@ -20,7 +21,7 @@ LIMIT = 10
 
 def decode(chunk):
     result = subprocess.run(
-        ["ffmpeg", "-nostdin", "-v", "error", "-f", "mp3", "-i", "pipe:0",
+        [decoder(), "-nostdin", "-v", "error", "-f", "mp3", "-i", "pipe:0",
          "-ar", str(RATE), "-ac", "2", "-f", "s16le", "pipe:1"],
         input=chunk, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
     if result.returncode or len(result.stdout) < RATE * 2:
@@ -65,10 +66,12 @@ def publish(status):
 
 
 def main():
+    if not decoder():
+        raise SystemExit("FFmpeg fehlt. Bitte MUSICX_FFMPEG setzen.")
     try:
-        subprocess.run(["ffmpeg", "-version"], check=True, stdout=subprocess.DEVNULL, timeout=5)
+        subprocess.run([decoder(), "-version"], check=True, stdout=subprocess.DEVNULL, timeout=5)
     except (OSError, subprocess.SubprocessError):
-        raise SystemExit("FFmpeg im PATH fehlt oder startet nicht.")
+        raise SystemExit("FFmpeg startet nicht. Bitte MUSICX_FFMPEG prüfen.")
     observer = Observer()
     while True:
         connection = HTTPConnection("127.0.0.1", 18000, timeout=5)
