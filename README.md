@@ -2,7 +2,7 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
-**0.6.0 · Portaltest** · [Anmeldung und Rollen](docs/pruefung/PORTAL-060.md) auf Port 18083 gesondert starten. Nur für den lokalen Test. Das bisherige Dashboard auf Port 18081 bleibt intern und ohne Login.
+**0.6.0 · Portaltest** · [Anmeldung und Rollen](docs/pruefung/PORTAL-060.md) auf Port 18083 gesondert starten. Admins benötigen dafür einen persönlichen Authenticator-Code und können im Portal Konten verwalten. Nur für den lokalen Test. Das bisherige Dashboard auf Port 18081 bleibt intern und ohne Login.
 
 **Im Dashboard** · Klicke links unten auf die Versionsnummer oder öffne [Versionshinweise](http://127.0.0.1:18081/#releases). Die Texte liegen lokal vor. [Studio und Prüfablauf für 0.5.0](docs/pruefung/ABNAHME-050.md).
 

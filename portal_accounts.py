@@ -1,7 +1,9 @@
 """Local pilot accounts. Passwords never appear in command arguments."""
 from collections import deque
 from contextlib import closing
+import base64
 import hashlib
+import json
 import hmac
 import re
 import secrets
@@ -22,8 +24,33 @@ def derive(password, salt):
                           p=3, maxmem=64*1024**2, dklen=32)
 
 
+def admin_keys(path):
+    """Only the local operator supplies the key file, never the HTTP client."""
+    if not path:
+        return {}
+    try:
+        values = json.loads(path.read_text(encoding="utf-8"))
+        keys = {account_name(name):base64.b32decode(secret.upper())
+                for name, secret in values.items()}
+        if (any(len(key) < 20 for key in keys.values()) or len(keys) != len(values)
+                or len(set(keys.values())) != len(keys)):
+            raise ValueError
+        return keys
+    except (AttributeError, TypeError, OSError, ValueError):
+        raise ValueError("Datei für Admin-Codes prüfen.") from None
+
+
+def totp(key, counter):
+    # RFC 6238, SHA-1, 30 seconds, six decimal digits.
+    mac = hmac.digest(key, counter.to_bytes(8, "big"), "sha1")
+    offset = mac[-1] & 15
+    number = int.from_bytes(mac[offset:offset+4], "big") & 0x7fffffff
+    return f"{number % 1000000:06d}"
+
+
 class Accounts:
-    def __init__(self, path):
+    def __init__(self, path, keys=None):
+        self.keys = keys or {}
         self.path = path
         self.sessions = {}
         self.attempts = deque()
@@ -59,7 +86,20 @@ class Accounts:
             return db.execute("SELECT role,salt,digest,revision FROM accounts WHERE email=? AND enabled=1",
                               (email,)).fetchone()
 
-    def login(self, email, password):
+    def consume(self, db, email, code):
+        key = self.keys.get(email)
+        if not key or not re.fullmatch("[0-9]{6}", code):
+            return False
+        now = int(time.time()) // 30
+        for counter in (now, now-1, now+1):
+            if hmac.compare_digest(totp(key, counter), code):
+                db.execute("CREATE TABLE IF NOT EXISTS used_codes (email TEXT PRIMARY KEY, step INTEGER)")
+                return bool(db.execute(
+                    "INSERT INTO used_codes VALUES (?,?) ON CONFLICT(email) DO UPDATE "
+                    "SET step=excluded.step WHERE step < excluded.step", (email, counter)).rowcount)
+        return False
+
+    def login(self, email, password, code=""):
         # The pilot only accepts loopback clients. Limit all login attempts together.
         now = time.monotonic()
         with self.guard:
@@ -76,6 +116,10 @@ class Accounts:
             actual = derive(password, row[1] if row else bytes(16))
             if not row or not hmac.compare_digest(actual, row[2]):
                 return None
+            if row[0] == "admin":
+                with closing(sqlite3.connect(self.path)) as db, db:
+                    if not self.consume(db, email, code):
+                        return None
         finally:
             self.busy.release()
         token = secrets.token_urlsafe(32)
@@ -88,7 +132,7 @@ class Accounts:
         with self.guard:
             self.sessions.pop(token, None)
 
-    def role(self, token):
+    def identity(self, token):
         with self.guard:
             entry = self.sessions.get(token)
         if not entry:
@@ -98,4 +142,49 @@ class Accounts:
         if expires <= time.monotonic() or not current or current[:2] != (role, salt) or current[3] != revision:
             self.logout(token)
             return None
-        return role
+        return email, role
+
+    def role(self, token):
+        identity = self.identity(token)
+        return identity[1] if identity else None
+
+    def manage(self, token, action="", target="", password="", code=""):
+        """Recheck the operator and commit the change and its audit entry together."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE" if action else "BEGIN")
+            identity = self.identity(token)
+            if not identity or identity[1] != "admin":
+                raise PermissionError
+            actor = identity[0]
+            db.execute("""CREATE TABLE IF NOT EXISTS audit (
+                stamp TEXT DEFAULT CURRENT_TIMESTAMP, actor TEXT, action TEXT, target TEXT)""")
+            if action:
+                target = account_name(target)
+                if target == actor or action not in ("create", "reset", "admin", "user", "disabled"):
+                    raise ValueError("Eigenes Konto oder ungültige Aktion.")
+                row = db.execute("SELECT role FROM accounts WHERE email=?", (target,)).fetchone()
+                if bool(row) == (action == "create"):
+                    raise ValueError("Konto existiert bereits oder fehlt.")
+                if action == "admin" and target not in self.keys:
+                    raise ValueError("Für dieses Konto fehlt der zweite Faktor.")
+                if action in ("create", "reset") and not 15 <= len(password) <= 256:
+                    raise ValueError("Passwort mit 15 bis 256 Zeichen wählen.")
+                if not self.consume(db, actor, code):
+                    # Invalidate the admin session after a failed step-up.
+                    self.logout(token)
+                    raise PermissionError
+                if action in ("create", "reset"):
+                    salt = secrets.token_bytes(16)
+                    digest = derive(password, salt)
+                    if action == "create":
+                        db.execute("INSERT INTO accounts VALUES (?,'user',?,?,1,0)", (target,salt,digest))
+                    else:
+                        db.execute("UPDATE accounts SET salt=?, digest=?, revision=revision+1 WHERE email=?",
+                                   (salt,digest,target))
+                else:
+                    db.execute("UPDATE accounts SET role=?, enabled=?, revision=revision+1 WHERE email=?",
+                               (action,int(action != "disabled"),target))
+                db.execute("INSERT INTO audit(actor,action,target) VALUES (?,?,?)", (actor,action,target))
+            members = db.execute("SELECT email,role FROM accounts ORDER BY email").fetchall()
+            events = db.execute("SELECT stamp,actor,action,target FROM audit ORDER BY rowid DESC LIMIT 30").fetchall()
+            return actor, members, events

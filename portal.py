@@ -1,6 +1,7 @@
 """Opt-in local portal pilot. Do not expose this HTTP listener externally."""
 import argparse
 import getpass
+from html import escape
 from http.cookies import SimpleCookie, CookieError
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -9,7 +10,7 @@ import sqlite3
 from urllib.parse import parse_qs
 
 import dashboard
-from portal_accounts import Accounts
+from portal_accounts import Accounts, admin_keys
 
 
 PORT = 18083
@@ -82,17 +83,22 @@ class Portal(dashboard.Monitor):
         self.end_headers()
         self.wfile.write(data)
 
-    def sign_in(self, accounts, previous):
+    def read_form(self):
         lengths = self.headers.get_all("Content-Length", [])
         if (self.headers.get_content_type() != "application/x-www-form-urlencoded"
                 or self.headers.get("Transfer-Encoding") or len(lengths) != 1
                 or not re.fullmatch("[0-9]{1,4}", lengths[0]) or int(lengths[0]) > 4096):
-            self.send_error(400)
-            return
+            raise ValueError("Ungültiges Formular.")
+        fields = parse_qs(self.rfile.read(int(lengths[0])).decode("ascii"),
+                          max_num_fields=6, errors="strict")
+        if any(len(values) != 1 for values in fields.values()):
+            raise ValueError("Doppelte Angabe.")
+        return {k:v[0] for k,v in fields.items()}
+
+    def sign_in(self, accounts, previous):
         try:
-            form = parse_qs(self.rfile.read(int(lengths[0])).decode("ascii"),
-                            max_num_fields=2, errors="strict")
-            token = accounts.login(form["email"][0], form["password"][0])
+            form = self.read_form()
+            token = accounts.login(form["email"], form["password"], form.get("code", ""))
         except (ValueError, KeyError):
             token = None
         except BlockingIOError:
@@ -103,6 +109,53 @@ class Portal(dashboard.Monitor):
             self.redirect(token)
         else:
             self.login_page(401)
+
+    def account_page(self, token, method):
+        accounts = self.server.accounts
+        labels = {"create":"Konto anlegen", "reset":"Passwort zurücksetzen", "user":"Benutzer",
+                  "admin":"Admin", "disabled":"Gesperrt"}
+        try:
+            if method == "POST":
+                form = self.read_form()
+                accounts.manage(token, form["action"], form["email"], form.get("password",""), form["code"])
+                self.send_response(303)
+                self.send_header("Location", "/accounts")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            actor, members, events = accounts.manage(token)
+        except PermissionError:
+            return self.login_page(401)
+        except (ValueError, KeyError):
+            return self.send_error(400, explain="Konto, Rolle, Passwort oder Einrichtung des zweiten Faktors pruefen")
+        except (OSError, sqlite3.Error):
+            return self.send_error(503)
+        rows = "".join(f"<tr><td>{escape(email)}</td><td>{labels[role]}</td></tr>" for email,role in members)
+        options = "".join(f'<option value="{escape(email)}"></option>' for email,_ in members if email != actor)
+        log = "".join(f"<li>{escape(stamp)} UTC · {escape(who)} · {labels[action]} · {escape(target)}</li>"
+                      for stamp,who,action,target in events)
+        self.page(f"""<!doctype html><html lang="de-CH"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konten · MusiCXtream</title><link rel="stylesheet" href="/portal.css"></head>
+<body class="portal-login accounts portal-admin"><main>
+<a href="/#admin">← Zurück zum Studio</a><h1>Konten verwalten</h1>
+<table><thead><tr><th>E-Mail-Adresse</th><th>Rolle</th></tr></thead><tbody>{rows}</tbody></table>
+<h2>Konto ändern</h2><form method="post" action="/accounts" autocomplete="off">
+<label>E-Mail-Adresse<input required type="email" name="email" list="members" maxlength="254"></label>
+<datalist id="members">{options}</datalist>
+<label>Aktion<select required name="action">
+<option value="">Bitte wählen</option><option value="create">Benutzer anlegen</option>
+<option value="reset">Passwort zurücksetzen</option><option value="user">Als Benutzer freischalten</option>
+<option value="admin">Zum Admin machen</option><option value="disabled">Konto sperren</option></select></label>
+<label>Neues Passwort · nur beim Anlegen oder Zurücksetzen
+<input type="password" autocomplete="new-password" name="password" minlength="15" maxlength="256"></label>
+<label>Neuer Code deiner Authenticator-App
+<input required name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{{6}}"></label>
+<p>Jeder Code gilt einmal. Warte nach der Anmeldung auf den nächsten Code.</p>
+<button>Änderung speichern</button></form>
+<h2>Letzte Kontoänderungen</h2><ol>{log or "<li>Noch keine Änderungen</li>"}</ol>
+<form method="post" action="/logout"><button>Abmelden</button></form>
+<script defer src="/portal.js"></script></main></body></html>""")
 
     def dispatch(self, method):
         self.close_connection = True
@@ -154,12 +207,16 @@ class Portal(dashboard.Monitor):
         if not allowed(role, method, path):
             self.send_error(403)
             return
+        if path == "/accounts":
+            return self.account_page(token, method)
         if method == "GET" and path == "/":
             template = (dashboard.ROOT/"dashboard/index.html").read_text("utf-8")
             label = "Admin" if role == "admin" else "Benutzer"
             template = template.replace("</head>", '<link rel="stylesheet" href="/portal.css"></head>')
             template = template.replace("</head>", '<script defer src="/portal.js"></script></head>')
             template = template.replace("<body>", f'<body class="portal-{role}">')
+            if role == "admin":
+                template = template.replace("</nav>", '<a href="/accounts">Konten verwalten</a></nav>')
             template = template.replace("</nav>", '</nav><form class="signout" method="post" '
                                         f'action="/logout"><button>{label} · Abmelden</button></form>')
             return self.page(dashboard.build_info.render(template))
@@ -171,7 +228,8 @@ class Portal(dashboard.Monitor):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("serve")
+    commands.add_parser("serve").add_argument("--totp-file", type=Path,
+        help="Lokale Datei mit den persönlichen Admin-Schlüsseln ausserhalb des Projekts")
     for name in ("password", "role"):
         sub = commands.add_parser(name)
         sub.add_argument("email")
@@ -179,6 +237,12 @@ def main():
     args = parser.parse_args()
     accounts = Accounts(DB)
     if args.command == "serve":
+        try:
+            if args.totp_file and args.totp_file.resolve().is_relative_to(dashboard.ROOT.resolve()):
+                parser.error("Die Schlüsseldatei muss ausserhalb des Projektordners liegen.")
+            accounts.keys = admin_keys(args.totp_file)
+        except ValueError as error:
+            parser.error(str(error))
         if not DB.is_file():
             parser.error("Zuerst ein Konto mit dem Befehl password anlegen.")
         with ThreadingHTTPServer((dashboard.HOST, PORT), Portal) as server:

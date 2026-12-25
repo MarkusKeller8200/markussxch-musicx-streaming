@@ -15,6 +15,7 @@
   <form method="post" action="/login">
     <label>E-Mail-Adresse<input required type="email" name="email" maxlength="254" autocomplete="username"></label>
     <label>Passwort<input required type="password" name="password" maxlength="256" autocomplete="current-password"></label>
+    <label>Admin-Code · nur für Admins<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"></label>
     <button type="submit">Anmelden</button>
   </form>
   <a href="http://127.0.0.1:18082/" rel="noreferrer">Radio hören ohne Anmeldung ↗</a>

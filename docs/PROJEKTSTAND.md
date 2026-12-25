@@ -1,6 +1,6 @@
 # MusiCX Streaming · Projektstand
 
-25.12.2026 · **0.6.0 in Entwicklung** · [Lokaler Portaltest](pruefung/PORTAL-060.md) für [#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217). Eigener Start, persönliche Konten, Rollen und Sitzungen. Kein externer Zugang. Zweiter Faktor, Kontoverwaltung im Portal, Protokollierung und Betrieb mit getrennten HTTPS-Zugängen bleiben offen.
+25.12.2026 · **0.6.0 in Entwicklung** · [Lokaler Portaltest](pruefung/PORTAL-060.md) für [#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217). Eigener Start, persönliche Konten, Rollen und Sitzungen. Kein externer Zugang. Admin-Anmeldung mit TOTP, Kontoverwaltung und Protokoll der Kontoänderungen sind im Testportal umgesetzt. Offen sind getrennte HTTPS-Zugänge, Isolation der Browserdaten, Protokollierung der Betriebsaktionen sowie Docker- und Ausfalltests.
 
 25.12.2026 · **Version 0.5.0** · [Mixqualität und Hörvergleich](pruefung/ABNAHME-050.md). Das Studio zeigt den Startversatz, vergleicht Übergangsarten und übernimmt bestätigte Taktpositionen. Die Versionshinweise sind lokal im Dashboard verfügbar. [0.6.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/8) beginnt mit dem persönlichen Portalzugang und getrennten Rechten für Benutzer und Admins ([#217](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/217)). Öffentlicher Player und interner Sender bleiben getrennt.
 

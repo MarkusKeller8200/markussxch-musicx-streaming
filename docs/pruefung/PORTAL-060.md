@@ -9,8 +9,20 @@ Im Projektordner mit Python 3.11 oder neuer und scrypt-Unterstützung ausführen
 ```sh
 python portal.py password redaktion@example.test user
 python portal.py password leitung@example.test admin
-python portal.py serve
+python portal.py serve --totp-file /pfad/ausserhalb/des/projekts/admin-codes.json
 ```
+
+### Zweiter Faktor
+
+Ohne `--totp-file` können nur Benutzer einsteigen. Bestehende Admins brauchen ebenfalls einen eigenen Schlüssel. Die Projektleitung richtet die Testschlüssel lokal ein. Keine Schlüssel per Chat, GitHub oder Kommandozeilenargument übertragen. Die JSON-Datei darf nur für das lokale Dienstkonto lesbar sein. Sie enthält je Admin die E-Mail-Adresse als Schlüssel und den persönlichen Base32-Wert der Authenticator-App als Text. Beispiel mit einem absichtlich ungültigen Platzhalter:
+
+```json
+{"leitung@example.test":"<persönlicher Base32-Wert>"}
+```
+
+Jeder Wert muss mindestens 20 zufällige Bytes darstellen. In der App Zeitverfahren (TOTP), SHA-1, 30 Sekunden und 6 Stellen wählen. Die Datei liegt ausserhalb des Projektordners. Änderungen erfordern einen Neustart des Testportals. Für den Serverbetrieb ist noch ein geschützter Schlüsselspeicher erforderlich.
+
+Im Studio unter «Konten verwalten» ein Benutzerkonto anlegen, sperren, freischalten oder das Passwort zurücksetzen. Die eigene Rolle ist dort gesperrt. Die Ernennung zum Admin erfordert einen eingerichteten zweiten Faktor. Jede Änderung benötigt einen frischen eigenen Code. Eine falsche oder wiederholte Eingabe beendet die Admin-Sitzung. Die letzten 30 Änderungen im Portal werden mit Zeitpunkt (UTC), ausführendem Konto, Aktion und Ziel angezeigt. Ein Passwortwechsel im Portal hebt eine Sperre nicht auf.
 
 [Portal öffnen](http://127.0.0.1:18083/). Den Benutzer und den Admin in zwei getrennten Browserprofilen testen. Der Link «Radio hören» führt zum unabhängigen [Player](http://127.0.0.1:18082/), sofern dieser läuft.
 
@@ -34,4 +46,4 @@ python portal.py serve
 
 Das bestehende Dashboard auf Port 18081 ist weiterhin ein lokaler interner Dienst ohne Anmeldung. Der Portaltest schützt ausschliesslich Port 18083. Er ersetzt keine Absicherung des Rechners. Browser-Cookies gelten für den Host über Portgrenzen hinweg. Nur mit vertrauenswürdigen lokalen Diensten verwenden. Keine Portfreigabe, kein öffentlicher Proxy, keine echten Konten. Die Kontendatenbank liegt im Benutzerverzeichnis unter `.musicxtream/pilot/accounts.sqlite3`. Sitzungen liegen im Arbeitsspeicher. Bestehende Browserdaten des Studios sind noch nicht pro Konto getrennt. Bereits laufende Audioverbindungen werden bei einer Sperre nicht aktiv beendet.
 
-Vor externem Betrieb fehlen insbesondere isolierte HTTPS-Zugänge für Player und Portal, zweiter Faktor für Admins, Kontoverwaltung im Portal, Protokollierung, Trennung der Benutzerdaten sowie Docker- und Ausfalltests. Das Testportal mit Strg+C beenden.
+Vor externem Betrieb fehlen insbesondere isolierte HTTPS-Zugänge für Player und Portal, Protokollierung weiterer Betriebsaktionen, Trennung der Benutzerdaten sowie Docker- und Ausfalltests. Das Testportal mit Strg+C beenden.

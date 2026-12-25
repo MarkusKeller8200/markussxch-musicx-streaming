@@ -25,3 +25,11 @@
 .portal-user :is(a[href="#admin"], aside .admin, #admin, #channelPower, #pilotMode, #pilotSave, #resumeProbe, .profiles) {
   display:none !important;
 }
+
+.accounts main { width:min(48rem,94vw); margin:2rem auto; overflow-wrap:anywhere }
+.accounts table { width:100%; text-align:left; border-collapse:collapse }
+.accounts td,.accounts th { padding:.6rem; border-bottom:1px solid #466071 }
+.accounts h2 { font-size:1.2rem; margin-top:1.6rem }
+.accounts select { display:block; width:100%; font:inherit; padding:.7rem; margin:.4rem 0 1rem;
+  border:1px solid #55677e; border-radius:.6rem; background:#0b1221; color:inherit }
+.accounts li { margin-bottom:.5rem; color:#bbc8d9 }
