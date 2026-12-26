@@ -126,6 +126,16 @@ def check(compose, env_file):
             data=json.dumps(dict(key="musicx.test",value="Testplan",revision=0))
             assert get("/api/workspace",body=data,cookie=cookie,extra=headers).status==200
             assert b"Testplan" in get("/",cookie=cookie).read()
+            event = dict(id="trial",name="News",mode="relay",source=sources[0]["name"],
+                         url=sources[0]["url"],until=sources[0]["until"],date="2027-01-04",
+                         days=[0],start=720,end=721,setName="",songs=[],
+                         intro=dict(id="a"*24,title="Intro",ms=3000),
+                         outro=dict(id="b"*24,title="Outro",ms=3000))
+            data=json.dumps(dict(key="musicx.week.v1",value=json.dumps([event]),revision=1))
+            assert get("/api/workspace",body=data,cookie=cookie,extra=headers).status==200
+            saved = get("/",cookie=cookie).read()
+            snapshot = json.loads(re.search(rb'id="portalData"[^>]*>(.*?)</script>',saved)[1])
+            assert snapshot["revision"]==2
             assert get("/api/services/player/restart",body="",cookie=cookie).status==403
             assert get("/logout",body="",cookie=cookie).status==303
             assert get("/api/session",cookie=cookie).status==401
@@ -140,7 +150,7 @@ def check(compose, env_file):
         before = int(compose("exec","-T","sender","python3","-c",
             "import json; print(json.load(open('/data/status.json'))['started_ms'])",capture=True))
         studio("up","-d","--build","--no-deps","--force-recreate","sender","dj-bridge")
-        ci_live.trial(studio,get,secret,before,root/"player",context)
+        ci_live.trial(studio,get,secret,before,root/"player",context,snapshot)
 
         # Only the disposable portal changes. Nothing is published externally.
         with env_file.open("a") as out:

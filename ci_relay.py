@@ -9,7 +9,12 @@ from queue import Queue, Empty, Full
 import time
 
 from relay_sequence import BLOCK
-from relay_slot import slot
+from datetime import date, datetime, timezone
+from contextlib import closing
+import sqlite3
+
+from relay_plan import planned
+from relay_sources import approved
 
 
 @contextmanager
@@ -103,8 +108,25 @@ def latest(source):
         thread.join(timeout=2)
 
 
-def packets(studio, folder, context, intro, news, outro):
-    reports = []
+def verify_busy(folder,snapshot):
+    # The sender refused a competing authenticated PUT while SOURCE owned the input.
+    ledger = folder.parent/"busy-log.sqlite3"
+    instant = datetime(2027,1,4,11,tzinfo=timezone.utc).timestamp()-3
+    def forbidden(_):
+        raise AssertionError("source contacted despite busy studio")
+    clips = {"a"*24:b"\x00\x12"*(BLOCK*15),"b"*24:b"\x00\x22"*(BLOCK*15)}
+    result = planned(snapshot,"trial",date(2027,1,4),ledger=ledger,clips=clips,
+                     catalog=lambda:approved(folder.parent/"relay"/"approved.json"),
+                     source=forbidden,busy=lambda:True,wall=lambda:instant)
+    assert not list(result)
+    with closing(sqlite3.connect(ledger)) as db:
+        assert db.execute("SELECT result FROM relay_log").fetchall()==[("studio_busy",)]
+    print("Active DJ retained input, competing occurrence skipped",flush=True)
+
+
+def packets(studio, folder, context, snapshot, intro, news, outro):
+    ledger = folder.parent/"relay-log.sqlite3"
+    catalog = folder.parent/"relay"/"approved.json"
     with station(folder,news) as port:
         audio = latest(receive(port,context))
         encoder = studio("exec","-T","player","ffmpeg","-v","error","-f","s16le",
@@ -112,9 +134,14 @@ def packets(studio, folder, context, intro, news, outro):
                          "-flush_packets","1","pipe:1",stream=True)
         def write():
             with encoder.stdin:
-                cue = time.monotonic()+.3
-                sequence = slot(cue+3,cue+9,intro,audio,outro,approved=lambda:True,
-                                busy=lambda:False,report=reports.append,live=True)
+                # Replay the saved Monday noon occurrence, advancing in real time.
+                epoch = datetime(2027,1,4,11,tzinfo=timezone.utc).timestamp()-3.3
+                anchor = time.monotonic()
+                providers = {"https://news.radio.example/live":audio}
+                sequence = planned(snapshot,"trial",date(2027,1,4),ledger=ledger,
+                                   clips={"a"*24:intro,"b"*24:outro},
+                                   catalog=lambda:approved(catalog),source=providers.__getitem__,
+                                   busy=lambda:False,wall=lambda:epoch+(time.monotonic()-anchor))
                 for block in sequence:
                     encoder.stdin.write(block)
                     encoder.stdin.flush()
@@ -127,7 +154,9 @@ def packets(studio, folder, context, intro, news, outro):
                         yield data
                 writer.result()
             assert encoder.wait(timeout=5)==0
-            assert reports==["interrupted"], reports
+            with closing(sqlite3.connect(ledger)) as db:
+                assert db.execute("SELECT result FROM relay_log").fetchall()==[("interrupted",)]
+            print("Persisted portal plan and station ledger OK",flush=True)
             print("Scheduled HTTPS fixture disconnected, return jingle sent",flush=True)
         finally:
             audio.close()

@@ -12,6 +12,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Der Labortest liest einen gespeicherten Sendetermin und protokolliert Ausfälle. Nach einem Neustart wird derselbe Termin am selben Tag übersprungen. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Unter «Live-Eingänge» kannst du mit drei Prüftönen testen, ob dein DJ-Programm im Hörerstream ankommt. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Der lokale DJ-Eingang reicht den Ton an den abgeschirmten Sender weiter. Der Test prüft beide Eingangsarten am selben Hörerstream. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)
 - Eine eigene HTTPS-Testquelle prüft die automatische Rückkehr bei Verbindungsabbruch. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
