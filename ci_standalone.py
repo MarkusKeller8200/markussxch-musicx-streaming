@@ -17,9 +17,11 @@ def check(root):
     env = ".env.standalone"
     subprocess.run([sys.executable,"publish_plan.py","--keys",env],cwd=root,check=True)
 
-    def compose(*args, data=None, capture=False):
-        return subprocess.run(["docker","compose","-p",project,"--env-file",env,
-                               "-f","compose.standalone.yaml",*args],cwd=root,input=data,
+    def compose(*args, data=None, capture=False, stream=False):
+        cmd = ["docker","compose","-p",project,"--env-file",env,"-f","compose.standalone.yaml",*args]
+        if stream:
+            return subprocess.Popen(cmd,cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        return subprocess.run(cmd,cwd=root,input=data,
                               stdout=subprocess.PIPE if capture else None,check=True,timeout=480).stdout
 
     def get(port,path):

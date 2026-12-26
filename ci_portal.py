@@ -140,7 +140,7 @@ def check(compose, env_file):
         before = int(compose("exec","-T","sender","python3","-c",
             "import json; print(json.load(open('/data/status.json'))['started_ms'])",capture=True))
         studio("up","-d","--build","--no-deps","--force-recreate","sender","dj-bridge")
-        ci_live.trial(studio,get,secret,before)
+        ci_live.trial(studio,get,secret,before,root/"player",context)
 
         # Only the disposable portal changes. Nothing is published externally.
         with env_file.open("a") as out:
