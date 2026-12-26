@@ -33,6 +33,7 @@ Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehle
 
 ### Behoben
 
+- Der Testsender zählt vorgesehene Standardblenden bei unsicherem Beat oder unpassendem Tempo nicht mehr als technische Fehler. [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198)
 - Beim Übernehmen der lokalen Vorschau bleibt die Messquelle erhalten. Falls sie fehlt, musst du sie neu wählen. [#95](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/95)
 - Bei fehlenden Systemdaten führt ein Link zur Dienstverwaltung. Ein aktiver Testsender oder eine lokal registrierte adaptive Engine sperrt den Dashboard-Neustart. [#98](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/98)
 - Die Dienstverwaltung zeigt die Wiederverbindung und verhindert weitere Aufträge während eines Neustarts. [#99](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/99)
