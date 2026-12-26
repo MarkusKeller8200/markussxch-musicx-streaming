@@ -16,11 +16,11 @@ Die Dauertests für NAS und VPS melden fehlende Hörerlast, Lücken im Playersta
 
 **DJ-Sets im Browser** · Du kannst einen [einzelnen Termin für den Standalone-Controller exportieren](docs/AUTO-DJ.md#einen-sendeblock-an-den-standalone-controller-übergeben). Bei «Quelle» TagStudioSX oder DJ.Studio wählen und die M3U8-Datei importieren. Gespeicherte Sets lassen sich direkt im Wochenplan vorhören. [Formate und Grenzen](docs/SCHNITTSTELLEN.md#playlist-import). Der Wochenplan zeigt, wie viel Zeit nach dem Set bleibt. Öffne ein Set erneut, wenn ein fehlender Titel wieder in der Bibliothek ist. Die Mixmarken bleiben erhalten. Nach dem Neuladen kannst du die letzte Änderung rückgängig machen, sofern der Browser genug Speicher hat. [Prüfanleitung](docs/pruefung/DJ-SETS-060.md).
 
-[Versionen in Einfacher Sprache](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) · [0.6.0 testen](docs/pruefung/DJ-SETS-060.md) · Listen importieren, Sets vorhören und Sendungen planen.
+[Versionen in Einfacher Sprache](https://markuskeller8200.github.io/markussxch-musicx-streaming/#versionen) · [0.7.0 testen](docs/pruefung/BETRIEB-070.md) · Hilfe öffnen, Sender überwachen und Ausfälle prüfen.
 
 **Seit 0.4.0** · Die Musikbibliothek zeigt importierte Titel auch dann an, wenn der lokale Analysespeicher nicht lesbar ist. Nach einem fehlerhaften Eintrag kannst du die betroffene Datei mit «Audio prüfen» erneut analysieren. Die Originaldatei bleibt unverändert.
 
-**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) wurden am 25.12.2026 zunächst auf 0.5.0 und anschliessend auf 0.6.0 verschoben. Beide Tests sind jetzt in [0.7.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/9) eingeplant. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
+**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) wurden am 25.12.2026 zunächst auf 0.5.0 und anschliessend auf 0.6.0 verschoben. Beide Tests sind jetzt in [0.8.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/10) eingeplant. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
 
 Im isolierten [Netzwerktest](docs/pruefung/BETRIEB-070.md) verliert nur der Test-Controller seine Verbindung. Der Sender muss zwei Titel weiterspielen und seine Ereignisse später übermitteln.
 
@@ -34,7 +34,7 @@ Im isolierten [Netzwerktest](docs/pruefung/BETRIEB-070.md) verliert nur der Test
 
 **[Betreiberangaben und Sendermarke](docs/SENDERANGABEN.md)** · Öffentlich sichtbare Texte, Logo und Farben lokal pflegen. Den Stand vor der Freigabe in «Hilfe & Info» und auf der Infoseite des Players prüfen.
 
-**[Version 0.6.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.6.0)** · [Standalone installieren und testen](docs/plan/STANDALONE.md) · [API v1](docs/API.md) · Im Dashboard zeigt «Hilfe & Info» Version, Änderungen und Lizenzen.
+**[Version 0.7.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/releases/tag/v0.7.0)** · [Standalone installieren und testen](docs/plan/STANDALONE.md) · [API v1](docs/API.md) · Im Dashboard zeigt «Hilfe & Info» Version, Änderungen und Lizenzen.
 
 Bisher MusiCX Streaming · [Wortmarke und Gestaltung](docs/BRANDING.md) · [Self-Hosting, NAS und VPS (Konzept)](docs/KONZEPT-SELF-HOSTING.md)
 
