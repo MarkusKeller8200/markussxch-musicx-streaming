@@ -8,6 +8,8 @@
 
 26.12.2026 · [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198) · [Mixvergleich](pruefung/MIXVERGLEICH-070.md) unter Windows mit 45 planmässigen Mixpunkten. NAS und Hörtest bleiben offen.
 
+26.12.2026 · [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198) · Drei A/B-Paare mit Prüftönen erzeugt. Der Effektivpegel der einfachen Blende lag 1,76 dB tiefer. Persönliche Hörbewertung und Zielhardware bleiben offen.
+
 25.12.2026 · **0.7.0** · [#95](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/95), [#98](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/98), [#99](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/99) · Admin und Monitoring mit simuliertem Verbindungsabbruch und gesperrtem Neustart getestet. Im Windows-Pilot die Wiederverbindung in einer Sendepause prüfen.
 
 26.12.2026 · [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67) · Leere Icecast-Einträge ohne Quelldaten verdecken den gestarteten Smart-Stream nicht mehr. Ein aktiver Sender behält Vorrang. Der 48-Stunden-Test steht aus.

@@ -49,7 +49,7 @@ def render(folder, mode, pair, old, new):
     return simple(old,new),"fallback"
 
 
-def compare(root,entries,mode):
+def compare(root,entries,mode,write=None):
     tail=b""
     rows=[]
     length=0
@@ -70,6 +70,8 @@ def compare(root,entries,mode):
         while True:
             try:
                 block=next(stream)
+                if write is not None:
+                    write(block)
                 result.update(block)
                 length+=len(block)
             except StopIteration as stop:
@@ -84,7 +86,7 @@ def compare(root,entries,mode):
                 cache_bytes=sum(f.stat().st_size for f in root.glob("*.pcm")))
 
 
-def run(root, profile=False):
+def fixture(root):
     pilot_fixture.generate(root)
     keys={name:str(i)*48 for i,name in enumerate(("worker","sender","admin"))}
     data=root/"data"
@@ -101,6 +103,11 @@ def run(root, profile=False):
     # Include one short transition to exercise the live branch of hybrid mode.
     entries[0]["overlap_next_ms"]=min(2000,entries[0]["overlap_next_ms"])
     entries[-1]["overlap_next_ms"]=0
+    return data,entries
+
+
+def run(root, profile=False):
+    data,entries=fixture(root)
     rows=[]
     for mode in ("live","prepare","prepared","hybrid","simple"):
         if profile:

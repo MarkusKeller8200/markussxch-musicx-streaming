@@ -48,6 +48,7 @@ Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehle
 - Eine optionale Prüfung unterscheidet kurze Pausen, Stille und Verbindungsabbrüche. [#48](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/48)
 - Die Titelhistorie trennt beobachtete Wechsel vom Sendeplan und vermeidet doppelte Einträge bei einem Neustart des Dashboards. [#50](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/50)
 - Der Mixvergleich misst auf Wunsch CPU, Arbeitsspeicher und den Beginn jeder Blende. [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198)
+- Drei Hörproben vergleichen die einfache Blende mit dem Live-Mix. [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198)
 - Die Statistik zeigt die Verbindungen zum lokalen Player und die internen Prüfverbindungen getrennt an. [#51](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/51)
 
 ## [0.6.0] – 2026-12-25
