@@ -1,0 +1,145 @@
+import base64
+import io
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+
+import live_input
+import live_profiles
+import station_node
+from radio_files import decoder
+
+
+class Studio(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.feed = live_input.Feed(self.root/"live.json")
+        self.email = "studio@radio.example"
+        self.secret = live_profiles.enrol(self.root,self.email,"local")
+        self.keys = self.root/"sender.json"
+        self.token = "Basic "+base64.b64encode(("source:"+self.secret).encode()).decode()
+
+    def test_help(self):
+        other = live_profiles.enrol(self.root,"other@radio.example","second")
+        with patch.dict(os.environ,MXT_DJ_PROFILES=str(self.root/"portal/profiles.json"),
+                        MXT_DJ_HOST="127.0.0.1",MXT_DJ_PORT="18091"):
+            html = live_profiles.page(self.email)
+            self.assertIn("127.0.0.1",html)
+            self.assertIn("/local.mp3",html)
+            self.assertNotIn("second",html)
+            self.assertNotIn(other,html)
+            self.assertNotIn(self.secret,html)
+            self.assertIn("DJ-Profil",live_profiles.page("unknown@radio.example"))
+            os.environ.update(MXT_DJ_HOST="studio.radio.example",MXT_DJ_PORT="30000")
+            remote = live_profiles.page("other@radio.example")
+            for value in ["studio.radio.example","30000","/second.mp3","VirtualDJ","Mixxx"]:
+                self.assertIn(value,remote)
+            self.assertNotIn("/local.mp3",remote)
+            os.environ["MXT_DJ_PORT"] = ""
+            self.assertIn("MXT_DJ_PORT",live_profiles.page(self.email))
+
+    def test_revoke(self):
+        self.assertTrue(live_input.authorised("/local.mp3",self.token,self.keys))
+        self.assertFalse(live_input.authorised("/other.mp3",self.token,self.keys))
+        live_profiles.enrol(self.root,self.email,"new")
+        self.assertFalse(live_input.authorised("/local.mp3",self.token,self.keys))
+
+    def test_exact_return(self):
+        music = b"abcd"*9000
+        output = io.BytesIO()
+        quiet = bytes(live_input.BLOCK)
+        live = b"\x00\x40"*8820
+        self.feed.decode(io.BytesIO(quiet))
+        self.assertTrue(self.feed.buffer.empty())
+        self.feed.write(music[:1000],output)
+        self.feed.decode(io.BytesIO(quiet+live))
+        frames = self.feed.write(music[1000:],output)
+        self.assertEqual(output.getvalue(),music[:1000]+live+music[1000:])
+        self.assertEqual(frames,4410)
+        self.assertFalse(json.loads(self.feed.status.read_bytes())["active"])
+        node = station_node.Sender(self.root,"local")
+        node.radio.save(active=dict(events=[dict(at=1000),dict(at=2000)]),index=1,next=2000)
+        node.pause_rotation(frames)
+        restored = station_node.Sender(self.root,"local").radio.state
+        self.assertEqual(restored["index"],1)
+        self.assertEqual(restored["next"],2100)
+        self.assertEqual(restored["active"]["events"][1]["at"],2100)
+
+    def test_live_does_not_replay_expired_spot(self):
+        node = station_node.Sender(self.root,"local")
+        events = [dict(at=1000,out_ms=1000,in_ms=0,gain_db=-6,entry_id="spot0"),
+                  dict(at=2000,out_ms=5000,in_ms=0,entry_id="music1")]
+        node.radio.save(active=dict(plan=dict(revision=7),events=events),index=0,next=1000)
+        node.pause_rotation(44100*4)
+        with patch.object(node.radio,"take",return_value=None), patch("sys.stderr",io.StringIO()) as err:
+            node.take(5000)
+            self.assertEqual(json.loads(err.getvalue())["at_ms"],1000)
+        self.assertEqual(node.radio.state["index"],1)
+        self.assertEqual(node.radio.state["active"]["events"][1]["at"],5000)
+
+    def test_chunks(self):
+        self.assertEqual(b"".join(live_input.packets(io.BytesIO(b"3\r\nabc\r\n0\r\n\r\n"),True)),b"abc")
+        with self.assertRaises(ValueError):
+            list(live_input.packets(io.BytesIO(b"5\r\nab"),True))
+
+    @unittest.skipUnless(decoder(),"FFmpeg required")
+    def test_decoder_on_disconnect(self):
+        data = subprocess.check_output([decoder(),"-v","error","-f","lavfi","-i",
+            "sine=frequency=750:duration=0.7","-ar","44100","-ac","2","-b:a","192k","-f","mp3","-"])
+        request = live_input.Input.__new__(live_input.Input)
+        request.rfile = io.BytesIO(data)
+        with socket.socket() as client:
+            request.connection = client
+            request.receive(self.feed,False)
+        out = io.BytesIO()
+        self.assertGreater(self.feed.write(b"auto",out),22050)
+        self.assertTrue(out.getvalue().endswith(b"auto"))
+
+    @unittest.skipUnless(decoder(),"FFmpeg required")
+    def test_local_ingest(self):
+        data = subprocess.check_output([decoder(),"-v","error","-f","lavfi","-i",
+            "sine=frequency=750:duration=0.7","-ar","44100","-ac","2","-b:a","192k","-f","mp3","-"])
+        with live_input.ThreadingHTTPServer(("127.0.0.1",0),live_input.Input) as server:
+            server.feed = self.feed
+            server.keys = self.keys
+            thread = threading.Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            def connect(method, token, code):
+                try:
+                    sock = socket.create_connection(server.server_address,timeout=4)
+                except PermissionError:
+                    self.skipTest("Local socket access denied")
+                self.addCleanup(sock.close)
+                encoding = "Transfer-Encoding: chunked\r\n" if method=="PUT" else ""
+                sock.sendall((method+" /local.mp3 HTTP/1.0\r\n"+encoding+"Authorization: "+token+
+                              "\r\nContent-Type: audio/mpeg\r\n\r\n").encode())
+                reply = sock.makefile("rb")
+                self.assertIn(str(code).encode(),reply.readline())
+                reply.close()
+                return sock
+            try:
+                connect("SOURCE","Basic bad",401).close()
+                for verb in ("SOURCE","PUT"):
+                    sock = connect(verb,self.token,200)
+                    connect("SOURCE",self.token,409).close()
+                    if verb=="PUT":
+                        sock.sendall(("%x\r\n"%len(data)).encode()+data+b"\r\n0\r\n\r\n")
+                    else:
+                        sock.sendall(data)
+                    sock.close()
+                    self.assertTrue(self.feed.owner.acquire(timeout=6))
+                    self.feed.owner.release()
+                    out = io.BytesIO()
+                    self.assertGreater(self.feed.write(b"auto",out),22050)
+                    self.assertTrue(out.getvalue().endswith(b"auto"))
+            finally:
+                server.shutdown()
+                thread.join()

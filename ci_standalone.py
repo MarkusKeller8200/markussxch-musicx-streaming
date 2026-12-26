@@ -41,7 +41,7 @@ def check(root):
         (root/"emergency").mkdir()
         compose("up","-d","--build","--wait","core","icecast")
         # The runner may have no FFmpeg. Use the isolated image with the real decoder.
-        for filename in ("test_sender_rejoin.py", "test_signal_watch.py"):
+        for filename in ("test_sender_rejoin.py", "test_signal_watch.py", "test_live_input.py", "test_inserts.py"):
             suite = (root/"tests"/filename).read_bytes()
             compose("exec", "-T", "core", "python3", "-",
                     data=suite+b"\nfrom radio_files import decoder\nassert decoder()\nunittest.main(verbosity=2)\n")

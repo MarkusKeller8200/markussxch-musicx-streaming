@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Mixxx und VirtualDJ können im lokalen Studio den laufenden Titel pausieren. Nach der Live-Sendung geht die Musik weiter. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)
+- Unter «Live-Eingänge» findest du die Verbindungsdaten für dein DJ-Profil und kannst sie einzeln kopieren. [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Nach einer frei wählbaren Anzahl von Liedern kann eine Senderkennung erklingen. Du kannst ihre Lautstärke anpassen. [#46](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/46)
 - Für Nachrichten kannst du eine Uhrzeit und eine Priorität wählen. Der Sender protokolliert verpasste Termine. [#47](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/47)
 

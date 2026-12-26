@@ -32,6 +32,19 @@ def check(compose, env_file):
 
         def secure(*args,**kwargs):
             return compose("-f","compose.portal.yaml",*args,**kwargs)
+        from live_profiles import enrol
+        directory = root/"dj"
+        secret = enrol(directory,"tester@radio.example","test")
+        # Isolated, disposable profile. No sender credentials in the portal.
+        (directory/"portal").chmod(0o755)
+        (directory/"portal/profiles.json").chmod(0o444)
+        with env_file.open("a") as out:
+            print("MXT_DJ_DIR="+str(directory),file=out)
+        def studio(*args,**kwargs):
+            return secure("-f","compose.live.yaml",*args,**kwargs)
+        cfg = json.loads(studio("config","--format","json",capture=True))["services"]
+        ports = cfg["sender"]["ports"]
+        assert len(ports)==1 and ports[0]["host_ip"]=="127.0.0.1" and ports[0]["target"]==8091
         services=json.loads(secure("config","--format","json",capture=True))["services"]
         for name,service in services.items():
             ports=service.get("ports",[])
@@ -41,7 +54,7 @@ def check(compose, env_file):
         provision="import sys,portal;portal.Accounts(portal.DB).set_password('tester@radio.example','user',sys.stdin.read())"
         secure("run","--rm","--no-deps","-T","web","python3","-c",provision,data=password.encode())
         sender=compose("ps","-q","sender",capture=True)
-        secure("up","-d","--no-build","--no-deps","--force-recreate","web","player")
+        studio("up","-d","--no-build","--no-deps","--force-recreate","web","player")
 
         def get(path,port=18083,body=None,cookie="",extra=None):
             host="localhost" if port==18083 else "127.0.0.1"
@@ -61,7 +74,7 @@ def check(compose, env_file):
                 time.sleep(1)
         else:
             raise RuntimeError("HTTPS startup failed")
-        for path in ("/api/library","/api/status","/admin/","/accounts"):
+        for path in ("/api/library","/api/status","/admin/","/accounts","/live"):
             assert get(path).status==401
             assert get(path,18084).status in (403,404)
         for path in ("/", "/embed"):
@@ -79,7 +92,11 @@ def check(compose, env_file):
                 assert cookie.startswith("__Host-mxt=") and "Secure;" in cookie
                 cookie=cookie.split(";")[0]
             page=get("/",cookie=cookie).read()
-            assert b"portal-user" in page
+            assert b"portal-user" in page and page.count(b'href="/live"')>=2
+            profile = get("/live",cookie=cookie).read()
+            assert b"/test.mp3" in profile and b"18091" in profile and secret.encode() not in profile
+            assert get("/live-copy.js",cookie=cookie).status==200
+            print("Private DJ connection guide OK")
             assert all(token in page for token in (b"helpDialog", b"Start-MusiCX.cmd", b"radio config -q",
                                                    b"Stop-MusiCX.cmd", b"helpPreview"))
             print("HTTPS public info and installed portal guide OK")
