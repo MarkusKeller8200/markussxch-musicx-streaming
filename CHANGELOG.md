@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Nach einer frei wählbaren Anzahl von Liedern kann eine Senderkennung erklingen. Du kannst ihre Lautstärke anpassen. [#46](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/46)
+- Für Nachrichten kannst du eine Uhrzeit und eine Priorität wählen. Der Sender protokolliert verpasste Termine. [#47](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/47)
+
 ## [0.7.0] – 2026-12-26
 
 ### In Kürze
