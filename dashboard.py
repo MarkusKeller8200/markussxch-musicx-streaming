@@ -1,6 +1,7 @@
 """MusiCX monitor for the local Docker pilot."""
 import musicx_launcher as launcher
 import channel_control
+import relay_sources
 import json
 import build_info
 import station_read
@@ -598,6 +599,12 @@ class Monitor(BaseHTTPRequestHandler):
             try:
                 body, mime = json.dumps(review_summary()).encode(), "application/json"
             except (OSError, sqlite3.Error):
+                self.send_error(503)
+                return
+        elif path == "/api/relay-sources":
+            try:
+                body,mime = json.dumps(relay_sources.approved()).encode(),"application/json"
+            except (OSError,ValueError,RecursionError):
                 self.send_error(503)
                 return
         elif path == "/api/library":

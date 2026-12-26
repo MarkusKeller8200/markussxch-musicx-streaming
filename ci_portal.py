@@ -40,8 +40,14 @@ def check(compose, env_file):
         (directory/"portal/profiles.json").chmod(0o444)
         with env_file.open("a") as out:
             print("MXT_DJ_DIR="+str(directory),file=out)
+        relay = root/"relay"
+        relay.mkdir()
+        sources = [dict(name="Test",url="https://news.radio.example/live",until="2040-12-31")]
+        (relay/"approved.json").write_text(json.dumps(sources))
+        with env_file.open("a") as out:
+            print("MXT_RELAY_DIR="+str(relay),file=out)
         def studio(*args,**kwargs):
-            return secure("-f","compose.live.yaml",*args,**kwargs)
+            return secure("-f","compose.live.yaml","-f","compose.relay-plan.yaml",*args,**kwargs)
         cfg = json.loads(studio("config","--format","json",capture=True))["services"]
         assert not cfg["sender"].get("ports") and set(cfg["sender"]["networks"])=={"radio"}
         ports = cfg["dj-bridge"]["ports"]
@@ -75,7 +81,7 @@ def check(compose, env_file):
                 time.sleep(1)
         else:
             raise RuntimeError("HTTPS startup failed")
-        for path in ("/api/library","/api/status","/admin/","/accounts","/live"):
+        for path in ("/api/library","/api/status","/admin/","/accounts","/live","/api/relay-sources"):
             assert get(path).status==401
             assert get(path,18084).status in (403,404)
         for path in ("/", "/embed"):
@@ -93,6 +99,9 @@ def check(compose, env_file):
                 assert cookie.startswith("__Host-mxt=") and "Secure;" in cookie
                 cookie=cookie.split(";")[0]
             page=get("/",cookie=cookie).read()
+            assert b'id="dayRelay"' in page and b'id="weekRelay"' in page
+            assert json.load(get("/api/relay-sources",cookie=cookie))==sources
+            print("Private relay sources and planner controls OK")
             assert b"portal-user" in page and page.count(b'href="/live"')>=2
             profile = get("/live",cookie=cookie).read()
             assert b"/test.mp3" in profile and b"18091" in profile and secret.encode() not in profile

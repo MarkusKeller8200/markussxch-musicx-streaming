@@ -522,3 +522,14 @@ main#dashboard select option:disabled{color:#8899ad}
 #helpDialog button{min-height:44px;white-space:normal}
 #helpDialog a{color:#93d6ff;text-decoration:underline}
 #helpDialog p,#helpDialog pre{line-height:1.55}
+
+#week [hidden]{display:none!important}
+#week [data-profile="relay"]{--tone:#69e2ce}
+#relayPanel{margin:1rem 0;padding:1rem;background:#0b1523;border-left:3px solid #69e2ce;border-radius:8px}
+.relayFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.relayFields label{display:grid;gap:5px;min-width:0}
+.relayFields input,.relayFields select{width:100%;min-width:0;box-sizing:border-box}
+.relayUrl{grid-column:1/-1}
+#week .weekEntry[data-profile="relay"]{border-left:3px solid var(--tone);padding-left:12px}
+#week .weekEntry[data-profile="relay"]>div{overflow-wrap:anywhere}
+@media(max-width:600px){.relayFields{grid-template-columns:1fr}}

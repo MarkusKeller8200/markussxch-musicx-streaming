@@ -14,6 +14,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - Unter «Live-Eingänge» kannst du mit drei Prüftönen testen, ob dein DJ-Programm im Hörerstream ankommt. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Der lokale DJ-Eingang reicht den Ton an den abgeschirmten Sender weiter. Der Test prüft beide Eingangsarten am selben Hörerstream. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)
+- Fremdstreams lassen sich mit Start, Ende, freigegebener URL und zwei Pflicht-Jingles als Entwurf planen. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Die Prüfung der persönlichen DJ-Hilfe erkennt veraltete Profile nach einer Änderung. [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Mixxx und VirtualDJ können im lokalen Studio den laufenden Titel pausieren. Nach der Live-Sendung geht die Musik weiter. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)
 - Unter «Live-Eingänge» findest du die Verbindungsdaten für dein DJ-Profil und kannst sie einzeln kopieren. [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)

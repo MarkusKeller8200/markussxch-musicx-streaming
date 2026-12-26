@@ -177,6 +177,12 @@ class PortalTest(unittest.TestCase):
         self.assertIn("401 Unauthorized", change("disabled",3004))
         self.assertEqual(self.accounts.lookup(target)[0],"user")
 
+    def test_relay_source_visibility(self):
+        self.assertIn("401 Unauthorized",self.request("/api/relay-sources"))
+        with patch.dict("os.environ",MXT_RELAY_FILE=""):
+            self.assertTrue(self.request("/api/relay-sources",self.sign_in()).endswith("[]"))
+        self.assertFalse(portal.allowed("user","POST","/api/relay-sources"))
+
     def test_user_matrix(self):
         for path in ["/api/library", "/api/monitor", "/api/probes", "/api/status", "/api/audio/"+"a"*24]:
             self.assertTrue(portal.allowed("user", "GET", path))

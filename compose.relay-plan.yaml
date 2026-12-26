@@ -1,0 +1,7 @@
+# Read-only approval list for the dashboard or HTTPS portal. No external ingestion.
+services:
+  web:
+    environment:
+      MXT_RELAY_FILE: /run/relay/approved.json
+    volumes:
+      - "${MXT_RELAY_DIR:?Set MXT_RELAY_DIR}:/run/relay:ro"
