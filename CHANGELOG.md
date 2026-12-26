@@ -14,6 +14,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Admins können einen Pilotplan freigeben und zurückziehen. Das Portal erstellt dafür WAV-Kopien der Jingles. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Der Testsender wählt den nächsten freigegebenen Termin nach der Zürcher Uhrzeit und liest beide Jingles aus WAV-Dateien. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Der Labortest liest einen gespeicherten Sendetermin und protokolliert Ausfälle. Nach einem Neustart wird derselbe Termin am selben Tag übersprungen. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Unter «Live-Eingänge» kannst du mit drei Prüftönen testen, ob dein DJ-Programm im Hörerstream ankommt. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)

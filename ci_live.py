@@ -76,8 +76,9 @@ def trial(studio, get, secret, before, folder, context, snapshot, publish_trial)
     first = tone(970)
     from ci_relay import write_clip
     relay = folder.parent/"relay"
-    write_clip(relay/("a"*24+".wav"),raw_tone(820))
-    write_clip(relay/("b"*24+".wav"),raw_tone(1540))
+    (relay/"clips").mkdir()
+    write_clip(relay/"clips"/("a"*24+".wav"),raw_tone(820))
+    write_clip(relay/"clips"/("b"*24+".wav"),raw_tone(1540))
     news = raw_tone(530)+raw_tone(1250)
     target = publish_trial()
     time.sleep(max(0,target-time.time()-23))

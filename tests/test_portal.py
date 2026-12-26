@@ -177,6 +177,62 @@ class PortalTest(unittest.TestCase):
         self.assertIn("401 Unauthorized", change("disabled",3004))
         self.assertEqual(self.accounts.lookup(target)[0],"user")
 
+    def test_operator_release_and_withdraw(self):
+        from ci_relay import write_clip
+        from relay_sequence import BLOCK
+        import hashlib
+        import re
+        folder = self.accounts.path.parent
+        root = folder/"relay"
+        root.mkdir()
+        (root/"clips").mkdir()
+        catalog = root/"approved.json"
+        output = folder/"schedule.json"
+        source = dict(name="<Studio>",url="https://news.radio.example/live",until="2099-12-31")
+        catalog.write_text(json.dumps([source]))
+        item = dict(id="one",mode="relay",date="",days=[0],start=720,end=725,
+                    intro=dict(id="a"*24,ms=100),outro=dict(id="b"*24,ms=100),
+                    source=source["name"],url=source["url"],until=source["until"])
+        self.assertIn("401 Unauthorized",self.request("/relay"))
+        user = self.sign_in()
+        self.assertIn("403 Forbidden",self.request("/relay",user))
+        self.assertIn("403 Forbidden",self.request("/relay",user,{}))
+        self.accounts.change(self.name,"admin")
+        cookie = self.sign_in()
+        token = cookie.split("=",1)[1]
+        with patch.dict("os.environ",MXT_RELAY_OUT="",MXT_RELAY_FILE=str(catalog)):
+            self.assertIn("404 Not Found",self.request("/relay",cookie))
+        with patch.dict("os.environ",MXT_RELAY_OUT=str(folder),MXT_RELAY_FILE=str(catalog)):
+            self.accounts.workspace(token,dict(key="musicx.week.v1",revision=0,value=json.dumps([item])))
+            self.assertIn('href="/relay"',self.request("/",cookie))
+            html = self.request("/relay",cookie)
+            self.assertIn("&lt;Studio&gt;",html)
+            self.assertNotIn("<Studio>",html)
+            form = dict(session=hashlib.sha256(token.encode()).hexdigest(),action="release",
+                        revision="1",version="none")
+            self.assertIn("403 Forbidden",self.request("/relay",cookie,{**form,"session":"bad"}))
+            self.assertIn("409 Conflict",self.request("/relay",cookie,{**form,"revision":"0"}))
+            self.assertIn("400 Bad Request",self.request("/relay",cookie,form))
+            self.assertFalse(output.exists())
+            for letter in ("a","b"):
+                write_clip(root/"clips"/(letter*24+".wav"),letter.encode()*BLOCK)
+            self.assertIn("303 See Other",self.request("/relay",cookie,form))
+            saved = json.loads(output.read_text())[0]
+            self.assertEqual(saved["id"],"one")
+            self.assertNotEqual(saved["intro"]["id"],"a"*24)
+            self.assertTrue((folder/"clips"/(saved["intro"]["id"]+".wav")).exists())
+            self.assertIn("409 Conflict",self.request("/relay",cookie,form))
+            catalog.unlink()
+            html = self.request("/relay",cookie)
+            self.assertIn("Freigabe zurückziehen",html)
+            current = re.search(r'name="version" value="([a-f0-9]+)"',html)[1]
+            form.update(action="withdraw",version=current)
+            self.assertIn("303 See Other",self.request("/relay",cookie,form))
+            self.assertFalse(output.exists())
+            events = self.accounts.manage(token)[2]
+            self.assertTrue(any("Pilotplan freigeben" in row[-1] for row in events))
+            self.assertTrue(any("Pilotplan zurückziehen" in row[-1] for row in events))
+
     def test_relay_source_visibility(self):
         self.assertIn("401 Unauthorized",self.request("/api/relay-sources"))
         with patch.dict("os.environ",MXT_RELAY_FILE=""):
