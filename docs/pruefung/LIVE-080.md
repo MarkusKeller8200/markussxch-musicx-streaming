@@ -17,7 +17,7 @@ Voraussetzung ist das [lokale HTTPS-Portal](PORTAL-060.md) mit einem persönlich
 docker compose --env-file .env.standalone -f compose.standalone.yaml -f compose.portal.yaml -f compose.live.yaml up -d --build
 ```
 
-Der Port ist nur an die lokale Adresse 127.0.0.1 gebunden. `MXT_DJ_PORT` legt den lokalen Port fest (Standard 18091). Der Sender spricht intern auf 8091. Die Anmeldung über den Icecast-Eingang erfolgt ohne eigene Transportverschlüsselung. Verwende für entfernte Tests einen geschützten Tunnel. Öffne den Eingang nicht zum Internet. Bei abweichender Zuordnung setzt die Studioleitung `MXT_DJ_HOST` und `MXT_DJ_PUBLIC_PORT` auf die aus Sicht des DJs erreichbaren Werte. Nach Umgebungsänderungen die Compose-Konfiguration erneut anwenden. Die Seite lädt Profile bei jedem Aufruf neu.
+Der Port ist nur an die lokale Adresse 127.0.0.1 gebunden. `MXT_DJ_PORT` legt den lokalen Port fest (Standard 18091). Der Dienst `dj-bridge` verbindet diesen Port ausschliesslich mit `sender:8091`. Er erhält keine Profil- oder Schlüsseldateien. Der Sender bleibt im internen Netz. Die Anmeldung über den Icecast-Eingang erfolgt ohne eigene Transportverschlüsselung. Verwende für entfernte Tests einen geschützten Tunnel. Öffne den Eingang nicht zum Internet. Bei abweichender Zuordnung setzt die Studioleitung `MXT_DJ_HOST` und `MXT_DJ_PUBLIC_PORT` auf die aus Sicht des DJs erreichbaren Werte. Nach Umgebungsänderungen die Compose-Konfiguration erneut anwenden. Die Seite lädt Profile bei jedem Aufruf neu.
 
 ## Sendung testen
 
@@ -32,3 +32,11 @@ Der Port ist nur an die lokale Adresse 127.0.0.1 gebunden. `MXT_DJ_PORT` legt de
 - Der laufende Plan verschiebt sich um die Live-Dauer. Vollständig abgelaufene Termine werden beim Erreichen übersprungen und protokolliert. Eine neue Planrevision kann am nächsten Titelwechsel übernehmen. Für eine sekundengenaue Nachricht während einer Live-Sendung ist der DJ verantwortlich.
 - [Verbindungshilfe #128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128) nutzt die angemeldete Identität. Das Portal zeigt keine Passwörter. Die Statusanzeige bezieht sich auf den ganzen Sender.
 - Automatisierte Prüfungen decken MP3-Dekodierung, Stille, Unterbrechung, konkurrierende Quellen, abgelaufene Termine und die persönliche Hilfe ab. Offen bleiben die Hörproben mit beiden DJ-Programmen und der Test auf einem echten VPS. Die simulierte Adressänderung ersetzt diesen Test nicht.
+
+## Automatischer Test vom Eingang bis zum Hörer
+
+Im isolierten Linux-Test startet `ci_standalone.py` ein temporäres Studio. Das Portal zeigt nach einem Profilwechsel beim nächsten Aufruf den neuen Mount. Der Test meldet sich anschliessend mit diesem Profil am lokalen Eingang an. Beide Verbindungen gehen durch die Brücke an den Sender.
+
+`ci_live.py` öffnet einmal den HTTPS-Hörerstream. Im dekodierten Ton müssen nacheinander Musik aus dem Testplan (440 oder 660 Hz), 970 Hz über SOURCE, erneut der Testplan, 1250 Hz über PUT und zum Schluss wieder der Testplan messbar sein. Für jede Phase wird eine Sekunde geprüft. Ein Abbruch des Hörerstreams lässt die Prüfung fehlschlagen.
+
+Dieser Versuch verwendet synthetische Quellen. Für die Abnahme mit den echten DJ-Programmen bleiben [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) und [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) offen. Der Vergleich des lokalen Profils mit der VPS-Installation gehört zu [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128).

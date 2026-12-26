@@ -5,6 +5,17 @@ services:
       MXT_LIVE_KEYS: /run/dj/sender.json
     volumes:
       - "${MXT_DJ_DIR:?Set MXT_DJ_DIR}:/run/dj:ro"
+  dj-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile.standalone
+    command: ["python3","dj_bridge.py"]
+    depends_on: [sender]
+    restart: unless-stopped
+    networks: [radio, front]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     ports:
       - "127.0.0.1:${MXT_DJ_PORT:-18091}:8091"
   web:
