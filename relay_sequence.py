@@ -10,7 +10,7 @@ def audible(data):
     return any(abs(v[0])>128 for v in struct.iter_unpack("<h",data))
 
 
-def transition(intro, source, outro, frames, cancelled=lambda:False, report=lambda reason:None):
+def transition(intro, source, outro, frames, cancelled=lambda:False, report=lambda reason:None, before_intro=lambda:True, live=False):
     """Yield announcement, bounded live audio and return. Never announce an absent source."""
     for clip in (intro,outro):
         if not isinstance(clip,bytes) or not 0<len(clip)<=120*RATE*4 or len(clip)%4 or not audible(clip):
@@ -31,7 +31,7 @@ def transition(intro, source, outro, frames, cancelled=lambda:False, report=lamb
     if not valid(first) or not audible(first):
         report("no_signal")
         return
-    if cancelled():
+    if cancelled() or not before_intro():
         report("cancelled_before_start")
         return
     for offset in range(0,len(intro),BLOCK):
@@ -40,6 +40,13 @@ def transition(intro, source, outro, frames, cancelled=lambda:False, report=lamb
     silence = 0
     reason = "completed"
     data = first
+    if live:
+        # The preflight sample predates the announcement. Resume at the live edge.
+        try:
+            data = next(iterator)
+        except (StopIteration,OSError,ValueError):
+            reason = "interrupted"
+            left = 0
     while left:
         if cancelled():
             reason = "cancelled"

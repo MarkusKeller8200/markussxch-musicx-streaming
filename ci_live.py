@@ -16,6 +16,8 @@ def verify(samples, relay=False):
     for offset in range(0,len(samples)-7999,2000):
         part = samples[offset:offset+8000]
         hz = sum(a<=0<b for a,b in zip(part,part[1:]))
+        if relay and len(matched)==4 and abs(hz-530)<12 and max(part)-min(part)>500:
+            raise AssertionError("Stale audio from the announcement reached the listener")
         if max(part)-min(part)>500 and any(abs(hz-f)<12 for f in targets[len(matched)]):
             matched.append(hz)
             if len(matched)==len(targets):
@@ -31,19 +33,21 @@ def submit(method, secret, data):
                       f"{extra}Content-Type: audio/mpeg\r\n\r\n").encode())
         with sock.makefile("rb") as reply:
             assert b" 200 " in reply.readline(256), "DJ input unavailable"
-            for pos in range(0,len(data),2400):
-                packet = data[pos:pos+2400]
+            live = not isinstance(data,bytes)
+            chunks = data if live else (data[i:i+2400] for i in range(0,len(data),2400))
+            for packet in chunks:
                 if method=="PUT":
                     packet = ("%x\r\n"%len(packet)).encode()+packet+b"\r\n"
                 sock.sendall(packet)
-                time.sleep(.1)
+                if not live:
+                    time.sleep(.1)
             if method=="PUT":
                 sock.sendall(b"0\r\n\r\n")
             sock.shutdown(socket.SHUT_WR)
             reply.read(2048)
 
 
-def trial(studio, get, secret, before):
+def trial(studio, get, secret, before, folder, context):
     # Do not open the listener while Liquidsoap is covering a sender restart.
     for _ in range(45):
         current = studio("exec","-T","sender","python3","-c",
@@ -58,22 +62,13 @@ def trial(studio, get, secret, before):
         return studio("exec","-T","player","ffmpeg","-v","error","-f","lavfi","-i",
                       f"sine=frequency={hz}:duration=4","-ar","44100","-ac","2",
                       "-b:a","192k","-f","mp3","pipe:1",capture=True)
-    from relay_sequence import BLOCK, RATE, transition
+    from ci_relay import packets
     def raw_tone(hz):
         return studio("exec","-T","player","ffmpeg","-v","error","-f","lavfi","-i",
                       f"sine=frequency={hz}:duration=3","-ar","44100","-ac","2",
                       "-f","s16le","pipe:1",capture=True)
-    def interrupted():
-        news = raw_tone(1250)
-        for offset in range(0,len(news),BLOCK):
-            yield news[offset:offset+BLOCK]
-        raise TimeoutError
-    reports = []
-    pcm = b"".join(transition(raw_tone(820),interrupted(),raw_tone(1540),6*RATE,report=reports.append))
-    assert reports==["interrupted"]
     first = tone(970)
-    second = studio("exec","-T","player","ffmpeg","-v","error","-f","s16le","-ar","44100",
-                    "-ac","2","-i","pipe:0","-b:a","192k","-f","mp3","pipe:1",data=pcm,capture=True)
+    second = packets(studio,folder,context,raw_tone(820),raw_tone(530)+raw_tone(1250),raw_tone(1540))
     with get("/musicx.mp3",18084) as listener:
         assert listener.status==200
         audio = bytearray(listener.read(48000))
