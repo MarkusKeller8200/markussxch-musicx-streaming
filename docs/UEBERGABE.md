@@ -2,7 +2,9 @@
 
 26.12.2026 · **0.8.0** · [PR #246](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/246) ist integriert. Der [durchgehende Audiotest](pruefung/LIVE-080.md) ergänzt die getrennten Prüfungen von Eingang und Player. Offen bleiben Mixxx [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71), VirtualDJ [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) und das VPS-Profil [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128).
 
-Für [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248) nutzt die DJ-Anmeldung nun scrypt und eine verdeckte Eingabe. Vorhandene DJ-Profile aus dem ersten Pilotstand müssen neu eingerichtet werden. Bestätigung der Befunde durch den nächsten Scan auf main ausstehend.
+Für [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248) nutzt die DJ-Anmeldung nun scrypt und eine verdeckte Eingabe. Vorhandene DJ-Profile aus dem ersten Pilotstand müssen neu eingerichtet werden. Der [CodeQL-Lauf auf main](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/actions/runs/51934855275) nach [PR #249](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/249) hat beide Issues geschlossen.
+
+Die [geführte Hörprobe](pruefung/LIVE-080.md#geführte-hörprobe) erkennt pro DJ-Programm eine eigene Folge von drei Prüftönen. Der Wechsel zwischen lokalem und abweichendem Hostnamen und Port wird im isolierten HTTPS-Portal geprüft. Auf diesem Windows-Arbeitsplatz sind Docker-Zugriff und lokale Socket-Verbindungen für die Testumgebung gesperrt.
 
 **[0.11.0 – Abschliessende Infrastruktur- und Dauertests](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/15)** · Nach 0.10.0 stehen diese fünf Prüfungen an.
 

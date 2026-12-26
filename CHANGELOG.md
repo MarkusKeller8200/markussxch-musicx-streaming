@@ -12,6 +12,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Unter «Live-Eingänge» kannst du mit drei Prüftönen testen, ob dein DJ-Programm im Hörerstream ankommt. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Der lokale DJ-Eingang reicht den Ton an den abgeschirmten Sender weiter. Der Test prüft beide Eingangsarten am selben Hörerstream. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)
 - Die Prüfung der persönlichen DJ-Hilfe erkennt veraltete Profile nach einer Änderung. [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Mixxx und VirtualDJ können im lokalen Studio den laufenden Titel pausieren. Nach der Live-Sendung geht die Musik weiter. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)

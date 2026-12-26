@@ -54,7 +54,7 @@ def page(email, status=Path("/state/live.json")):
     head = ('<!doctype html><html lang="de-CH"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>Live-Eingänge · MusiCXtream</title><link rel="stylesheet" href="/portal.css">'
-            '<body class="portal-login"><main><a href="/#dashboard">← Zurück zum Studio</a>'
+            '<body class="portal-login dj-page"><main><a href="/#dashboard">← Zurück zum Studio</a>'
             '<h1>Live-Eingänge</h1>')
     missing = []
     if not mount:
@@ -81,12 +81,25 @@ def page(email, status=Path("/state/live.json")):
     content = head+f'<p><strong>{info}</strong> · <a href="/live">Status aktualisieren</a></p>'
     content += ('<p>Wähle dein Programm. Kopiere jeden Wert einzeln. Verwende dein persönliches '
                 'Sendepasswort von der Studioleitung. Dein Portalpasswort bleibt im Portal.</p>')
+    content += '<section class="dj-fields">'
     for title,fields in groups:
         content += f"<details><summary>{title}</summary>"
         for label,value in fields:
             content += f'<label>{label}<input readonly value="{escape(value)}"></label><button type="button">Kopieren</button>'
         content += "</details>"
-    return content+"""<p>Bitrate in kbit/s, Stereo mit 44,1 kHz. Beschreibung, Genre und Website leer lassen. Öffentliche Verzeichnisse deaktivieren.</p>
+    return content+"""</section><p>Bitrate in kbit/s, Stereo mit 44,1 kHz. Beschreibung, Genre und Website leer lassen. Öffentliche Verzeichnisse deaktivieren.</p>
+<section class="dj-check" aria-labelledby="check-title">
+<h2 id="check-title">Hörprobe im Teststudio</h2>
+<p>Die Testdatei enthält drei leise Prüftöne. Sie sind für alle Hörer hörbar, sobald du sie sendest. Teste nur im geschlossenen Studio mit Kopfhörern.</p>
+<label for="dj-app">DJ-Programm</label>
+<select id="dj-app"><option>Mixxx</option><option>VirtualDJ</option></select>
+<button id="dj-file" type="button">Testdatei speichern · WAV · 6 Sekunden</button>
+<ol><li>Lade die Datei in das gewählte Programm. Lass das Tempo unverändert.</li>
+<li>Starte hier die Hörprobe und warte auf die laufende Musik.</li>
+<li>Verbinde dein DJ-Programm und spiele die Datei sofort ab. Nach drei Sekunden Stille trennt der Sender die Verbindung. Beende danach die Übertragung. Lass diese Seite geöffnet.</li></ol>
+<button id="dj-start" type="button">Hörprobe starten</button>
+<p id="dj-result" role="status">Bereit. Die Prüfung hört nur den Hörerstream ab.</p>
+</section><h2>Übernahme und Rückgabe</h2>
 <ol><li>Teste zuerst im isolierten Studio. Bereite den Ton vor und starte die Übertragung im DJ-Programm. Hörbarer Ton übernimmt automatisch den Stream.</li>
 <li>Aktualisiere den Status und kontrolliere den Ton im bisherigen Player mit Kopfhörern. Vermeide Rückkopplungen.</li>
 <li>Beende die Übertragung im DJ-Programm. Prüfe, ob das Lied an der pausierten Stelle weiterläuft.</li></ol>

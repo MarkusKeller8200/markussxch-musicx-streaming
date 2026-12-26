@@ -1825,3 +1825,40 @@ test("offline help searches in place and copies only the edited report",async()=
  assert.equal(open,false);
  assert.equal(ctx.location.hash,"#week");
 });
+
+test("live check recognises each WAV sequence only in its own order",()=>{
+ const {testWave,detector}=require("../dashboard/live-copy.js");
+ for (const app of ["Mixxx","VirtualDJ"]) {
+  const raw=Buffer.from(testWave(app));
+  assert.equal(raw.toString("ascii",0,4),"RIFF");
+  assert.equal(raw.readUInt32LE(24),44100);
+  assert.equal(raw.readUInt32LE(40),44100*6*2);
+  const check=detector(app), other=detector(app==="Mixxx"?"VirtualDJ":"Mixxx");
+  let stage=0, wrong=0;
+  for(let second=0;second<6;second++){
+   let crosses=0;
+   for(let i=second*44100;i<(second+1)*44100-1;i++){
+    if(raw.readInt16LE(44+i*2)<=0 && raw.readInt16LE(46+i*2)>0) crosses++;
+   }
+   const bins=new Float32Array(2048).fill(-100);
+   bins[Math.round(crosses/11)]=-30;
+   for(let t=0;t<1000;t+=100){
+    stage=check(bins,11,second*1000+t);
+    wrong=other(bins,11,second*1000+t);
+   }
+  }
+  assert.equal(stage,3);
+  assert.ok(wrong<3);
+ }
+});
+test("live check rejects quiet signals, short peaks and gaps",()=>{
+ const {detector}=require("../dashboard/live-copy.js");
+ const check=detector("Mixxx"), bins=new Float32Array(2048).fill(-100);
+ bins[97]=-75;
+ for(let t=0;t<1200;t+=100) assert.equal(check(bins,10,t),0);
+ bins[97]=-20;
+ assert.equal(check(bins,10,1200),0);
+ for(let t=2000;t<2700;t+=100) assert.equal(check(bins,10,t),0);
+ assert.equal(check(bins,10,2700),1);
+ assert.equal(check(bins,10,3900),0);
+});

@@ -35,3 +35,18 @@
 .accounts li { margin-bottom:.5rem; color:#bbc8d9 }
 
 .portal-error{position:fixed;inset:0 0 auto;z-index:10000;background:#7e1824;color:white;padding:1rem;text-align:center}
+
+.dj-page { padding:1.5rem 0; box-sizing:border-box }
+.dj-page main { width:min(45rem,94vw) }
+.dj-page h2 { font-size:1.14rem }
+.dj-page li { margin:.45rem 0 }
+.dj-fields details { margin-bottom:.7rem; padding:.85rem; border:1px solid #385069; border-radius:.7rem }
+.dj-fields summary { cursor:pointer; font-weight:650; color:#86ecdd }
+.dj-fields details[open] summary { margin-bottom:1rem }
+.dj-fields input { margin-bottom:.35rem }
+.dj-fields button { width:auto; font-size:.85rem; padding:.45rem .8rem }
+.dj-check { padding:1rem; background:#081222; border-radius:1rem; border:1px solid #31516b }
+.dj-check h2 { margin-top:0 }
+.dj-check select { display:block; width:100%; padding:.7rem; margin:.35rem 0 .8rem; font:inherit; border-radius:.5rem }
+.dj-check #dj-file { background:transparent; color:#7eead8; border-color:#477975 }
+.dj-check #dj-result { margin:0; color:#8bf0dd }
