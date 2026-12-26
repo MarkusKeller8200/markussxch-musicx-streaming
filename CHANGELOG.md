@@ -6,6 +6,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.7.0] – 2026-12-26
+
+### In Kürze
+
+Im Dashboard siehst du, wie viele Menschen gerade zuhören und wie viel Datenvolumen noch übrig ist. Wenn der Ton fehlt, findest du Hilfe direkt im Player. Du kannst die Hilfe öffnen, während das Radio weiterspielt.
+
 ### Sender und Player
 
 - Die Dauertests für NAS und VPS melden fehlende Hörerlast, Lücken im Playerstatus und Prozessabbrüche wegen Speichermangels. [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196) · [#180](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/180)
@@ -16,14 +22,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Das Dashboard zeigt bei leerem Hauptanschluss den laufenden Ersatzstream und dessen Titel. [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67)
 - Nach einem fehlgeschlagenen Dauertest kann das Reparaturskript eine neue Messung starten. Die alte Datei bleibt erhalten. [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67)
 - Stationsname, Logo und Akzentfarben lassen sich im Player unabhängig von der Softwaremarke hinterlegen. [#200](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/200)
-
-### In Kürze
-
-Im Player findest du Hilfe bei fehlendem Ton sowie Angaben zum Sender und zum Datenschutz. Fehlende Angaben sind gekennzeichnet.
-
-Im Monitoring siehst du, wie viel Platz noch verfügbar ist. Die Anzeige trennt die Dateien der Anwendung, die Musik, den Audiopuffer und die Container.
-
-Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehler beschreiben und den Text prüfen, bevor du ihn selbst weitergibst.
 
 ### Hinzugefügt
 
@@ -44,6 +42,10 @@ Im Dashboard findest du Anleitungen zur aktuellen Ansicht. Du kannst einen Fehle
 
 ### Monitoring
 
+- Das Monitoring zeigt aktive Streams, Hörer und Datenraten im Verlauf. [#86](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/86)
+- Eine Karte fasst bekannte Orte von Verbindungen zusammen. [#88](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/88)
+- Die Monatsansicht zeigt verbrauchtes und verbleibendes Datenvolumen sowie Messlücken. [#94](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/94)
+- Unter Windows überwacht ein eigener Dienst Dashboard und Player und respektiert manuelle Stopps. [#100](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/100)
 - Ein Test trennt die Netzwerkverbindung zum Controller und prüft den Titelwechsel sowie die spätere Übermittlung. [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197)
 - Zwei Testhörer prüfen den Wechsel zum Ersatzsender und zurück. Der Test misst Stille und Empfangslücken separat. [#199](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/199)
 - Eine optionale Prüfung unterscheidet kurze Pausen, Stille und Verbindungsabbrüche. [#48](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/48)
