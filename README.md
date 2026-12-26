@@ -6,7 +6,7 @@
 
 **In Entwicklung für 0.8.0** · [Mixxx und VirtualDJ einrichten und die geführte Hörprobe starten](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
 
-**[Fremdstream planen](docs/pruefung/FREMDSTREAM-080.md)** · Einmalige und wöchentliche Entwürfe mit zwei Pflicht-Jingles. Im Labor wird ein gespeicherter Portaltermin mit einer eigenen HTTPS-Quelle geprüft. Das Speichern startet keine Ausstrahlung.
+**[Fremdstream planen](docs/pruefung/FREMDSTREAM-080.md)** · Einmalige und wöchentliche Entwürfe mit zwei Pflicht-Jingles. Der Labortest wählt den nächsten Termin nach der Uhrzeit in Zürich und spielt zwei lokale WAV-Jingles um eine eigene HTTPS-Testquelle. Das Speichern startet keine Ausstrahlung.
 
 **Update für DJs** · [DJ-Profile aus der ersten Testversion neu einrichten](docs/pruefung/LIVE-080.md#update-der-ersten-testversion). Die Passworteingabe bleibt verborgen.
 

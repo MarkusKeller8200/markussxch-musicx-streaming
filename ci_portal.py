@@ -150,7 +150,53 @@ def check(compose, env_file):
         before = int(compose("exec","-T","sender","python3","-c",
             "import json; print(json.load(open('/data/status.json'))['started_ms'])",capture=True))
         studio("up","-d","--build","--no-deps","--force-recreate","sender","dj-bridge")
-        ci_live.trial(studio,get,secret,before,root/"player",context,snapshot)
+        def publish_trial():
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            from relay_dispatch import release
+            from relay_plan import window
+            studio("up","-d","--no-build","--no-deps","web")
+            for _ in range(30):
+                try:
+                    with get("/login") as check:
+                        if check.status==200:
+                            break
+                except OSError:
+                    pass
+                time.sleep(1)
+            else:
+                raise RuntimeError("portal unavailable")
+            with get("/login",body=urlencode(dict(email="tester@radio.example",password=password))) as login:
+                assert login.status==303
+                ticket = login.getheader("Set-Cookie").split(";")[0]
+            page = get("/",cookie=ticket).read()
+            marker = re.search(rb'data-session="([0-9a-f]+)"',page)[1].decode()
+            zone = ZoneInfo("Europe/Zurich")
+            target = (int(time.time()+28)//60+1)*60
+            # Skip non-representable minute pairs around DST transitions.
+            for _ in range(130):
+                local = datetime.fromtimestamp(target,zone)
+                minute = local.hour*60+local.minute
+                event.update(date=str(local.date()),days=[local.weekday()],start=minute,end=(minute+1)%1440)
+                try:
+                    if window(event,local.date(),zone)[1:3]==(target,target+60):
+                        break
+                except ValueError:
+                    pass
+                target += 60
+            else:
+                raise RuntimeError("no valid Zurich time")
+            change = json.dumps(dict(key="musicx.week.v1",value=json.dumps([event]),revision=2))
+            headers = {"Content-Type":"application/json","X-MusiCX-Session":marker}
+            assert get("/api/workspace",body=change,cookie=ticket,extra=headers).status==200
+            page = get("/",cookie=ticket).read()
+            latest = json.loads(re.search(rb'id="portalData"[^>]*>(.*?)</script>',page)[1])
+            assert latest["revision"]==3
+            assert get("/logout",body="",cookie=ticket).status==303
+            release(latest,relay/"schedule.json")
+            return target
+
+        ci_live.trial(studio,get,secret,before,root/"player",context,snapshot,publish_trial)
 
         # Only the disposable portal changes. Nothing is published externally.
         with env_file.open("a") as out:

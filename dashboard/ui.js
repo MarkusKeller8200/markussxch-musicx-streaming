@@ -3127,7 +3127,7 @@ function weekParts(rule){
  return slices;
 }
 function relayValid(r){
- const jingle=t=>t&&/^[a-f0-9]{24}$/.test(t.id)&&Number.isInteger(t.ms)&&t.ms>0&&t.ms<=120000&&typeof t.title==="string";
+ const jingle=t=>t&&typeof t.id==="string"&&/^[a-f0-9]{24}$/.test(t.id)&&Number.isInteger(t.ms)&&t.ms>0&&t.ms<=120000&&typeof t.title==="string";
  const validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
  return typeof r.url==="string"&&/^https:\/\/[a-z0-9.-]+\.[a-z]+(?:\/[a-zA-Z0-9_./~-]*)?$/.test(r.url)&&
   typeof r.source==="string"&&!!r.source.trim()&&validDay(r.until)&&
@@ -3485,7 +3485,10 @@ function weekMinutes(value){
    info.append(qNode("b",r.name),qNode("div",(r.date?date(Date.parse(r.date),true):r.days.map(i=>names[i]).join(", "))+" · "+range+" · "+label(r)+(r.mode==="set"?" · "+(r.songs.length?r.songs.length+" Titel":"Reservierung"):"")));
    if(r.mode==="relay"){
     for(const [name,clip] of [["Ansage",r.intro],["Rückkehr",r.outro]]){
-     const listen=qNode("audio","");listen.controls=true;listen.preload="none";listen.src="/api/audio/"+clip.id;
+     if(typeof clip.id!=="string"||!/^[a-f0-9]{24}$/.test(clip.id))continue;
+     const listen=document.createElement("audio");
+     listen.controls=true;listen.preload="none";
+     listen.src="/api/audio/"+encodeURIComponent(clip.id);
      listen.ariaLabel=name==="Ansage"?"Ansage vorhören":"Rückkehr vorhören";
      const box=qNode("details","");box.append(qNode("summary",name+" vorhören · "+clip.title),listen);info.append(box);
     }
