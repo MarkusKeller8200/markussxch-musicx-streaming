@@ -7,8 +7,9 @@ import re
 from urllib.parse import urlsplit
 
 
-def approved():
-    path = os.environ.get("MXT_RELAY_FILE")
+def approved(path=None):
+    if path is None:
+        path = os.environ.get("MXT_RELAY_FILE")
     if not path:
         return []
     file = Path(path)

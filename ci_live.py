@@ -25,14 +25,20 @@ def verify(samples, relay=False):
     raise AssertionError(f"Missing DJ or Auto-DJ audio after {matched}")
 
 
-def submit(method, secret, data):
+def submit(method, secret, data, *, on_busy=None, connected=None):
     key = base64.b64encode(("source:"+secret).encode()).decode()
     extra = "Transfer-Encoding: chunked\r\n" if method=="PUT" else ""
     with socket.create_connection(("127.0.0.1",18091),timeout=6) as sock:
         sock.sendall((f"{method} /studio.mp3 HTTP/1.0\r\nAuthorization: Basic {key}\r\n"
                       f"{extra}Content-Type: audio/mpeg\r\n\r\n").encode())
         with sock.makefile("rb") as reply:
-            assert b" 200 " in reply.readline(256), "DJ input unavailable"
+            status = reply.readline(256)
+            if b" 409 " in status and on_busy:
+                on_busy()
+                return
+            assert b" 200 " in status, "DJ input unavailable"
+            if connected:
+                connected()
             live = not isinstance(data,bytes)
             chunks = data if live else (data[i:i+2400] for i in range(0,len(data),2400))
             for packet in chunks:
@@ -47,7 +53,7 @@ def submit(method, secret, data):
             reply.read(2048)
 
 
-def trial(studio, get, secret, before, folder, context):
+def trial(studio, get, secret, before, folder, context, snapshot):
     # Do not open the listener while Liquidsoap is covering a sender restart.
     for _ in range(45):
         current = studio("exec","-T","sender","python3","-c",
@@ -62,18 +68,24 @@ def trial(studio, get, secret, before, folder, context):
         return studio("exec","-T","player","ffmpeg","-v","error","-f","lavfi","-i",
                       f"sine=frequency={hz}:duration=4","-ar","44100","-ac","2",
                       "-b:a","192k","-f","mp3","pipe:1",capture=True)
-    from ci_relay import packets
+    from ci_relay import packets, verify_busy
     def raw_tone(hz):
         return studio("exec","-T","player","ffmpeg","-v","error","-f","lavfi","-i",
                       f"sine=frequency={hz}:duration=3","-ar","44100","-ac","2",
                       "-f","s16le","pipe:1",capture=True)
     first = tone(970)
-    second = packets(studio,folder,context,raw_tone(820),raw_tone(530)+raw_tone(1250),raw_tone(1540))
+    second = packets(studio,folder,context,snapshot,raw_tone(820),raw_tone(530)+raw_tone(1250),raw_tone(1540))
     with get("/musicx.mp3",18084) as listener:
         assert listener.status==200
         audio = bytearray(listener.read(48000))
         def inject():
-            submit("SOURCE",secret,first)
+            def competing():
+                def denied():
+                    verify_busy(folder,snapshot)
+                def unexpected():
+                    raise AssertionError("relay displaced DJ")
+                submit("PUT",secret,b"",on_busy=denied,connected=unexpected)
+            submit("SOURCE",secret,first,connected=competing)
             time.sleep(6)
             submit("PUT",secret,second)
         with ThreadPoolExecutor(max_workers=1) as pool:

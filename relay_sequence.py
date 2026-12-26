@@ -40,7 +40,10 @@ def transition(intro, source, outro, frames, cancelled=lambda:False, report=lamb
     silence = 0
     reason = "completed"
     data = first
-    if live:
+    if live and cancelled():
+        reason = "cancelled"
+        left = 0
+    elif live:
         # The preflight sample predates the announcement. Resume at the live edge.
         try:
             data = next(iterator)
@@ -61,6 +64,9 @@ def transition(intro, source, outro, frames, cancelled=lambda:False, report=lamb
             break
         yield block
         left -= len(block)
+        if left and cancelled():
+            reason = "cancelled"
+            break
         if left:
             try:
                 data = next(iterator)
