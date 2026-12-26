@@ -999,7 +999,8 @@ test("relay planning saves, edits and reloads both forms with measured audio",as
   const nodes={},buttons={},$=id=>nodes[id]??=node();
   $("weekForm").hidden=true;
   const audio=[],summaries=[];
-  const ctx={$,audio,summaries,qNode(tag,text){const el=node();if(tag==="audio")audio.push(el);if(tag==="summary")summaries.push(text);return el},qButton:(label,title,click)=>{buttons[title]=click;return node()},
+  const ctx={$,audio,summaries,document:{createElement(tag){assert.equal(tag,"audio");const el=node();audio.push(el);return el}},
+   qNode(tag,text){if(tag==="summary")summaries.push(text);return node()},qButton:(label,title,click)=>{buttons[title]=click;return node()},
    window:{addEventListener:(_,fn)=>ctx.route=fn},location:{hash:"#plan"},buttons,
    localStorage:{getItem:()=>raw,setItem:(_,data)=>raw=data},weeklySet:null,audition:null,
    crypto:{randomUUID:()=>String(++serial)},set(){},Option:class{},AbortSignal,
@@ -1035,6 +1036,7 @@ test("relay planning saves, edits and reloads both forms with measured audio",as
   assert.ok($("weekForm").hidden,$("weekCheck").textContent);
   ctx=mount();$=ctx.$;ctx.location.hash="#week";ctx.route();
   assert.deepEqual(ctx.audio.slice(0,2).map(a=>a.ariaLabel),["Ansage vorhören","Rückkehr vorhören"]);
+  assert.deepEqual(ctx.audio.slice(0,2).map(a=>a.src),tracks.map(t=>"/api/audio/"+t.id));
   assert.equal(ctx.summaries[0],"Ansage vorhören · <Titel & a>");
   ctx.buttons["Bearbeiten · "+name]();await tick();
   assert.equal($("relayRepeat").value,daily?"once":"weekly");
@@ -1054,7 +1056,7 @@ test("relay planning preserves single dates, approval and both local jingles",()
   until:"2027-02-01",date:"2027-01-04",days:[0],start:720,end:725,intro:clip,outro:{...clip,id:"b".repeat(24)},songs:[],setName:""};
  const stored=JSON.parse(JSON.stringify(event));
  assert.ok(studio.weekValid(stored));
- for(const update of [{intro:null},{outro:clip},{days:[2]},{date:"2027-02-31"},{until:""},{url:"https://a@news.radio.example/"}])
+ for(const update of [{intro:null},{intro:{...clip,id:[clip.id]}},{intro:{...clip,id:"../other"}},{outro:clip},{days:[2]},{date:"2027-02-31"},{until:""},{url:"https://a@news.radio.example/"}])
   assert.ok(!studio.weekValid({...stored,...update}));
  const day=Date.parse(event.date);
  const span=studio.relayWindow(stored,day);

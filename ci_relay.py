@@ -128,7 +128,15 @@ def verify_busy(folder,snapshot):
     print("Active DJ retained input, competing occurrence skipped",flush=True)
 
 
-def packets(studio, folder, context, snapshot, intro, news, outro):
+def write_clip(path, pcm):
+    import wave
+    with wave.open(str(path),"wb") as f:
+        f.setparams((2,2,44100,0,"NONE",""))
+        f.writeframes(pcm)
+
+
+def packets(studio, folder, context, selection, news):
+    from relay_dispatch import dispatch
     ledger = folder.parent/"relay-log.sqlite3"
     catalog = folder.parent/"relay"/"approved.json"
     with station(folder,news) as port:
@@ -138,15 +146,17 @@ def packets(studio, folder, context, snapshot, intro, news, outro):
                          "-flush_packets","1","pipe:1",stream=True)
         def write():
             with encoder.stdin:
-                # Replay the saved Monday noon occurrence, advancing in real time.
-                epoch = datetime(2027,1,4,11,tzinfo=timezone.utc).timestamp()-3.3
-                anchor = time.monotonic()
                 providers = {"https://news.radio.example/live":audio}
-                sequence = planned(snapshot,"trial",date(2027,1,4),ledger=ledger,
-                                   clips={"a"*24:intro,"b"*24:outro},
-                                   catalog=lambda:approved(catalog),source=providers.__getitem__,
-                                   busy=lambda:False,wall=lambda:epoch+(time.monotonic()-anchor))
+                sequence = dispatch(selection,catalog.parent/"schedule.json",ledger,catalog.parent,
+                                    catalog=lambda:approved(catalog),source=providers.__getitem__,
+                                    busy=lambda:False)
+                first = True
                 for block in sequence:
+                    if first:
+                        delta = time.time()-selection[2]
+                        assert 0<=delta<.5, delta
+                        print("Real clock WAV intro started, delay ms:",round(delta*1000),flush=True)
+                        first = False
                     encoder.stdin.write(block)
                     encoder.stdin.flush()
                     time.sleep(len(block)/BLOCK*.1)

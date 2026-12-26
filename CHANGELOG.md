@@ -8,12 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
-- Die Audioplayer zum Vorhören haben feste Beschriftungen. Jingle-Titel erscheinen nur als Text. [#254](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/254)
+- Die Audioplayer verwenden nur geprüfte Medienkennungen in lokalen URLs und haben feste Beschriftungen. Jingle-Titel erscheinen nur als Text. [#254](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/254)
 - Beim Einrichten bleibt das Sendepasswort verborgen. Der Sender prüft es mit scrypt. Richte DJ-Profile aus der ersten Testversion neu ein. [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248)
 - Die lokale HTTPS-Teststation verlangt TLS 1.3 und prüft die ausgehandelte Version. [#256](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/256)
 
 ### Hinzugefügt
 
+- Der Testsender wählt den nächsten freigegebenen Termin nach der Zürcher Uhrzeit und liest beide Jingles aus WAV-Dateien. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Der Labortest liest einen gespeicherten Sendetermin und protokolliert Ausfälle. Nach einem Neustart wird derselbe Termin am selben Tag übersprungen. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Unter «Live-Eingänge» kannst du mit drei Prüftönen testen, ob dein DJ-Programm im Hörerstream ankommt. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Der lokale DJ-Eingang reicht den Ton an den abgeschirmten Sender weiter. Der Test prüft beide Eingangsarten am selben Hörerstream. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)

@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+26.12.2026 · **0.8.0** · Für [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251) prüft der Testsender einen separat übergebenen Plan mit echter Uhr und WAV-Dateien. Die Freigabe im Portal und der dauerhafte Betrieb sind noch offen. Für [#254](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/254) prüft der Player die Medienkennung direkt vor dem Setzen der Audio-URL.
+
 26.12.2026 · **0.8.0** · [#253](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/253) ist integriert. Für [#254](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/254) verwenden beide Jingle-Player feste Beschriftungen. Den Abschluss des Funds prüft CodeQL auf dem Hauptzweig.
 
 26.12.2026 · **0.8.0** · Die geführte Hörprobe und Planung sind mit [#250](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/250) und [#252](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/252) integriert. Für [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251) prüft eine eigene HTTPS-Quelle die zeitgesteuerte Umschaltung im Labor. Die Laborprüfung verarbeitet den gespeicherten Portaltermin, überprüft den Vorrang eines aktiven DJ-Eingangs und protokolliert das Ergebnis in SQLite. Die ausdrückliche Übergabe an den Sender, der laufende Planungsdienst und die reale Quellenanbindung bleiben offen. Die öffentliche Ausstrahlung bleibt gesperrt.
