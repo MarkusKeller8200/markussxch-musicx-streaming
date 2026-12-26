@@ -96,7 +96,10 @@ def trial(studio, get, secret, before, folder, context, snapshot, publish_trial)
             from relay_dispatch import wait_for_plan
             selection = wait_for_plan(relay/"schedule.json",folder.parent/"relay-log.sqlite3",timeout=30)
             assert selection and selection[2]==target-3
-            submit("PUT",secret,packets(studio,folder,context,selection,news))
+            from contextlib import closing
+            time.sleep(max(0,selection[2]-time.time()-1))
+            with closing(packets(studio,folder,context,selection,news)) as stream:
+                submit("PUT",secret,stream)
         with ThreadPoolExecutor(max_workers=1) as pool:
             sending = pool.submit(inject)
             deadline = time.monotonic()+50

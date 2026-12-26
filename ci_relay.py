@@ -141,7 +141,8 @@ def packets(studio, folder, context, selection, news):
     catalog = folder.parent/"relay"/"approved.json"
     with station(folder,news) as port:
         audio = latest(receive(port,context))
-        encoder = studio("exec","-T","player","ffmpeg","-v","error","-f","s16le",
+        encoder = studio("exec","-T","player","ffmpeg","-v","error","-probesize","32",
+                         "-analyzeduration","1","-f","s16le",
                          "-ar","44100","-ac","2","-i","pipe:0","-b:a","192k","-f","mp3",
                          "-flush_packets","1","pipe:1",stream=True)
         def write():
@@ -164,7 +165,13 @@ def packets(studio, folder, context, selection, news):
             with ThreadPoolExecutor(max_workers=1) as pool:
                 writer = pool.submit(write)
                 with encoder.stdout:
+                    initial = True
                     while data := encoder.stdout.read1(2400):
+                        if initial:
+                            lag = time.time()-selection[2]
+                            print("First encoded packet after cue, ms:",round(lag*1000),flush=True)
+                            assert 0<=lag<2, lag
+                            initial = False
                         yield data
                 writer.result()
             assert encoder.wait(timeout=5)==0
