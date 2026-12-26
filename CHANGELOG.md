@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- Die Audioplayer zum Vorhören haben feste Beschriftungen. Jingle-Titel erscheinen nur als Text. [#254](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/254)
 - Beim Einrichten bleibt das Sendepasswort verborgen. Der Sender prüft es mit scrypt. Richte DJ-Profile aus der ersten Testversion neu ein. [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248)
 - Die lokale HTTPS-Teststation verlangt TLS 1.3 und prüft die ausgehandelte Version. [#256](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/256)
 

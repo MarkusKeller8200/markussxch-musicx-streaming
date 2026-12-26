@@ -991,14 +991,15 @@ test("Sunday overnight overlaps Monday but touching boundaries and self edits ar
 });
 test("relay planning saves, edits and reloads both forms with measured audio",async()=>{
  const catalog=[{name:"Studio",url:"https://news.radio.example/live",until:"2099-12-31"}];
- const tracks=["a","b"].map(c=>({id:c.repeat(24),title:c,ms:4000}));
+ const tracks=["a","b"].map(c=>({id:c.repeat(24),title:`<Titel & ${c}>`,ms:4000}));
  let raw=null,serial=0,silent=true;
  const node=()=>({value:"",dataset:{},style:{},classList:{toggle(){},add(){}},
   append(){},add(){},replaceChildren(){},setAttribute(){},scrollIntoView(){},focus(){}});
  function mount(){
   const nodes={},buttons={},$=id=>nodes[id]??=node();
   $("weekForm").hidden=true;
-  const ctx={$,qNode:node,qButton:(label,title,click)=>{buttons[title]=click;return node()},
+  const audio=[],summaries=[];
+  const ctx={$,audio,summaries,qNode(tag,text){const el=node();if(tag==="audio")audio.push(el);if(tag==="summary")summaries.push(text);return el},qButton:(label,title,click)=>{buttons[title]=click;return node()},
    window:{addEventListener:(_,fn)=>ctx.route=fn},location:{hash:"#plan"},buttons,
    localStorage:{getItem:()=>raw,setItem:(_,data)=>raw=data},weeklySet:null,audition:null,
    crypto:{randomUUID:()=>String(++serial)},set(){},Option:class{},AbortSignal,
@@ -1033,6 +1034,8 @@ test("relay planning saves, edits and reloads both forms with measured audio",as
   await submit();
   assert.ok($("weekForm").hidden,$("weekCheck").textContent);
   ctx=mount();$=ctx.$;ctx.location.hash="#week";ctx.route();
+  assert.deepEqual(ctx.audio.slice(0,2).map(a=>a.ariaLabel),["Ansage vorhören","Rückkehr vorhören"]);
+  assert.equal(ctx.summaries[0],"Ansage vorhören · <Titel & a>");
   ctx.buttons["Bearbeiten · "+name]();await tick();
   assert.equal($("relayRepeat").value,daily?"once":"weekly");
   assert.equal($("relayUrl").value,catalog[0].url);

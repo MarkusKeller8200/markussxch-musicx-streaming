@@ -3486,7 +3486,7 @@ function weekMinutes(value){
    if(r.mode==="relay"){
     for(const [name,clip] of [["Ansage",r.intro],["Rückkehr",r.outro]]){
      const listen=qNode("audio","");listen.controls=true;listen.preload="none";listen.src="/api/audio/"+clip.id;
-     listen.setAttribute("aria-label",name+" vorhören · "+clip.title);
+     listen.ariaLabel=name==="Ansage"?"Ansage vorhören":"Rückkehr vorhören";
      const box=qNode("details","");box.append(qNode("summary",name+" vorhören · "+clip.title),listen);info.append(box);
     }
     info.append(qNode("div",r.url),qNode("div","Ansage: "+r.intro.title+" · Rückkehr: "+r.outro.title+" · Freigabe bis "+r.until));
