@@ -103,7 +103,10 @@ def check(compose, env_file):
             (directory/"portal/profiles.json").chmod(0o444)
             changed = get("/live",cookie=cookie).read()
             assert b"/studio.mp3" in changed and b"/test.mp3" not in changed and secret.encode() not in changed
-            print("Private DJ profile refresh OK")
+            assert b'id="dj-start"' in changed
+            with get("/musicx.mp3",cookie=cookie) as monitor:
+                assert monitor.status==200 and monitor.read(4096)
+            print("Private DJ profile refresh and monitor OK")
             assert all(token in page for token in (b"helpDialog", b"Start-MusiCX.cmd", b"radio config -q",
                                                    b"Stop-MusiCX.cmd", b"helpPreview"))
             print("HTTPS public info and installed portal guide OK")
@@ -129,3 +132,30 @@ def check(compose, env_file):
             "import json; print(json.load(open('/data/status.json'))['started_ms'])",capture=True))
         studio("up","-d","--build","--no-deps","--force-recreate","sender","dj-bridge")
         ci_live.trial(studio,get,secret,before)
+
+        # Only the disposable portal changes. Nothing is published externally.
+        with env_file.open("a") as out:
+            print("MXT_DJ_HOST=dj.radio.example",file=out)
+            print("MXT_DJ_PUBLIC_PORT=23119",file=out)
+        enrol(directory,"tester@radio.example","remote")
+        (directory/"portal/profiles.json").chmod(0o444)
+        studio("up","-d","--no-build","--no-deps","--force-recreate","web")
+        for _ in range(30):
+            try:
+                with get("/login") as login:
+                    if login.status==200:
+                        break
+            except OSError:
+                pass
+            time.sleep(1)
+        else:
+            raise RuntimeError("Portal restart failed")
+        with get("/login",body=urlencode(dict(email="tester@radio.example",password=password))) as login:
+            assert login.status==303
+            session = login.getheader("Set-Cookie").split(";")[0]
+        remote = get("/live",cookie=session).read()
+        for value in (b'dj.radio.example',b'23119',b'/remote.mp3'):
+            assert remote.count(b'value="'+value+b'"')==2
+        assert b"/studio.mp3" not in remote and b"18091" not in remote
+        assert get("/logout",body="",cookie=session).status==303
+        print("Alternate HTTPS DJ profile, host and port OK (isolated test)")
