@@ -3176,7 +3176,7 @@ function relayConflict(a,b){
 function relayPreview(r,stamp){
  const w=relayWindow(r,stamp);
  const fmt=new Intl.DateTimeFormat("de-CH",{timeZone:"Europe/Zurich",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
- return "Ansage "+fmt.format(w.from)+" · "+r.source+" "+fmt.format(w.start)+"–"+fmt.format(w.end)+" · zurück bis "+fmt.format(w.to);
+ return "Ansage "+fmt.format(w.from)+" · "+r.source+" "+fmt.format(w.start)+"–"+fmt.format(w.end)+" · zurück bis "+fmt.format(w.to)+" · gesamt "+Math.ceil((w.to-w.from)/1000)+" s";
 }
 function weekConflict(rules,candidate){
  const parts=weekParts(candidate);
@@ -3335,7 +3335,7 @@ function weekMinutes(value){
   $("weekSet").hidden=!isSet;$("weekSetName").required=isSet;
   $("weekSongs").hidden=!songs.length;$("weekSetHelp").hidden=!!songs.length;
   const length=(r.end-r.start+1440)%1440;
-  const conflict=length&&r.days.length&&weekConflict(rules,r);
+  const conflict=Number.isFinite(length)&&length&&r.days.length&&weekConflict(rules,r);
   let issue="";
   if(!r.days.length)issue="Mindestens einen Starttag wählen.";
   else if(!length)issue="Unterschiedliche Start- und Endzeiten eingeben.";
