@@ -19,7 +19,7 @@ from portal_accounts import Accounts, admin_keys
 PORT = 18083
 DB = Path.home()/".musicxtream"/"pilot"/"accounts.sqlite3"
 USER_READ = frozenset(dashboard.FILES) | {
-    dashboard.MOUNT, "/musicx-test.mp3", "/api/status", "/api/test-channel",
+    dashboard.MOUNT, "/api/relay-sources", "/musicx-test.mp3", "/api/status", "/api/test-channel",
     "/api/probes/status", "/api/probes", "/api/mix-policy", "/api/reviews",
     "/api/library", "/api/library/quality", "/api/imports", "/api/monitor",
 }

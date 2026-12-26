@@ -6,6 +6,8 @@
 
 **In Entwicklung für 0.8.0** · [Mixxx und VirtualDJ einrichten und den Hörerstream prüfen](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
 
+**[Fremdstream planen](docs/pruefung/FREMDSTREAM-080.md)** · Einmalige und wöchentliche Entwürfe mit zwei Pflicht-Jingles. Keine automatische Ausstrahlung.
+
 **Update für DJs** · [DJ-Profile aus der ersten Testversion neu einrichten](docs/pruefung/LIVE-080.md#update-der-ersten-testversion). Die Passworteingabe bleibt verborgen.
 
 **Portal mit Anmeldung** · [Docker-Zugänge, Konten und HTTPS einrichten](docs/pruefung/PORTAL-060.md#docker-mit-getrennten-https-zugängen). Der Player bleibt unabhängig erreichbar. Die lokalen HTTP-Dienste des bisherigen Piloten bitte nicht öffentlich freigeben.

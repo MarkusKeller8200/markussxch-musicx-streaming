@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 26.12.2026
 
+26.12.2026 · **0.8.0** · [#249](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/249) ist integriert. [#250](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/250) bereitet die Hörprobe vor. Für [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251) gibt es die [Planung mit zwei Pflicht-Jingles](pruefung/FREMDSTREAM-080.md) und eine simulierte Übergabe. Automatische Ausstrahlung und öffentliche Freigabe bleiben gesperrt.
+
 26.12.2026 · **0.8.0** · [PR #246](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/246) ist integriert. Der [durchgehende Audiotest](pruefung/LIVE-080.md) ergänzt die getrennten Prüfungen von Eingang und Player. Offen bleiben Mixxx [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71), VirtualDJ [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) und das VPS-Profil [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128).
 
 Für [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248) nutzt die DJ-Anmeldung nun scrypt und eine verdeckte Eingabe. Vorhandene DJ-Profile aus dem ersten Pilotstand müssen neu eingerichtet werden. Bestätigung der Befunde durch den nächsten Scan auf main ausstehend.
