@@ -70,6 +70,15 @@ class PortalTest(unittest.TestCase):
         self.assertIn("401 Unauthorized", self.request("/login", form=form))
         self.assertIn("401 Unauthorized", self.request("/api/status", "mxt_pilot=unknown"))
 
+    def test_private_live_help(self):
+        self.assertIn("401 Unauthorized",self.request("/live"))
+        cookie = self.sign_in()
+        self.assertGreaterEqual(self.request("/",cookie).count('href="/live"'),2)
+        with patch.dict("os.environ",MXT_DJ_PROFILES=""):
+            self.assertIn("DJ-Profil",self.request("/live",cookie))
+        self.request("/logout",cookie,{},"http://127.0.0.1:18083")
+        self.assertIn("401 Unauthorized",self.request("/live",cookie))
+
     def test_user_and_logout(self):
         cookie = self.sign_in()
         self.assertIn('class="portal-user"', self.request("/", cookie))

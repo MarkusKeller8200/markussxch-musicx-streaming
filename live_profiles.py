@@ -1,0 +1,94 @@
+"""Private per-account connection help. Only the sender reads the key digests."""
+import hashlib
+from html import escape
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import time
+
+from radio_files import atomic
+
+
+def enrol(folder, email, name):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,48}",name):
+        raise ValueError("Invalid DJ name")
+    email = email.strip().casefold()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+",email):
+        raise ValueError("Invalid portal login")
+    folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+    keys = folder/"sender.json"
+    (folder/"portal").mkdir(mode=0o700,exist_ok=True)
+    profiles = folder/"portal"/"profiles.json"
+    users = json.loads(profiles.read_bytes()) if profiles.exists() else {}
+    auth = json.loads(keys.read_bytes()) if keys.exists() else {}
+    mount = "/"+name+".mp3"
+    if mount in users.values() and users.get(email)!=mount:
+        raise ValueError("Mount already assigned")
+    auth.pop(users.get(email),None)
+    password = secrets.token_urlsafe(32)
+    auth[mount] = hashlib.sha256(password.encode()).hexdigest()
+    users[email] = mount
+    atomic(keys,json.dumps(auth))
+    atomic(profiles,json.dumps(users))
+    return password
+
+
+def page(email, status=Path("/state/live.json")):
+    host = os.getenv("MXT_DJ_HOST","")
+    port = os.getenv("MXT_DJ_PORT","")
+    try:
+        profiles = json.loads(Path(os.environ["MXT_DJ_PROFILES"]).read_bytes())
+        mount = profiles[email]
+        if not isinstance(mount,str) or not re.fullmatch(r"/[A-Za-z0-9_-]{1,48}\.mp3",mount):
+            raise ValueError
+    except (KeyError,TypeError,ValueError,OSError):
+        mount = ""
+    head = ('<!doctype html><html lang="de-CH"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>Live-Eingänge · MusiCXtream</title><link rel="stylesheet" href="/portal.css">'
+            '<body class="portal-login"><main><a href="/#dashboard">← Zurück zum Studio</a>'
+            '<h1>Live-Eingänge</h1>')
+    missing = []
+    if not mount:
+        missing.append("DJ-Profil (live_profiles.py)")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,253}",host):
+        missing.append("Serveradresse (MXT_DJ_HOST)")
+    if not re.fullmatch("[0-9]{1,5}",port) or not 1<=int(port)<=65535:
+        missing.append("Port (MXT_DJ_PORT)")
+    if missing:
+        return head+"<p>Bitte die Studioleitung um Einrichtung von "+", ".join(missing)+". Siehe compose.live.yaml und die Anleitung Live-Eingänge.</p></main></body></html>"
+    try:
+        state = json.loads(status.read_bytes())
+        live = state["active"] and 0<=time.time()-state["at"]<6
+    except (ValueError,TypeError,KeyError,OSError):
+        live = False
+    info = "Live-Signal auf Sendung" if live else "Kein bestätigtes Live-Signal"
+    groups = [
+        ("Mixxx · Einstellungen → Live-Übertragung",[
+            ("Typ","Icecast 2"),("Host",host),("Login","source"),("Mount",mount),
+            ("Port",port),("Bitrate","192"),("Format","MP3"),("Kanäle","Stereo")]),
+        ("VirtualDJ · Settings → Broadcast → Radio Server",[
+            ("Protocol","IceCast"),("Server Address",host),("Server Port",port),
+            ("Mount Address",mount),("Login","source"),("Encoding","MP3"),("Bitrate","192")])]
+    content = head+f'<p><strong>{info}</strong> · <a href="/live">Status aktualisieren</a></p>'
+    content += ('<p>Wähle dein Programm. Kopiere jeden Wert einzeln. Verwende dein persönliches '
+                'Sendepasswort von der Studioleitung. Dein Portalpasswort bleibt im Portal.</p>')
+    for title,fields in groups:
+        content += f"<details><summary>{title}</summary>"
+        for label,value in fields:
+            content += f'<label>{label}<input readonly value="{escape(value)}"></label><button type="button">Kopieren</button>'
+        content += "</details>"
+    return content+"""<p>Bitrate in kbit/s, Stereo mit 44,1 kHz. Beschreibung, Genre und Website leer lassen. Öffentliche Verzeichnisse deaktivieren.</p>
+<ol><li>Teste zuerst im isolierten Studio. Bereite den Ton vor und starte die Übertragung im DJ-Programm. Hörbarer Ton übernimmt automatisch den Stream.</li>
+<li>Aktualisiere den Status und kontrolliere den Ton im bisherigen Player mit Kopfhörern. Vermeide Rückkopplungen.</li>
+<li>Beende die Übertragung im DJ-Programm. Prüfe, ob das Lied an der pausierten Stelle weiterläuft.</li></ol>
+<script src="/live-copy.js"></script></main></body></html>"""
+
+
+if __name__=="__main__":
+    import sys
+    if len(sys.argv)!=4 or not sys.stdout.isatty():
+        raise SystemExit("Use an interactive terminal: python live_profiles.py DIRECTORY EMAIL NAME")
+    print(enrol(Path(sys.argv[1]),sys.argv[2],sys.argv[3]))

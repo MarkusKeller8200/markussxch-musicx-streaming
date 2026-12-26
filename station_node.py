@@ -1,6 +1,7 @@
 """Autonomous sender. Only the synchronisation thread talks to Core."""
 import array
 import math
+import live_input
 import base64
 import json
 import os
@@ -50,6 +51,7 @@ class Sender:
         self.outbox = self.root/"events"
         self.outbox.mkdir(exist_ok=True)
         self.lock = threading.Lock()
+        self.live = None
         self.core_build = None
         self.radio.repeat_emergency = True
         # Replay the last committed event after a crash, even if its acknowledgement
@@ -128,25 +130,52 @@ class Sender:
     @staticmethod
     def log_missed(schedule, start, stop, now):
         for event in schedule["events"][start:stop]:
-            if event["at"]+event["out_ms"]-event["in_ms"]>now:
+            if event.get("fixed_at",event["at"])+event["out_ms"]-event["in_ms"]>now:
                 break
             if "gain_db" in event and event["entry_id"].startswith("spot"):
                 print(json.dumps(dict(event="spot_missed",reason="elapsed",
                                       revision=schedule["plan"]["revision"],
-                                      entry_id=event["entry_id"],at_ms=event["at"])),
+                                      entry_id=event["entry_id"],at_ms=event.get("fixed_at",event["at"]))),
                       file=sys.stderr,flush=True)
+
+    def pause_rotation(self, frames):
+        delay = round(frames*1000/44100)
+        with self.lock:
+            state = self.radio.state
+            active = state["active"]
+            if active:
+                events = list(active["events"])
+                for i in range(state["index"],len(events)):
+                    e = events[i]
+                    updated = dict(e,at=e["at"]+delay)
+                    if "gain_db" in e and e["entry_id"].startswith("spot"):
+                        updated.setdefault("fixed_at",e["at"])
+                    events[i] = updated
+                active = dict(active,events=events)
+            self.radio.save(active=active,next=state["next"]+delay)
+        return delay
 
     def take(self, now):
         with self.lock:
             state = self.radio.state
             # After a restart skip entries that ended while this sender was down.
-            if state["active"] and (state["next"] or 0) < now:
+            if state["active"] and (state["next"] or 0) <= now:
                 i = state["index"]
                 events = state["active"]["events"]
-                while i<len(events) and events[i]["at"]+events[i]["out_ms"]-events[i]["in_ms"]<=now:
+                while i<len(events):
+                    event = events[i]
+                    at = event.get("fixed_at",event["at"])
+                    if at+event["out_ms"]-event["in_ms"]>now:
+                        break
                     i += 1
                 if i!=state["index"]:
-                    self.radio.save(index=i)
+                    # Remove only the delay of expired fixed inserts from the shifted queue.
+                    removed = sum(e["out_ms"]-e["in_ms"] for e in events[state["index"]:i]
+                                  if "fixed_at" in e and e["at"]+e["out_ms"]-e["in_ms"]>now)
+                    active = state["active"]
+                    if removed:
+                        active = dict(active,events=events[:i]+[dict(e,at=e["at"]-removed) for e in events[i:]])
+                    self.radio.save(active=active,index=i)
                     self.log_missed(state["active"],state["index"],i,now)
             e = self.radio.take(now)
             if state["pending"] and not self.radio.state["pending"]:
@@ -282,13 +311,20 @@ def broadcast(node):
                     entry = node.take(now)
                     if entry is None:
                         raise ValueError("waiting for next boundary")
+                    extra = 0
                     stream = pcm(node.root,entry,tail,node.record_mix)
                     while True:
                         try:
-                            enc.stdin.write(next(stream))
+                            music = next(stream)
+                            if node.live is None:
+                                enc.stdin.write(music)
+                            else:
+                                extra += node.live.write(music,enc.stdin)
                         except StopIteration as finished:
                             tail = finished.value
                             break
+                    if extra:
+                        entry["next_at"] += node.pause_rotation(extra)
                     now = max(entry["next_at"],int(time.time()*1000))
             finally:
                 enc.kill()
@@ -322,4 +358,5 @@ if __name__=="__main__":
     atomic_bytes(sender.root/(sha+".mp3"),data)
     sender.radio.approve([dict(track_id="emergency",artist="emergency",sha256=sha)])
     threading.Thread(target=sender.loop,daemon=True).start()
+    sender.live = live_input.start(sender.root)
     maintain_broadcast(sender)

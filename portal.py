@@ -12,6 +12,7 @@ import sqlite3
 from urllib.parse import parse_qs
 
 import dashboard
+import live_profiles
 from portal_accounts import Accounts, admin_keys
 
 
@@ -222,6 +223,16 @@ class Portal(dashboard.Monitor):
                 return self.login_page()
             self.send_error(401)
             return
+        if method == "GET" and path == "/live":
+            identity = accounts.identity(token)
+            if not identity:
+                return self.send_error(401)
+            return self.page(live_profiles.page(identity[0]))
+        if method == "GET" and path == "/live-copy.js":
+            body = (dashboard.ROOT/"dashboard/live-copy.js").read_bytes()
+            self.headers_for("text/javascript",len(body))
+            self.wfile.write(body)
+            return
         marker = hashlib.sha256(token.encode()).hexdigest()
         if method == "POST" and path == "/api/workspace":
             if self.headers.get_all("X-MusiCX-Session") != [marker]:
@@ -285,6 +296,8 @@ class Portal(dashboard.Monitor):
             template = template.replace('<script src="/ui.js"', '<script defer src="/portal.js"></script><script src="/ui.js"')
             template = template.replace("</head>", f'<script type="application/json" id="portalData" data-session="{marker}">{snapshot}</script></head>')
             template = template.replace("<body>", f'<body class="portal-{role}">')
+            template = template.replace("</nav>", '<a href="/live">Live-Eingänge</a></nav>')
+            template = template.replace('<details data-help="library">', '<details data-help="dashboard info"><summary>Live-Eingänge</summary><a href="/live">Mixxx oder VirtualDJ verbinden</a></details><details data-help="library">',1)
             if role == "admin":
                 template = template.replace("</nav>", '<a href="/accounts">Konten verwalten</a></nav>')
             template = template.replace("</nav>", '</nav><form class="signout" method="post" '
