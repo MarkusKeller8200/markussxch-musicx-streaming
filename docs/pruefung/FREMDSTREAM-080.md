@@ -24,7 +24,7 @@ Nur die Betriebsverantwortlichen pflegen die Liste. Vorher die Erlaubnis zur Üb
 
 ## Prüfung und offene Arbeiten
 
-`relay_sequence.py` prüft im Labor das erste Signal und begrenzt die Übernahme auf die vorgegebene Zahl von Audioframes. Fehlt das Signal vorab, entfällt der Wechsel. Nach der Ansage folgt auch bei Abbruch oder längerer Stille der Rückkehr-Jingle. Der Integrationstest startet eine eigene HTTPS-Quelle auf der Loopback-Adresse mit einem temporären Zertifikat. Der Sender bekommt keine Netzverbindung zur Quelle. Die Prüfroutine leitet den Ton über den lokalen DJ-Eingang weiter.
+`relay_sequence.py` prüft im Labor das erste Signal und begrenzt die Übernahme auf die vorgegebene Zahl von Audioframes. Fehlt das Signal vorab, entfällt der Wechsel. Nach der Ansage folgt auch bei Abbruch oder längerer Stille der Rückkehr-Jingle. Der Integrationstest startet eine eigene HTTPS-Quelle auf der Loopback-Adresse mit einem temporären Zertifikat und TLS 1.3. Der Sender bekommt keine Netzverbindung zur Quelle. Die Prüfroutine leitet den Ton über den lokalen DJ-Eingang weiter.
 
 1. Der Zeitgeber startet die Ansage drei Sekunden vor dem vorgesehenen Wechsel. Bei fehlender Freigabe, belegtem Studio oder verspätetem Signal entfällt der Start.
 2. Während der Ansage liefert die Teststation 530 Hz. Der Test verwirft die erste Probe und hält höchstens zwei Blöcke zu 100 ms vor. Eine volle Sekunde des alten Tons nach der Ansage führt zum Fehler.

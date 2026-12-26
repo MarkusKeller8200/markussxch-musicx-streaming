@@ -34,7 +34,8 @@ def station(folder, tone):
         def log_message(self,*args):
             pass
 
-    server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    server.minimum_version = ssl.TLSVersion.TLSv1_3
     server.load_cert_chain(folder/"cert.pem",folder/"key.pem")
     with ThreadingHTTPServer(("127.0.0.1",0),Handler) as http:
         http.socket = server.wrap_socket(http.socket,server_side=True)
@@ -50,6 +51,9 @@ def station(folder, tone):
 def receive(port, context):
     connection = HTTPSConnection("127.0.0.1",port,context=context,timeout=1)
     try:
+        connection.connect()
+        assert connection.sock.version()=="TLSv1.3"
+        print("Test station negotiated TLS 1.3",flush=True)
         connection.request("GET","/test")
         with connection.getresponse() as response:
             if response.status != 200 or response.getheader("Content-Type") != "application/octet-stream":
