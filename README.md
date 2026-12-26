@@ -22,6 +22,8 @@ Die Dauertests für NAS und VPS melden fehlende Hörerlast, Lücken im Playersta
 
 **Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) wurden am 25.12.2026 zunächst auf 0.5.0 und anschliessend auf 0.6.0 verschoben. Beide Tests sind jetzt in [0.7.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/9) eingeplant. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
 
+Im isolierten [Netzwerktest](docs/pruefung/BETRIEB-070.md) verliert nur der Test-Controller seine Verbindung. Der Sender muss zwei Titel weiterspielen und seine Ereignisse später übermitteln.
+
 [Ersatzsender im isolierten Netz prüfen](docs/pruefung/ERSATZSENDER-070.md) · Der Standalone-Sender begrenzt Wiederverbindungsversuche. Der Docker-Test prüft einen zweiten Senderprozess mit eigenem Plan am selben Icecast-Endpunkt. Der Test auf zwei physischen Geräten steht aus.
 
 [Standalone auf NAS oder Linux testen](docs/pruefung/NAS-PILOT.md) · Testmusik erzeugen, Sendemonitor und Ersatzton prüfen und Lastmessungen vergleichen.

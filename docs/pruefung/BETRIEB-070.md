@@ -12,6 +12,12 @@ Der Test verwendet zwei getrennte temporäre Datenordner und synthetische Prüft
 
 Lokal bestanden. Im Verlauf stehen vier unterschiedliche Ereignisse. Das belegt die Titelauswahl, nicht den Empfang am Lautsprecher. Für die Abnahme auf zwei Geräten den Arbeitsrechner tatsächlich abschalten und die MP3-Ausgabe vor und nach der Trennung messen.
 
+### Netzwerkunterbruch im temporären Compose-Projekt
+
+`python ci_standalone.py` erzeugt eine frische Testinstallation. Nur in dieser Umgebung trennt `ci_core_link.py` den laufenden Core vom internen Netz. Die Prüfung kontrolliert vorab Projektzuordnung und Netztyp. Während der Trennung muss ein einzelner Hörer über 41 Sekunden beide Testtöne und beide Titel empfangen. Eine Datenpause über zwei Sekunden, eine vollständig leise Prüfsekunde oder ein Dienstneustart lassen den Test scheitern.
+
+Der Sender muss Ereignisse lokal vorhalten. Nach erneutem Anschluss prüft die Routine die Core-Verbindung und wartet höchstens 40 Sekunden auf die Leerung des Journals. Der getrennte Wiederanlauftest prüft die Eindeutigkeit der Ereignisse. Die physische Trennung von zwei Rechnern und das Abschalten des Arbeitsplatzes sind damit weiter offen.
+
 ## Sendermarke
 
 [#200](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/200) · Zwei Testsender mit unterschiedlichen Namen prüfen. Der Test liest Player und Einbettung ohne externen Aufruf, fängt die Icecast-Anmeldung vor der Verbindung zum echten Server ab und liest die wiederhergestellte Konfiguration in einem neuen Python-Prozess.
