@@ -6,6 +6,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- Beim Einrichten bleibt das Sendepasswort verborgen. Der Sender prüft es mit scrypt. Richte DJ-Profile aus der ersten Testversion neu ein. [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248)
+
 ### Hinzugefügt
 
 - Der lokale DJ-Eingang reicht den Ton an den abgeschirmten Sender weiter. Der Test prüft beide Eingangsarten am selben Hörerstream. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)

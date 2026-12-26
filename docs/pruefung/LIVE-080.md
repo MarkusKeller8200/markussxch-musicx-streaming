@@ -9,7 +9,7 @@ Das Studio spielt weiter Musik, bis ein angemeldeter DJ ein hörbares MP3-Signal
 Voraussetzung ist das [lokale HTTPS-Portal](PORTAL-060.md) mit einem persönlichen Benutzerkonto. Verwende das Standalone-System. Der Live-Eingang ist standardmässig ausgeschaltet.
 
 1. Lege ausserhalb des Repositories ein eigenes geschütztes Verzeichnis an. Setze `MXT_DJ_DIR` in der lokalen Compose-Umgebung auf dessen absoluten Pfad. Ein Konto bekommt genau einen Mount. Verwende einen neutralen Namen aus Buchstaben, Ziffern, Bindestrich und Unterstrich.
-2. Rufe im interaktiven Terminal `python live_profiles.py VERZEICHNIS PORTALMAIL NAME` mit den eigenen Werten auf. Gib das einmal angezeigte Sendepasswort persönlich weiter. Vermeide Terminalaufzeichnungen. Ein erneuter Aufruf ersetzt den bisherigen Zugang für neue Verbindungen. Ein aktiver DJ muss die Verbindung beenden. Portalzugang und Sendeschlüssel sind unabhängig. Bei einem Austritt auch den Sendeschlüssel ersetzen.
+2. Rufe im interaktiven Terminal `python live_profiles.py VERZEICHNIS PORTALMAIL NAME` mit den eigenen Werten auf. Erzeuge im Passwortmanager ein eigenes, zufälliges Sendepasswort mit 24 bis 128 sichtbaren ASCII-Zeichen ohne Leerzeichen. Gib es zweimal verdeckt ein. Teile es über einen geschützten Kanal mit der berechtigten Person. Das Programm gibt es nicht aus. Ein erneuter Aufruf ersetzt den bisherigen Zugang für neue Verbindungen. Ein aktiver DJ muss die Verbindung beenden. Portalzugang und Sendeschlüssel sind unabhängig. Bei einem Austritt auch den Sendeschlüssel ersetzen.
 3. Für Linux muss die Container-UID 10001 die Verzeichnisse betreten und die Dateien lesen können. Führe die Einrichtung mit der passenden UID durch oder vergebe gezielte Leserechte. Der Sender liest `sender.json`, das Portal erhält nur den Unterordner `portal` mit den Zuordnungen. Kopiere weder Schlüssel noch Kontodateien in Git.
 4. Starte im separaten Testprojekt mit den vorhandenen Portal- und TLS-Einstellungen. Der Befehl erstellt die betroffenen Container neu. Ein bereits laufender Sender kann dabei unterbrochen werden.
 
@@ -18,6 +18,10 @@ docker compose --env-file .env.standalone -f compose.standalone.yaml -f compose.
 ```
 
 Der Port ist nur an die lokale Adresse 127.0.0.1 gebunden. `MXT_DJ_PORT` legt den lokalen Port fest (Standard 18091). Der Dienst `dj-bridge` verbindet diesen Port ausschliesslich mit `sender:8091`. Er erhält keine Profil- oder Schlüsseldateien. Der Sender bleibt im internen Netz. Die Anmeldung über den Icecast-Eingang erfolgt ohne eigene Transportverschlüsselung. Verwende für entfernte Tests einen geschützten Tunnel. Öffne den Eingang nicht zum Internet. Bei abweichender Zuordnung setzt die Studioleitung `MXT_DJ_HOST` und `MXT_DJ_PUBLIC_PORT` auf die aus Sicht des DJs erreichbaren Werte. Nach Umgebungsänderungen die Compose-Konfiguration erneut anwenden. Die Seite lädt Profile bei jedem Aufruf neu.
+
+### Update der ersten Testversion
+
+Richte vor der nächsten Anmeldung jedes bestehende DJ-Profil mit demselben Namen und einem neuen Sendepasswort ein. Der Sender akzeptiert nur das neue Format mit scrypt und individuellem Zufallswert. Alte Einträge werden abgewiesen. Das Portalkonto bleibt bestehen. Siehe [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248).
 
 ## Sendung testen
 

@@ -2,6 +2,10 @@
 
 26.12.2026 · **0.8.0** · [PR #246](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/246) ist integriert. Der [durchgehende Audiotest](pruefung/LIVE-080.md) ergänzt die getrennten Prüfungen von Eingang und Player. Offen bleiben Mixxx [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71), VirtualDJ [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) und das VPS-Profil [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128).
 
+Für [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248) nutzt die DJ-Anmeldung nun scrypt und eine verdeckte Eingabe. Vorhandene DJ-Profile aus dem ersten Pilotstand müssen neu eingerichtet werden. Bestätigung der Befunde durch den nächsten Scan auf main ausstehend.
+
+**[0.11.0 – Abschliessende Infrastruktur- und Dauertests](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/15)** · Nach 0.10.0 stehen diese fünf Prüfungen an.
+
 - [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67) Neuer 48-Stunden-Lauf ohne Quellenwechsel.
 - [#180](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/180) VPS-Vergleich nach NAS-Auswertung.
 - [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196) Synology-Geräte vergleichen und 72 Stunden messen.
