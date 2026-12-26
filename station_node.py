@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
@@ -124,6 +125,17 @@ class Sender:
         return sum(e["out_ms"]-e["in_ms"]-e["overlap_next_ms"]
                    for e in active["events"][state["index"]-1:])
 
+    @staticmethod
+    def log_missed(schedule, start, stop, now):
+        for event in schedule["events"][start:stop]:
+            if event["at"]+event["out_ms"]-event["in_ms"]>now:
+                break
+            if "gain_db" in event and event["entry_id"].startswith("spot"):
+                print(json.dumps(dict(event="spot_missed",reason="elapsed",
+                                      revision=schedule["plan"]["revision"],
+                                      entry_id=event["entry_id"],at_ms=event["at"])),
+                      file=sys.stderr,flush=True)
+
     def take(self, now):
         with self.lock:
             state = self.radio.state
@@ -135,7 +147,10 @@ class Sender:
                     i += 1
                 if i!=state["index"]:
                     self.radio.save(index=i)
+                    self.log_missed(state["active"],state["index"],i,now)
             e = self.radio.take(now)
+            if state["pending"] and not self.radio.state["pending"]:
+                self.log_missed(state["pending"],0,None,now)
         if e:
             event = self.radio.state["last_event"]
             self.journal()
@@ -187,9 +202,16 @@ def pcm(root, entry, tail=b"", measured=None, mixer=crossfade):
         # A short backup or a new revision may have a shorter intro than
         # the outgoing plan expected. Keep the new material on schedule.
         tail = tail[:4*(frames-keep)]
+    filters = f"aresample=44100,atrim=end_sample={frames}"
+    if "gain_db" in entry:
+        gain = entry["gain_db"]
+        if type(gain) is not int or not -24<=gain<=0:
+            raise ValueError("invalid insert gain")
+        ramp = min(441, frames//2)
+        filters += f",volume={gain}dB,afade=t=in:ns={ramp},afade=t=out:ss={frames-ramp}:ns={ramp}"
     cmd = [decoder(),"-nostdin","-v","error","-protocol_whitelist","file","-ss",
            str(entry["in_ms"]/1000),"-f","mp3","-i",str(path),"-map","0:a:0","-af",
-           f"aresample=44100,atrim=end_sample={frames}","-ac","2","-f","s16le","-"]
+           filters,"-ac","2","-f","s16le","-"]
     with subprocess.Popen(cmd,stdout=subprocess.PIPE) as proc:
         try:
             if tail:

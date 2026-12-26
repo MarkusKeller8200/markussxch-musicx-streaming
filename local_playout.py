@@ -41,6 +41,8 @@ def timeline(plan, station, duration):
                 or not 0<=begin<end or overlap<0 or max(previous,overlap)>=end-begin
                 or previous+overlap>end-begin or end>duration(e.get("sha256"))):
             raise ValueError("invalid cut or overlap")
+        if "gain_db" in e and (type(e["gain_db"]) is not int or not -24<=e["gain_db"]<=0):
+            raise ValueError("invalid insert gain")
         expiry = utc_ms(e["expires_at"]) if e.get("expires_at") is not None else None
         events.append(dict(e,at=at,expires=expiry))
         at += end-begin-overlap

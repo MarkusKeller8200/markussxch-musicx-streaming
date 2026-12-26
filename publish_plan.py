@@ -100,7 +100,7 @@ def with_set(block, catalog, sequence, target_ms=49*3600000):
     return entries+tail, elapsed+length
 
 
-def publish(folder, fetch=request, *, block=None):
+def publish(folder, fetch=request, *, block=None, inserts=None):
     jobs = os.getenv("MXT_JOBS")
     state = dict(done=0,total=0,remaining=0,errors=0,conflicts=0)
     def report(**fields):
@@ -109,7 +109,7 @@ def publish(folder, fetch=request, *, block=None):
             Path(jobs).mkdir(exist_ok=True, parents=True)
             atomic_bytes(Path(jobs)/"progress.json",encode(dict(state,at=int(time.time()))))
     try:
-        plan = build(folder, fetch, report, block=block)
+        plan = build(folder, fetch, report, block=block, inserts=inserts)
     except Exception as exc:
         report(phase="Fehler",errors=1,conflicts=int(isinstance(exc,HTTPError) and exc.code==409))
         raise
@@ -117,8 +117,14 @@ def publish(folder, fetch=request, *, block=None):
     return plan
 
 
-def build(folder, fetch, report, *, block=None):
+def build(folder, fetch, report, *, block=None, inserts=None):
     files = sorted(p for p in folder.rglob("*") if p.suffix.lower()==".mp3" and p.is_file())
+    insert_files = {}
+    if inserts is not None:
+        from inserts import sources, compile_plan
+        if block is not None:
+            raise ValueError("sets and inserts require separate plans")
+        insert_files = dict.fromkeys(sources(inserts,folder,files))
     pool = {}
     catalog = {}
     if block is not None and (not isinstance(block,dict) or utc_ms(block.get("starts_at")) <= time.time()*1000):
@@ -130,6 +136,9 @@ def build(folder, fetch, report, *, block=None):
             raise ValueError("invalid media")
         data = f.read_bytes()
         sha = digest(data)
+        name = f.relative_to(folder).as_posix()
+        if name in insert_files:
+            insert_files[name] = sha
         if sha in pool:
             if block is not None:
                 catalog[music_library.read_track(f)["id"]] = dict(pool[sha][0])
@@ -165,12 +174,22 @@ def build(folder, fetch, report, *, block=None):
                     overlap_next_ms=min(4000,ms//4))
         catalog[tags["id"]] = dict(item)
         pool[sha] = (item,tags,analysis)
+    material = {name:dict(pool[sha][0]) for name,sha in insert_files.items()}
+    for sha in set(insert_files.values()):
+        pool.pop(sha)
     if not pool:
         raise ValueError("empty playlist")
     sequence = arrange(pool)
     for item,following in zip(sequence,sequence[1:]+sequence[:1]):
         item['overlap_next_ms'] = min(item['overlap_next_ms'], (following['out_ms']-following['in_ms'])//2)
-    if block is None:
+    if inserts is not None:
+        start = inserts.get("starts_at",(datetime.now(timezone.utc)+timedelta(seconds=30)).isoformat(timespec="seconds"))
+        if utc_ms(start)<=time.time()*1000:
+            raise ValueError("insert plan start elapsed during import")
+        def missed(number,reason):
+            print(json.dumps(dict(event="spot_skipped",number=number,reason=reason)),file=sys.stderr,flush=True)
+        entries,elapsed = compile_plan(sequence,material,inserts,start,missed)
+    elif block is None:
         entries,elapsed = schedule(sequence)
         start = (datetime.now(timezone.utc)+timedelta(seconds=30)).isoformat(timespec="seconds")
     else:
@@ -182,6 +201,10 @@ def build(folder, fetch, report, *, block=None):
     plan = dict(schema_version="0.1",station_id=station,revision=int(time.time()*1000),
                 starts_at=start,
                 entries=entries)
+    if inserts is not None:
+        durations = {v["sha256"]:v["out_ms"] for v in catalog.values()}
+        durations.update({v["sha256"]:v["out_ms"] for v in material.values()})
+        timeline(plan,station,durations.__getitem__)
     body = encode(plan)
     if len(body)>4*1024*1024:
         raise ValueError("plan exceeds 4 MiB, use longer tracks or shorter metadata")
@@ -197,11 +220,18 @@ if __name__=="__main__":
         import argparse
         cli = argparse.ArgumentParser()
         cli.add_argument("folder",type=Path)
-        cli.add_argument("--set",dest="block",type=Path)
+        mode = cli.add_mutually_exclusive_group()
+        mode.add_argument("--set",dest="block",type=Path)
+        mode.add_argument("--inserts",type=Path)
         args = cli.parse_args()
         if args.block and args.block.stat().st_size > 131072:
             cli.error("set exceeds 128 KiB")
         block = json.loads(args.block.read_bytes()) if args.block else None
         if args.block and not isinstance(block,dict):
             cli.error("invalid set")
-        publish(args.folder.resolve(), block=block)
+        if args.inserts and args.inserts.stat().st_size>131072:
+            cli.error("inserts exceed 128 KiB")
+        inserts = json.loads(args.inserts.read_bytes()) if args.inserts else None
+        if args.inserts and not isinstance(inserts,dict):
+            cli.error("invalid inserts")
+        publish(args.folder.resolve(), block=block, inserts=inserts)

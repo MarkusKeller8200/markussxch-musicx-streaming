@@ -678,6 +678,12 @@
                   "minimum": 0,
                   "maximum": 15000
                 },
+                "gain_db": {
+                  "type": "integer",
+                  "minimum": -24,
+                  "maximum": 0,
+                  "description": "Optionaler Pegel für Einspielungen in dB."
+                },
                 "expires_at": {
                   "type": [
                     "string",
