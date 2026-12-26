@@ -1,4 +1,6 @@
+import array
 import base64
+from contextlib import nullcontext
 import io
 import json
 import os
@@ -89,6 +91,58 @@ class Studio(unittest.TestCase):
         self.assertEqual(b"".join(live_input.packets(io.BytesIO(b"3\r\nabc\r\n0\r\n\r\n"),True)),b"abc")
         with self.assertRaises(ValueError):
             list(live_input.packets(io.BytesIO(b"5\r\nab"),True))
+
+    @unittest.skipUnless(decoder(),"FFmpeg required")
+    def test_same_mp3_output_before_during_after(self):
+        # Replace only the network peer and the platform-specific file lock.
+        def tone(hz, duration, fmt):
+            return subprocess.check_output([decoder(),"-v","error","-f","lavfi","-i",
+                f"sine=frequency={hz}:duration={duration}","-ar","44100","-ac","2","-f",fmt,"-"])
+        node = station_node.Sender(self.root,"local")
+        node.live = self.feed
+        (self.root/"auto.mp3").write_bytes(tone(440,6,"mp3"))
+        live = tone(970,1,"s16le")
+        entry = dict(sha256="auto",in_ms=0,out_ms=5200,overlap_next_ms=0,next_at=5200)
+        node.radio.save(next=5200)
+        output = bytearray()
+        headers = []
+        class Listener:
+            def sendall(self,data):
+                if data.startswith(b"SOURCE "):
+                    headers.append(data.split(b"\r\n")[0])
+                else:
+                    output.extend(data)
+
+            def makefile(self,*args):
+                return io.BytesIO(b"HTTP/1.0 200 OK\r\n")
+        write = self.feed.write
+        sent = 0
+        def inject(music,encoder):
+            nonlocal sent
+            if sent<176400<=sent+len(music):
+                self.feed.decode(io.BytesIO(live))
+            sent += len(music)
+            result = write(music,encoder)
+            encoder.flush()
+            return result
+        self.feed.write = inject
+        with patch.dict(os.environ,MUSICX_SOURCE="test-only"), \
+             patch.object(station_node.socket,"create_connection",return_value=nullcontext(Listener())) as connect, \
+             patch.object(station_node,"source_lock",return_value=nullcontext()), \
+             patch.object(node,"take",side_effect=[entry,None]), \
+             self.assertRaisesRegex(ValueError,"waiting for next boundary"):
+            station_node.broadcast(node)
+        connect.assert_called_once()
+        self.assertEqual(headers,[b"SOURCE /musicx.mp3 HTTP/1.0"])
+        self.assertEqual(node.radio.state["next"],6200)
+        raw = subprocess.check_output([decoder(),"-v","error","-f","mp3","-i","pipe:0",
+            "-ar","8000","-ac","1","-f","s16le","-"],input=bytes(output))
+        samples = array.array("h",raw)
+        for begin,hz in [(2400,440),(10000,970),(20000,440)]:
+            segment = samples[begin:begin+3200]
+            self.assertEqual(len(segment),3200)
+            count = sum(a<=0<b for a,b in zip(segment,segment[1:]))
+            self.assertAlmostEqual(count/.4,hz,delta=10)
 
     @unittest.skipUnless(decoder(),"FFmpeg required")
     def test_decoder_on_disconnect(self):
