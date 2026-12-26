@@ -1,5 +1,6 @@
 """Private per-account connection help. Only the sender reads the key digests."""
-import hashlib
+import getpass
+import warnings
 from html import escape
 import json
 import os
@@ -9,9 +10,14 @@ import secrets
 import time
 
 from radio_files import atomic
+from portal_accounts import derive
 
 
-def enrol(folder, email, name):
+def enrol(folder, email, name, password=None):
+    if password is None:
+        password = secrets.token_urlsafe(32)
+    if not re.fullmatch(r"[!-~]{24,128}",password):
+        raise ValueError("Sendepasswort mit 24 bis 128 sichtbaren ASCII-Zeichen erforderlich.")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,48}",name):
         raise ValueError("Invalid DJ name")
     email = email.strip().casefold()
@@ -27,8 +33,8 @@ def enrol(folder, email, name):
     if mount in users.values() and users.get(email)!=mount:
         raise ValueError("Mount already assigned")
     auth.pop(users.get(email),None)
-    password = secrets.token_urlsafe(32)
-    auth[mount] = hashlib.sha256(password.encode()).hexdigest()
+    salt = secrets.token_bytes(16)
+    auth[mount] = dict(version="scrypt-v1",salt=salt.hex(),digest=derive(password,salt).hex())
     users[email] = mount
     atomic(keys,json.dumps(auth))
     atomic(profiles,json.dumps(users))
@@ -87,8 +93,21 @@ def page(email, status=Path("/state/live.json")):
 <script src="/live-copy.js"></script></main></body></html>"""
 
 
+def configure(folder, email, name):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error",getpass.GetPassWarning)
+        password = getpass.getpass("Sendepasswort: ")
+        if password != getpass.getpass("Sendepasswort wiederholen: "):
+            raise ValueError("Eingaben stimmen nicht überein.")
+    enrol(folder,email,name,password)
+
+
 if __name__=="__main__":
     import sys
-    if len(sys.argv)!=4 or not sys.stdout.isatty():
+    if len(sys.argv)!=4 or not sys.stdin.isatty() or not sys.stdout.isatty():
         raise SystemExit("Use an interactive terminal: python live_profiles.py DIRECTORY EMAIL NAME")
-    print(enrol(Path(sys.argv[1]),sys.argv[2],sys.argv[3]))
+    try:
+        configure(Path(sys.argv[1]),sys.argv[2],sys.argv[3])
+    except (getpass.GetPassWarning,EOFError,ValueError,OSError):
+        raise SystemExit("Einrichtung fehlgeschlagen. Terminal, Eingaben und Verzeichnis prüfen.") from None
+    print("DJ-Profil eingerichtet.")

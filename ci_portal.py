@@ -43,7 +43,8 @@ def check(compose, env_file):
         def studio(*args,**kwargs):
             return secure("-f","compose.live.yaml",*args,**kwargs)
         cfg = json.loads(studio("config","--format","json",capture=True))["services"]
-        ports = cfg["sender"]["ports"]
+        assert not cfg["sender"].get("ports") and set(cfg["sender"]["networks"])=={"radio"}
+        ports = cfg["dj-bridge"]["ports"]
         assert len(ports)==1 and ports[0]["host_ip"]=="127.0.0.1" and ports[0]["target"]==8091
         services=json.loads(secure("config","--format","json",capture=True))["services"]
         for name,service in services.items():
@@ -96,7 +97,13 @@ def check(compose, env_file):
             profile = get("/live",cookie=cookie).read()
             assert b"/test.mp3" in profile and b"18091" in profile and secret.encode() not in profile
             assert get("/live-copy.js",cookie=cookie).status==200
-            print("Private DJ connection guide OK")
+            secret = enrol(directory,"tester@radio.example","studio")
+            directory.chmod(0o755)
+            (directory/"sender.json").chmod(0o444)
+            (directory/"portal/profiles.json").chmod(0o444)
+            changed = get("/live",cookie=cookie).read()
+            assert b"/studio.mp3" in changed and b"/test.mp3" not in changed and secret.encode() not in changed
+            print("Private DJ profile refresh OK")
             assert all(token in page for token in (b"helpDialog", b"Start-MusiCX.cmd", b"radio config -q",
                                                    b"Stop-MusiCX.cmd", b"helpPreview"))
             print("HTTPS public info and installed portal guide OK")
@@ -117,3 +124,8 @@ def check(compose, env_file):
                 assert fresh.status==200 and fresh.read(8192)
             assert sender and sender==compose("ps","-q","sender",capture=True)
         print("HTTPS portal, session, storage, logout and independent player OK")
+        import ci_live
+        before = int(compose("exec","-T","sender","python3","-c",
+            "import json; print(json.load(open('/data/status.json'))['started_ms'])",capture=True))
+        studio("up","-d","--build","--no-deps","--force-recreate","sender","dj-bridge")
+        ci_live.trial(studio,get,secret,before)

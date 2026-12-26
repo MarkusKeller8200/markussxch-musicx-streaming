@@ -1,5 +1,17 @@
 # MusiCX Streaming · Übergabe vom 26.12.2026
 
+26.12.2026 · **0.8.0** · [PR #246](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/246) ist integriert. Der [durchgehende Audiotest](pruefung/LIVE-080.md) ergänzt die getrennten Prüfungen von Eingang und Player. Offen bleiben Mixxx [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71), VirtualDJ [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) und das VPS-Profil [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128).
+
+Für [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248) nutzt die DJ-Anmeldung nun scrypt und eine verdeckte Eingabe. Vorhandene DJ-Profile aus dem ersten Pilotstand müssen neu eingerichtet werden. Bestätigung der Befunde durch den nächsten Scan auf main ausstehend.
+
+**[0.11.0 – Abschliessende Infrastruktur- und Dauertests](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/15)** · Nach 0.10.0 stehen diese fünf Prüfungen an.
+
+- [#67](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67) Neuer 48-Stunden-Lauf ohne Quellenwechsel.
+- [#180](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/180) VPS-Vergleich nach NAS-Auswertung.
+- [#196](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196) Synology-Geräte vergleichen und 72 Stunden messen.
+- [#197](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/197) Ausfallsicherheit auf zwei physischen Geräten prüfen.
+- [#198](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/198) Hörvergleich und Messung auf Zielhardware.
+
 26.12.2026 · **0.8.0** · [Kennungen und Einspielzeiten](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/245) sind integriert. [Live-Eingänge und persönliche Verbindungshilfe](pruefung/LIVE-080.md) sind optional. Die Abnahme mit [Mixxx](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71), [VirtualDJ](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) und [entferntem Profil](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128) steht aus. Keine öffentliche Ausstrahlung. Die fünf Infrastrukturprüfungen bleiben offen.
 
 26.12.2026 · **0.8.0 in Arbeit** · [Kennungen und feste Einspielzeiten](pruefung/EINSPIELUNGEN-080.md) für den Standalone-Import mit `--inserts` ([#46](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/46), [#47](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/47)). Lokaler Test mit FFmpeg und simuliertem Ausfall bestanden. Hörprobe im Pilotbetrieb ausstehend. [Live-Einspeisung und Betriebsprüfungen](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/10) bleiben offen. Öffentliche Ausstrahlung bleibt gesperrt.

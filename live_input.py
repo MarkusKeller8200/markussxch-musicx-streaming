@@ -1,6 +1,6 @@
 """Optional Icecast-compatible MP3 input for the local standalone sender."""
 import base64
-import hashlib
+from portal_accounts import derive
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -72,6 +72,10 @@ class Feed:
         return frames
 
 
+# Bound simultaneous memory-hard checks on small senders.
+_checks = threading.BoundedSemaphore(1)
+
+
 def authorised(path, header, keys):
     try:
         scheme, data = header.split(" ",1)
@@ -80,7 +84,16 @@ def authorised(path, header, keys):
         if scheme.lower()!="basic" or user!=b"source" or not re.fullmatch(r"/[a-zA-Z0-9_-]{1,48}\.mp3",path):
             return False
         expected = json.loads(keys.read_bytes())[path]
-        return len(password)>=24 and hmac.compare_digest(hashlib.sha256(password).hexdigest(),expected)
+        if (not 24<=len(password)<=128 or expected["version"]!="scrypt-v1"
+                or len(expected["salt"])!=32 or len(expected["digest"])!=64):
+            return False
+        if not _checks.acquire(timeout=1):
+            return False
+        try:
+            actual = derive(password.decode("ascii"),bytes.fromhex(expected["salt"]))
+            return hmac.compare_digest(actual,bytes.fromhex(expected["digest"]))
+        finally:
+            _checks.release()
     except (KeyError,TypeError,ValueError,OSError):
         return False
 

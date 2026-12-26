@@ -4,7 +4,9 @@
 
 **[Installation und Update](docs/INSTALLATION.md)** · Öffne «Hilfe zur Ansicht» im lokalen Dashboard oder die [Installationshilfe](http://127.0.0.1:18081/?hilfe=installation#info). Für Fehler oder Ideen kannst du [einen Bericht vorbereiten](http://127.0.0.1:18081/?hilfe=feedback#info). Der Text bleibt lokal, bis du ihn selbst weitergibst.
 
-**In Entwicklung für 0.8.0** · [Mixxx und VirtualDJ im lokalen Studio einrichten](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
+**In Entwicklung für 0.8.0** · [Mixxx und VirtualDJ einrichten und den Hörerstream prüfen](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
+
+**Update für DJs** · [DJ-Profile aus der ersten Testversion neu einrichten](docs/pruefung/LIVE-080.md#update-der-ersten-testversion). Die Passworteingabe bleibt verborgen.
 
 **Portal mit Anmeldung** · [Docker-Zugänge, Konten und HTTPS einrichten](docs/pruefung/PORTAL-060.md#docker-mit-getrennten-https-zugängen). Der Player bleibt unabhängig erreichbar. Die lokalen HTTP-Dienste des bisherigen Piloten bitte nicht öffentlich freigeben.
 

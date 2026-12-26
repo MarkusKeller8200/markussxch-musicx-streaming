@@ -6,8 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- Beim Einrichten bleibt das Sendepasswort verborgen. Der Sender prüft es mit scrypt. Richte DJ-Profile aus der ersten Testversion neu ein. [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248)
+
 ### Hinzugefügt
 
+- Der lokale DJ-Eingang reicht den Ton an den abgeschirmten Sender weiter. Der Test prüft beide Eingangsarten am selben Hörerstream. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)
+- Die Prüfung der persönlichen DJ-Hilfe erkennt veraltete Profile nach einer Änderung. [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Mixxx und VirtualDJ können im lokalen Studio den laufenden Titel pausieren. Nach der Live-Sendung geht die Musik weiter. [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72)
 - Unter «Live-Eingänge» findest du die Verbindungsdaten für dein DJ-Profil und kannst sie einzeln kopieren. [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128)
 - Nach einer frei wählbaren Anzahl von Liedern kann eine Senderkennung erklingen. Du kannst ihre Lautstärke anpassen. [#46](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/46)

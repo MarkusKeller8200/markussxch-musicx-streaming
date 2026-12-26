@@ -1,4 +1,7 @@
 import array
+import contextlib
+import getpass
+import warnings
 import base64
 from contextlib import nullcontext
 import io
@@ -47,6 +50,32 @@ class Studio(unittest.TestCase):
             self.assertNotIn("/local.mp3",remote)
             os.environ["MXT_DJ_PORT"] = ""
             self.assertIn("MXT_DJ_PORT",live_profiles.page(self.email))
+
+    def test_private_setup(self):
+        with patch.object(getpass,"getpass",return_value=self.secret) as prompt, \
+                contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+            live_profiles.configure(self.root,self.email,"local")
+            self.assertEqual(prompt.call_count,2)
+        self.assertEqual(out.getvalue()+err.getvalue(),"")
+        old = self.keys.read_text()
+        self.assertNotIn(self.secret,old)
+        self.assertTrue(live_input.authorised("/local.mp3",self.token,self.keys))
+        live_profiles.enrol(self.root,self.email,"local",self.secret)
+        self.assertNotEqual(old,self.keys.read_text())
+        self.assertTrue(live_input.authorised("/local.mp3",self.token,self.keys))
+        self.keys.write_text(json.dumps({"/local.mp3":"0"*64}))
+        self.assertFalse(live_input.authorised("/local.mp3",self.token,self.keys))
+
+    def test_unsafe_input_cannot_overwrite_keys(self):
+        old = self.keys.read_bytes()
+        with patch.object(getpass,"getpass",side_effect=[self.secret,"different"]), self.assertRaises(ValueError):
+            live_profiles.configure(self.root,self.email,"local")
+        with patch.object(getpass,"getpass",side_effect=lambda _:warnings.warn("echo",getpass.GetPassWarning)), \
+                self.assertRaises(getpass.GetPassWarning):
+            live_profiles.configure(self.root,self.email,"local")
+        with self.assertRaises(ValueError):
+            live_profiles.enrol(self.root,self.email,"local","short")
+        self.assertEqual(self.keys.read_bytes(),old)
 
     def test_revoke(self):
         self.assertTrue(live_input.authorised("/local.mp3",self.token,self.keys))
