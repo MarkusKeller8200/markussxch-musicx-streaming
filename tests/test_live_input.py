@@ -39,6 +39,8 @@ class Studio(unittest.TestCase):
             html = live_profiles.page(self.email)
             self.assertIn("127.0.0.1",html)
             self.assertIn("/local.mp3",html)
+            self.assertIn('id="dj-start"',html)
+            self.assertNotIn('id="dj-start"',live_profiles.page("unknown@radio.example"))
             self.assertNotIn("second",html)
             self.assertNotIn(other,html)
             self.assertNotIn(self.secret,html)

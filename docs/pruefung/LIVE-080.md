@@ -23,6 +23,19 @@ Der Port ist nur an die lokale Adresse 127.0.0.1 gebunden. `MXT_DJ_PORT` legt de
 
 Richte vor der nächsten Anmeldung jedes bestehende DJ-Profil mit demselben Namen und einem neuen Sendepasswort ein. Der Sender akzeptiert nur das neue Format mit scrypt und individuellem Zufallswert. Alte Einträge werden abgewiesen. Das Portalkonto bleibt bestehen. Siehe [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248).
 
+## Geführte Hörprobe
+
+**Nur im isolierten Studio testen.** Die drei Prüftöne gehen über den laufenden Sender an alle verbundenen Hörer. Die öffentliche Ausstrahlung bleibt gesperrt.
+
+1. Öffne nach der Anmeldung **Live-Eingänge** und wähle Mixxx oder VirtualDJ. Speichere die sechs Sekunden lange WAV-Datei. Sie wird im Browser erzeugt.
+2. Lade sie ins gewählte DJ-Programm. Schalte automatische Tempoanpassung, Effekte und Wiederholung für diesen Test aus.
+3. Setze Kopfhörer auf und starte **Hörprobe**. Lass die Seite im Vordergrund sichtbar. Sie öffnet einmal den bestehenden Hörerstream im Portal. Der Browser prüft den Ton lokal und benötigt kein Mikrofon.
+4. Warte auf die Musik. Starte die Übertragung im DJ-Programm und spiele die Datei sofort ab. Drei Sekunden Stille können den Eingang bereits schliessen.
+5. Beende die Übertragung nach der Datei. Wegen des Puffers kann die Anzeige einige Sekunden später folgen. Bei «3 von 3» ist die passende Tonfolge angekommen. Höre nach, ob das Lied an der pausierten Stelle weiterläuft. Die Wiedergabe der Hörprobe endet 30 Sekunden nach Erkennung oder nach zwei Minuten ohne Treffer.
+6. Wiederhole mit der Datei des zweiten Programms. Halte pro Programm Version, empfangene Töne, Rückkehr zur Musik und allfällige Unterbrüche im jeweiligen Issue fest. Keine Passwörter oder Kontodaten eintragen.
+
+Die Tonfolge erkennt keine Softwareidentität. Ein automatisch abgespielter Test ersetzt die persönliche Hörprobe mit [#71](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/71) und [#72](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/72) nicht. Für [#128](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/128) prüft die Linux-Umgebung zusätzlich ein zweites Profil mit abweichender Adresse und Port im neu gestarteten HTTPS-Portal. Die Installation auf einem VPS bleibt offen.
+
 ## Sendung testen
 
 1. Melde dich im Portal an. Öffne **Live-Eingänge** im Menü oder über die Hilfe. Wenn eine Angabe fehlt, siehst du den Namen der Einstellung. Im öffentlichen Player gibt es keine Verbindungsdaten.
