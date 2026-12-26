@@ -1,0 +1,65 @@
+"""Bounded 44.1 kHz stereo s16le handover. Source adapters must enforce read deadlines."""
+import struct
+
+
+RATE = 44100
+BLOCK = RATE//10*4
+
+
+def audible(data):
+    return any(abs(v[0])>128 for v in struct.iter_unpack("<h",data))
+
+
+def transition(intro, source, outro, frames, cancelled=lambda:False, report=lambda reason:None):
+    """Yield announcement, bounded live audio and return. Never announce an absent source."""
+    for clip in (intro,outro):
+        if not isinstance(clip,bytes) or not 0<len(clip)<=120*RATE*4 or len(clip)%4 or not audible(clip):
+            raise ValueError("two audible local jingles required")
+    if type(frames) is not int or not 0<frames<=86400*RATE or intro==outro:
+        raise ValueError("invalid duration or duplicate jingle")
+    if cancelled():
+        report("cancelled_before_start")
+        return
+    try:
+        iterator = iter(source)
+        first = next(iterator)
+    except (StopIteration,OSError,ValueError):
+        report("unavailable")
+        return
+    def valid(data):
+        return isinstance(data,bytes) and 0<len(data)<=BLOCK and len(data)%4==0
+    if not valid(first) or not audible(first):
+        report("no_signal")
+        return
+    if cancelled():
+        report("cancelled_before_start")
+        return
+    for offset in range(0,len(intro),BLOCK):
+        yield intro[offset:offset+BLOCK]
+    left = frames*4
+    silence = 0
+    reason = "completed"
+    data = first
+    while left:
+        if cancelled():
+            reason = "cancelled"
+            break
+        if not valid(data):
+            reason = "invalid_audio"
+            break
+        block = data[:left]
+        silence = 0 if audible(block) else silence+len(block)
+        if silence>=2*RATE*4:
+            reason = "silence"
+            break
+        yield block
+        left -= len(block)
+        if left:
+            try:
+                data = next(iterator)
+            except (StopIteration,OSError,ValueError):
+                reason = "interrupted"
+                break
+    for offset in range(0,len(outro),BLOCK):
+        yield outro[offset:offset+BLOCK]
+    report(reason)

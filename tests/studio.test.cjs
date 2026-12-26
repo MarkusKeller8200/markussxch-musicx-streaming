@@ -556,7 +556,7 @@ test("meter numbers start hidden and remember the local preference",()=>{
  assert.equal(restored.checked,true);
  restored.checked=false;restored.onchange();assert.equal(output.hidden,true);
 });
-for (const name of ["weekExport","weekPreviewRows","djImport","weekSetBlock","weekReserve","djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
+for (const name of ["relayValid","relayWindow","relayConflict","relayPreview","weekExport","weekPreviewRows","djImport","weekSetBlock","weekReserve","djAssign","djRestore","djReload","djPresetValues","djLayout","djPair","djPreset","djAdjust","djCompatibility","djWire","djEffects","djExport","parsePlaylist","djKey","djIndex","djMatch","djProblem","djSeconds","weekParts","weekConflict","weekValid","weekInstant","weekDuration","weekMonday","zurichDay","weekClock","weekMinutes",
                     "axisLayout","axisLabel","queueChange","queueTimes","queueRestore","peaks","timeline","previewSchedule","previewTime","liveTime","keepInspector","energy","locateSong","mixBounds","mixError","mixKey","defaultDraft",
                     "probeReading","gradeFor","matchProbe","harmony","lengthReason","bassTiming","bassEnvelope","levelAt","voteKey","wirePreview"]) {
   const start = source.indexOf("function "+name+"(");
@@ -989,6 +989,34 @@ test("Sunday overnight overlaps Monday but touching boundaries and self edits ar
   assert.equal(studio.weekConflict([sunday],sunday),null);
   assert.equal(studio.weekParts({...sunday,end:0}).length,1);
 });
+test("relay planning preserves single dates, approval and both local jingles",()=>{
+ const clip={id:"a".repeat(24),title:"Start",ms:5000};
+ const event={id:"e",name:"Nachrichten",mode:"relay",source:"Studio",url:"https://news.radio.example/live",
+  until:"2027-02-01",date:"2027-01-04",days:[0],start:720,end:725,intro:clip,outro:{...clip,id:"b".repeat(24)},songs:[],setName:""};
+ const stored=JSON.parse(JSON.stringify(event));
+ assert.ok(studio.weekValid(stored));
+ for(const update of [{intro:null},{outro:clip},{days:[2]},{date:"2027-02-31"},{until:""},{url:"https://a@news.radio.example/"}])
+  assert.ok(!studio.weekValid({...stored,...update}));
+ const day=Date.parse(event.date);
+ const span=studio.relayWindow(stored,day);
+ assert.equal(new Date(span.from).toISOString(),"2027-01-04T10:59:55.000Z");
+ assert.equal(span.to-span.from,310000);
+ assert.throws(()=>studio.relayWindow(stored,Date.parse("2027-02-08")),/Freigabe/);
+ assert.throws(()=>studio.relayWindow({...event,start:150,end:190},Date.parse("2026-03-29")),/Zeitumstellung/);
+ assert.equal(new Date(studio.relayWindow({...event,start:150,end:190},Date.parse("2026-10-25")).start).toISOString(),"2026-10-25T00:30:00.000Z");
+ const other={id:"b",name:"Set",days:[0],start:725,end:800};
+ for(const date of [event.date,""]){
+  const item={...event,date};
+  assert.ok(studio.weekConflict([other],item));
+  assert.ok(studio.weekConflict([item],other));
+  assert.equal(studio.weekConflict([{...other,start:726}],item),null);
+  assert.ok(studio.weekConflict([{...other,start:600,end:720}],item));
+  assert.ok(studio.weekConflict([{...other,days:[6],start:1380,end:0}],{...item,start:0,end:5}));
+  assert.ok(studio.weekConflict([{...other,days:[1],start:0,end:60}],{...item,start:1435,end:0}));
+ }
+ assert.equal(studio.weekConflict([{...event,id:"f",date:"2027-01-11"}],event),null);
+});
+
 test("weekly series validate times, start days, profiles and set names",()=>{
   assert.ok(studio.weekValid(sunday));
   for(const change of [{start:60},{days:[]},{days:[7]},{mode:"other"},{mode:"set"},{end:1440}])

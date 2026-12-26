@@ -6,9 +6,11 @@ import socket
 import time
 
 
-def verify(samples):
+def verify(samples, relay=False):
     auto = (440,660)
     targets = (auto,(970,),auto,(1250,),auto)
+    if relay:
+        targets = (auto,(970,),auto,(820,),(1250,),(1540,),auto)
     matched = []
     # Require a continuous second per stage. Ignore mixed boundaries.
     for offset in range(0,len(samples)-7999,2000):
@@ -56,7 +58,22 @@ def trial(studio, get, secret, before):
         return studio("exec","-T","player","ffmpeg","-v","error","-f","lavfi","-i",
                       f"sine=frequency={hz}:duration=4","-ar","44100","-ac","2",
                       "-b:a","192k","-f","mp3","pipe:1",capture=True)
-    first,second = tone(970),tone(1250)
+    from relay_sequence import BLOCK, RATE, transition
+    def raw_tone(hz):
+        return studio("exec","-T","player","ffmpeg","-v","error","-f","lavfi","-i",
+                      f"sine=frequency={hz}:duration=3","-ar","44100","-ac","2",
+                      "-f","s16le","pipe:1",capture=True)
+    def interrupted():
+        news = raw_tone(1250)
+        for offset in range(0,len(news),BLOCK):
+            yield news[offset:offset+BLOCK]
+        raise TimeoutError
+    reports = []
+    pcm = b"".join(transition(raw_tone(820),interrupted(),raw_tone(1540),6*RATE,report=reports.append))
+    assert reports==["interrupted"]
+    first = tone(970)
+    second = studio("exec","-T","player","ffmpeg","-v","error","-f","s16le","-ar","44100",
+                    "-ac","2","-i","pipe:0","-b:a","192k","-f","mp3","pipe:1",data=pcm,capture=True)
     with get("/musicx.mp3",18084) as listener:
         assert listener.status==200
         audio = bytearray(listener.read(48000))
@@ -81,4 +98,4 @@ def trial(studio, get, secret, before):
                 raise TimeoutError("DJ trial timed out")
     raw = studio("exec","-T","player","ffmpeg","-v","error","-f","mp3","-i","pipe:0",
                  "-ac","1","-ar","8000","-f","s16le","pipe:1",data=audio,capture=True)
-    print("Single HTTPS listener, SOURCE and PUT, measured Hz:",verify(array.array("h",raw)),flush=True)
+    print("Single HTTPS listener, SOURCE and PUT, measured Hz:",verify(array.array("h",raw),relay=True),flush=True)
