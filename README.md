@@ -180,6 +180,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 ## Einstieg
 
+Das linke Menü passt die Zeilenhöhe an das Fenster an. Bei wenig Platz kannst du in der Liste scrollen. Hilfe und Version bleiben darunter erreichbar.
+
 [Hörerseite und iFrame](docs/PLAYER.md) mit kompakter Zeitanzeige unter der Steuerung über `python player.py` auf Port 18082 starten.
 
 Für das laufend ergänzte Programm zuerst den lokalen Musikkatalog erstellen, dann `python pilot.py radio` und `python dashboard.py` starten.
