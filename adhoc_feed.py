@@ -1,4 +1,6 @@
 """Gate DJ uploads and approved PCM from the isolated adapter before the live queue."""
+from dataclasses import dataclass
+import struct
 from http.client import HTTPConnection, HTTPException
 import json
 import queue
@@ -13,6 +15,33 @@ from relay_sequence import RATE, transition, audible
 INVALID = (OSError,ValueError,KeyError,TypeError,OverflowError,RecursionError,HTTPException)
 
 
+@dataclass(frozen=True)
+class Announcement:
+    audio: bytes
+    offset: int
+    total: int
+    returning: bool
+    duck: int
+
+    def mix(self,bed,used):
+        """Mix one fragment, preserving stereo alignment across decoder reads."""
+        gain = 10**(-self.duck/20)
+        ramp = min(RATE//12,self.total//4)
+        out = bytearray(len(bed))
+        for pos in range(0,len(bed),4):
+            frame = (self.offset+used+pos)//4
+            if self.returning:
+                frame = self.total//4-1-frame
+            level = gain if frame>=ramp else 1-(1-gain)*frame/ramp
+            for channel in (0,2):
+                i = pos+channel
+                music = struct.unpack_from("<h",bed,i)[0]
+                voice = struct.unpack_from("<h",self.audio,used+i)[0]
+                sample = round(music*level)+voice
+                struct.pack_into("<h",out,i,max(-32768,min(32767,sample)))
+        return out
+
+
 class SessionFeed(Feed):
     def __init__(self,status):
         super().__init__(status)
@@ -21,6 +50,35 @@ class SessionFeed(Feed):
         self.label = "Bereit"
         self.busy = False
         self.pending = None
+        self.overlay = None
+        self.used = 0
+
+    def write(self,music,output):
+        # Only the live portion suspends the decoder and extends the timeline.
+        pos = extra = 0
+        while pos<len(music):
+            if self.overlay is None:
+                try:
+                    part = self.buffer.get(timeout=self.gap_timeout if self.playing else 0)
+                except queue.Empty:
+                    self.mark(False)
+                    output.write(music[pos:pos+BLOCK])
+                    pos += BLOCK
+                    continue
+                self.mark(True)
+                if not isinstance(part,Announcement):
+                    output.write(part)
+                    extra += len(part)//4
+                    continue
+                self.overlay = part
+                self.used = 0
+            count = min(len(music)-pos,len(self.overlay.audio)-self.used)
+            output.write(self.overlay.mix(music[pos:pos+count],self.used))
+            self.used += count
+            pos += count
+            if self.used==len(self.overlay.audio):
+                self.overlay = None
+        return extra
 
     gap_timeout = .6
 
@@ -105,9 +163,11 @@ class SessionFeed(Feed):
                         return True
                     next_check = now+1
                 return False
+            def overlay(audio,offset,total,returning):
+                return Announcement(audio,offset,total,returning,row.get("duck",12))
             result = []
             for block in transition(intro,signal(),outro,row["minutes"]*60*RATE,
-                                    abort,result.append,live=True):
+                                    abort,result.append,live=True,overlay=overlay):
                 self.label = "Auf Sendung"
                 self.buffer.put(block,timeout=2)
             self.label = "Rückkehr zum Auto-DJ"

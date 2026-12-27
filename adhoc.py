@@ -2,7 +2,9 @@
 from datetime import datetime, timedelta
 from hashlib import sha256
 from html import escape
+import io
 import json
+import wave
 import os
 from pathlib import Path
 import secrets
@@ -20,6 +22,24 @@ from relay_sources import approved
 lock = threading.Lock()
 DIRECT = "dj"
 LIMITS = (15,30,60,90,120,180,240)
+
+
+def preferences():
+    return command().with_name("jingle-defaults.json")
+
+
+def setting(bank,duck):
+    if not isinstance(bank,str) or type(duck) is not int or not 0<=duck<=30:
+        raise ValueError("invalid jingle settings")
+    return dict(bank=bank,duck=duck)
+
+
+def defaults():
+    try:
+        data = json.loads(preferences().read_bytes())
+        return setting(data["bank"],data["duck"])
+    except FileNotFoundError:
+        return setting("default",12)
 
 
 def command():
@@ -83,6 +103,7 @@ def check(row, seconds, now):
 
 
 def validate(row):
+    setting(row.get("bank","default"),row.get("duck",12))
     intro,outro = jingles(row.get("bank","default"))
     check(row,60+row["minutes"]*60+(len(intro)+len(outro))/(4*RATE),time.time())
     return intro,outro
@@ -96,6 +117,21 @@ def info():
     except (ValueError,KeyError,TypeError,OSError):
         pass
     return None
+
+
+def listen(handler,bank,side):
+    if not os.getenv("MXT_ADHOC"):
+        return handler.send_error(404)
+    try:
+        raw = jingles(bank)[0 if side=="intro" else 1]
+    except (ValueError,OSError,KeyError):
+        return handler.send_error(404)
+    with io.BytesIO() as buffer:
+        with wave.open(buffer,"wb") as wav:
+            wav.setparams((2,2,RATE,0,"NONE",""))
+            wav.writeframes(raw)
+        handler.headers_for("audio/wav",buffer.tell())
+        handler.wfile.write(buffer.getvalue())
 
 
 def handle(handler,token,marker,method):
@@ -115,16 +151,32 @@ def handle(handler,token,marker,method):
             options = "".join(f'<option value="{key}">{escape(s["name"])} · {escape(s["url"])}</option>'
                               for key,s in choices().items()) if not stopping else ""
             times = "".join(f'<option value="{n}">{n} Minuten</option>' for n in LIMITS)
+            media = ""
             if stopping:
                 controls = '<button name="action" value="stop">Zurück zum Auto-DJ</button>'
             else:
-                pairs = "".join(f'<option value="{key}">{escape("Standard" if key=="default" else path.name)}</option>'
-                                for key,path in banks().items())
+                saved = defaults()
+                folders = banks()
+                pairs = ""
+                for key,path in folders.items():
+                    selected = ' selected' if key==saved["bank"] else ''
+                    name = "Hauptordner" if key=="default" else path.name
+                    media += (f'<details><summary>{escape(name)}</summary>'
+                              f'<p>Start</p><audio controls preload="none" src="/adhoc/{key}/intro.wav"></audio>'
+                              f'<p>Rückkehr</p><audio controls preload="none" src="/adhoc/{key}/outro.wav"></audio></details>')
+                    pairs += f'<option value="{key}"{selected}>{escape(name)}</option>'
+                if pairs and saved["bank"] not in folders:
+                    pairs = '<option value="" selected disabled>Bitte Jingle-Paar wählen</option>'+pairs
+                if media:
+                    media = f'<h2>Jingles vorhören</h2><p>Nur hier im Browser. Die Sendung läuft unverändert weiter.</p>{media}'
                 disabled = " disabled" if not state or state["busy"] or not pairs else ""
                 if not pairs:
                     pairs = '<option>intro.wav und outro.wav im Jingle-Ordner ablegen</option>'
                 controls = (f'<label>Quelle<select name="source"><option value="dj">Mixxx oder VirtualDJ</option>{options}</select></label>'
-                            f'<label>Jingle-Paar<select name="bank">{pairs}</select></label>'
+                            f'<label>Jingle-Paar<select name="bank" required>{pairs}</select></label>'
+                            f'<label>Musikabsenkung in dB<input name="duck" type="number" min="0" max="30" step="1" required value="{saved["duck"]}"></label>'
+                            '<p>0 dB lässt die Musik unverändert. Höhere Werte machen sie während der Ansagen leiser.</p>'
+                            '<button name="action" value="save">Paar und Absenkung als Standard speichern</button>'
                             f'<label>Maximale Live-Zeit<select name="minutes">{times}</select></label>'
                             f'<button name="action" value="start"{disabled}>DJ-Session starten</button>')
             return handler.page('<!doctype html><html lang="de-CH"><meta charset="utf-8">'
@@ -133,11 +185,11 @@ def handle(handler,token,marker,method):
                 '<body class="portal-login accounts portal-admin"><main><a href="/#studio">← Live Studio</a>'
                 '<h1>Spontane DJ-Session</h1><p>Nur für den lokalen Pilotbetrieb. Kein Kalendereintrag.</p>'
                 f'<p role="status"><strong>{status}</strong> · <a href="/adhoc">Aktualisieren</a></p>'
-                f'<form method="post">{fields}{controls}</form>'
+                f'<form method="post">{fields}{controls}</form>{media}'
                 '<p>Bei Mixxx oder VirtualDJ zuerst hier starten. Verbinde danach dein DJ-Programm innerhalb von 60 Sekunden und spiele Ton ab.</p>'
                 '<p>Der Sender wartet auf Ton. Dann folgen Ansage, Live-Ton und Rückkehransage. '
                 'Das Schliessen dieser Seite beendet die Session nicht.</p><a href="/live">DJ-Verbindung einrichten</a></main></body></html>')
-        form = handler.read_form()
+        form = handler.read_form(max_fields=7)
         if form.get("session")!=marker:
             return handler.send_error(403)
         with lock:
@@ -145,11 +197,20 @@ def handle(handler,token,marker,method):
             if current["id"]!=form["version"]:
                 return handler.send_error(409)
             row = dict(id=secrets.token_hex(16),source="",at=time.time())
-            if form["action"]=="start":
+            target = command()
+            if form["action"] in ("save","start"):
+                saved = defaults()
+                row.update(setting(form.get("bank",saved["bank"]),int(form.get("duck",saved["duck"]))))
+            if form["action"]=="save":
+                jingles(row["bank"])
+                row = setting(row["bank"],row["duck"])
+                target = preferences()
+                action = "Jingle-Standard speichern"
+            elif form["action"]=="start":
                 state = info()
                 if not state or state["busy"] or state["id"]!=current["id"]:
                     return handler.send_error(409)
-                row.update(source=form["source"],minutes=int(form["minutes"]),bank=form.get("bank","default"))
+                row.update(source=form["source"],minutes=int(form["minutes"]))
                 validate(row)
                 action = "DJ-Session starten"
             elif form["action"]=="stop":
@@ -159,7 +220,7 @@ def handle(handler,token,marker,method):
             record = accounts.begin_operation(token,action)
             status = 503
             try:
-                atomic(command(),json.dumps(row))
+                atomic(target,json.dumps(row))
                 status = 303
             finally:
                 accounts.finish_operation(record,action,status)

@@ -14,6 +14,10 @@ docker compose -f compose.standalone.yaml -f compose.portal.yaml -f compose.live
 
 Das zusätzliche Modul ersetzt im Pilotbetrieb die automatische Übernahme des direkten DJ-Eingangs. Erst nach dem Start im Portal wird ein Eingang zugelassen. Alle konfigurierten DJ-Profile können sich in diesem Zeitfenster verbinden. Das erste erfolgreich verbundene Profil belegt den Eingang. Für eine Probe nur das vorgesehene Profil einrichten.
 
+## Jingles prüfen
+
+Beide Ansagen im Portal vorhören. Ein Paar und beispielsweise 12 dB als Standard speichern. Nach erneutem Aufruf die Einstellung kontrollieren. Zum Vergleich einmalig 6 dB wählen. Der gespeicherte Standard soll unverändert bleiben. Die Musik soll während der Ansagen weiterlaufen und nur für die Live-Quelle pausieren. Bei Rückkehr auch nach einem Abbruch die normale Lautstärke prüfen. [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265)
+
 ## Durchführung
 
 1. Im HTTPS-Portal als Admin anmelden. Im Live Studio «Spontane DJ-Session starten oder beenden» öffnen.

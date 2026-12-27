@@ -33,6 +33,27 @@ class Session(unittest.TestCase):
         self.row = dict(id="session",source="dj",minutes=15,at=time.time())
         adhoc.command().write_text(json.dumps(self.row))
 
+    def test_duck_and_resume(self):
+        import struct
+        packet = adhoc_feed.Announcement
+        music = struct.pack("<hh",10000,-10000)*4410
+        voice = struct.pack("<hh",1000,1000)*4410
+        self.feed.gap_timeout = 0
+        self.feed.buffer.put(packet(voice,0,BLOCK,False,20))
+        self.feed.buffer.put(self.b)
+        self.feed.buffer.put(packet(voice,0,BLOCK,True,20))
+        output = io.BytesIO()
+        self.assertEqual(self.feed.write(music[:800],output),0)
+        self.assertEqual(self.feed.write(music[800:]+music+music,output),4410)
+        raw = output.getvalue()
+        self.assertEqual(len(raw),4*BLOCK)
+        self.assertEqual(struct.unpack_from("<hh",raw,BLOCK-4),(2000,0))
+        self.assertEqual(raw[BLOCK:2*BLOCK],self.b)
+        self.assertEqual(struct.unpack_from("<hh",raw,2*BLOCK),(2000,0))
+        self.assertEqual(raw[3*BLOCK:],music)
+        loud = struct.pack("<hh",32000,-32000)
+        self.assertEqual(packet(loud,0,4,True,0).mix(loud,0),struct.pack("<hh",32767,-32768))
+
     def test_inputs_and_return(self):
         for direct in (True,False):
             self.row["source"] = "dj" if direct else next(iter(adhoc.choices()))
@@ -53,10 +74,10 @@ class Session(unittest.TestCase):
                     self.assertIsNotNone(self.feed.pending)
                     provider("session",*self.feed.pending)
                 self.assertTrue(sent.wait(2))
-                self.assertEqual(self.feed.buffer.get(timeout=2),self.a)
+                self.assertEqual(self.feed.buffer.get(timeout=2).audio,self.a)
                 self.assertEqual(self.feed.buffer.get(timeout=2),self.b)
                 adhoc.command().unlink()
-                self.assertEqual(self.feed.buffer.get(timeout=2),self.c)
+                self.assertEqual(self.feed.buffer.get(timeout=2).audio,self.c)
                 thread.join(2)
                 self.assertFalse(thread.is_alive())
                 self.assertIsNone(self.feed.pending)
@@ -77,11 +98,11 @@ class Session(unittest.TestCase):
                 inner.count += 1
                 if inner.count<=2:
                     return self.b
-                self.assertEqual(self.feed.buffer.get(timeout=2),self.a)
+                self.assertEqual(self.feed.buffer.get(timeout=2).audio,self.a)
                 self.assertEqual(self.feed.buffer.get(timeout=2),self.b)
                 return b""
         self.feed.decode(Pipe(),pending)
-        self.assertEqual(self.feed.buffer.get(timeout=2),self.c)
+        self.assertEqual(self.feed.buffer.get(timeout=2).audio,self.c)
         thread.join(2)
         self.assertFalse(thread.is_alive())
         self.assertFalse(self.feed.pending)

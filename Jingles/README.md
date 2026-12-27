@@ -1,8 +1,14 @@
 # Jingles für spontane DJ-Sets
 
-Lege die Ankündigung als `intro.wav` und die Rückkehransage als `outro.wav` in diesem Ordner ab. Dieses Paar heisst im Portal «Standard». Für weitere Paare verwende je einen Unterordner, zum Beispiel `Club` oder `Afterhours`. Darin stehen wieder beide Dateien mit denselben Namen.
+Lege die Ankündigung als `intro.wav` und die Rückkehransage als `outro.wav` in diesem Ordner ab. Dieses Paar heisst im Portal «Hauptordner». Für weitere Paare verwende je einen Unterordner, zum Beispiel `Club` oder `Afterhours`. Darin stehen wieder beide Dateien mit denselben Namen.
 
 Beide Aufnahmen müssen unterschiedlich und hörbar sein. Speichere sie als WAV, PCM 16 Bit, 44,1 kHz, Stereo, maximal 120 Sekunden. Die Dateien bleiben lokal. Im HTTPS-Portal die Seite «Spontane DJ-Session» neu laden und das Paar wählen.
+
+## Standard für die Station
+
+Im HTTPS-Admin-Portal unter **Live Studio → Spontane DJ-Session** das Paar aufklappen und beide Ansagen lokal vorhören. Oben das gewünschte Jingle-Paar wählen, die Musikabsenkung einstellen und **Paar und Absenkung als Standard speichern** drücken. Das startet keine Sendung. Die Einstellung steht in `jingle-defaults.json` im Freigabeordner und gilt für künftige spontane Sessions. Eine andere Wahl beim Start überschreibt den gespeicherten Standard nicht.
+
+12 dB sind voreingestellt. 0 dB lässt die Musik unverändert, 30 dB macht sie sehr leise. Die Startansage läuft über dem aktuellen Auto-DJ-Titel. Erst beim Live-Ton pausiert die Musik. Bei der Rückkehr läuft sie unter der Ansage weiter und erreicht am Ende wieder die normale Lautstärke. Das gilt auch bei einem Abbruch des DJ-Eingangs. Im Modus ohne DJ-Session-Modul bleibt der bisherige direkte Eingang unverändert.
 
 ## Kurzanleitung
 
@@ -17,7 +23,7 @@ Im HTTPS-Portal zuerst als Admin die DJ-Session mit Jingle-Paar starten. Innerha
 
 - Stimmen für Deutsch und Englisch – Holden und Sloane.
 - MusiCXtream in deutschen und englischen Ansagen immer englisch als «Music Extreme» aussprechen, mit langem i in «Extreme». Die Schreibweise der Marke bleibt unverändert.
-- Zwischen «Mar» und «Kuss» nur etwa 60 Millisekunden Pause lassen. Keine lange Sprechpause durch ein Komma. Referenz ist der zweite Schnitt mit Holden.
+- Holden spricht «Markus» in einem Zug ohne Pause. Bei Sloane bleibt zwischen «Mar» und «Kuss» eine kurze Trennung von etwa 60 Millisekunden.
 - Deutsch in neutralem Standardhochdeutsch ohne regionalen Akzent. Nur die Stimme aufnehmen.
 
 ## Aufnahmevorlagen

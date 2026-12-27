@@ -180,7 +180,7 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 ## Einstieg
 
-[DJ-Set starten und Ansagen ablegen](Jingles/README.md)
+[DJ-Set starten, Ansagen vorhören und Musikabsenkung speichern](Jingles/README.md)
 
 **Lokaler Pilot** · [Spontane DJ-Session mit Mixxx, VirtualDJ oder einer freigegebenen URL](docs/pruefung/DJ-SESSION-080.md). Das optionale Modul benötigt das HTTPS-Portal.
 
