@@ -13,6 +13,13 @@ Unter «Live-Eingänge» stehen der persönliche Mount und die Verbindungsdaten.
 
 Im HTTPS-Portal zuerst als Admin die DJ-Session mit Jingle-Paar starten. Innerhalb von 60 Sekunden Ton senden. Warte mit deiner Begrüssung bis nach der Ansage. Am Schluss «Zurück zum Auto-DJ» wählen und nach der Rückkehransage die Übertragung im DJ-Programm stoppen.
 
+## Regie für die Aufnahmen
+
+- Stimmen für Deutsch und Englisch – Holden und Sloane.
+- MusiCXtream im Sprechtext als «Music Extrem» schreiben. Die Marke bleibt in der Anzeige unverändert.
+- DJ Mar Kuss mit einer kurzen Pause zwischen «Mar» und «Kuss» sprechen. Für die Sprachsynthese zunächst «DJ Mar, Kuss» verwenden. Die Pause vor der Serienaufnahme anhören.
+- Deutsch in neutralem Standardhochdeutsch ohne regionalen Akzent. Nur die Stimme aufnehmen.
+
 ## Aufnahmevorlagen
 
 | Stil | intro.wav | outro.wav |
