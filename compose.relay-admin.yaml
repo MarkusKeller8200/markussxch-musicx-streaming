@@ -1,0 +1,7 @@
+# Optional after compose.portal.yaml and compose.relay-plan.yaml.
+services:
+  web:
+    environment:
+      MXT_RELAY_OUT: /run/relay-out
+    volumes:
+      - "${MXT_RELAY_OUT:?Set MXT_RELAY_OUT}:/run/relay-out:rw"

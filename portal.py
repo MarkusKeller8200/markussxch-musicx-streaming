@@ -13,6 +13,7 @@ from urllib.parse import parse_qs
 
 import dashboard
 import live_profiles
+import relay_admin
 from portal_accounts import Accounts, admin_keys
 
 
@@ -281,6 +282,8 @@ class Portal(dashboard.Monitor):
             self.headers_for("text/javascript",len(body))
             self.wfile.write(body)
             return
+        if path == "/relay":
+            return relay_admin.handle(self,token,marker,method)
         if path == "/accounts":
             return self.account_page(token, method)
         if method == "GET" and path == "/":
@@ -299,6 +302,8 @@ class Portal(dashboard.Monitor):
             template = template.replace("</nav>", '<a href="/live">Live-Eingänge</a></nav>')
             template = template.replace('<details data-help="library">', '<details data-help="dashboard info"><summary>Live-Eingänge</summary><a href="/live">Mixxx oder VirtualDJ verbinden</a></details><details data-help="library">',1)
             if role == "admin":
+                if relay_admin.destination():
+                    template = template.replace("</nav>", '<a href="/relay">Pilotplan freigeben</a></nav>')
                 template = template.replace("</nav>", '<a href="/accounts">Konten verwalten</a></nav>')
             template = template.replace("</nav>", '</nav><form class="signout" method="post" '
                                         f'action="/logout"><button>{label} · Abmelden</button></form>')

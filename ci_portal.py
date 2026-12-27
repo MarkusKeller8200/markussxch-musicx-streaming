@@ -26,7 +26,14 @@ def check(compose, env_file):
             (folder/"key.pem").chmod(0o444)
             context.load_verify_locations(str(folder/"cert.pem"))
         (root/"accounts").mkdir()
-        (root/"accounts/admin-codes.json").write_text("{}")
+        import base64
+        from portal_accounts import totp
+        otp_key = secrets.token_bytes(20)
+        operator = "operator@radio.example"
+        (root/"accounts/admin-codes.json").write_text(json.dumps({operator:base64.b32encode(otp_key).decode()}))
+        # Keep the disposable admin handoff inside the private test container.
+        overlay = root/"test-release.yaml"
+        overlay.write_text("services:\n  web:\n    environment:\n      MXT_RELAY_OUT: /data\n")
         with env_file.open("a") as out:
             print("MXT_TLS_DIR="+str(root),file=out)
 
@@ -47,7 +54,7 @@ def check(compose, env_file):
         with env_file.open("a") as out:
             print("MXT_RELAY_DIR="+str(relay),file=out)
         def studio(*args,**kwargs):
-            return secure("-f","compose.live.yaml","-f","compose.relay-plan.yaml",*args,**kwargs)
+            return secure("-f","compose.live.yaml","-f","compose.relay-plan.yaml","-f",str(overlay),*args,**kwargs)
         cfg = json.loads(studio("config","--format","json",capture=True))["services"]
         assert not cfg["sender"].get("ports") and set(cfg["sender"]["networks"])=={"radio"}
         ports = cfg["dj-bridge"]["ports"]
@@ -60,6 +67,9 @@ def check(compose, env_file):
         password=secrets.token_urlsafe(24)
         provision="import sys,portal;portal.Accounts(portal.DB).set_password('tester@radio.example','user',sys.stdin.read())"
         secure("run","--rm","--no-deps","-T","web","python3","-c",provision,data=password.encode())
+        admin_password = secrets.token_urlsafe(24)
+        create_admin = "import sys,portal;portal.Accounts(portal.DB).set_password('operator@radio.example','admin',sys.stdin.read())"
+        secure("run","--rm","--no-deps","-T","web","python3","-c",create_admin,data=admin_password.encode())
         sender=compose("ps","-q","sender",capture=True)
         studio("up","-d","--no-build","--no-deps","--force-recreate","web","player")
 
@@ -101,6 +111,7 @@ def check(compose, env_file):
             page=get("/",cookie=cookie).read()
             assert b'id="dayRelay"' in page and b'id="weekRelay"' in page
             assert json.load(get("/api/relay-sources",cookie=cookie))==sources
+            assert get("/relay",cookie=cookie).status==403
             print("Private relay sources and planner controls OK")
             assert b"portal-user" in page and page.count(b'href="/live"')>=2
             profile = get("/live",cookie=cookie).read()
@@ -153,7 +164,6 @@ def check(compose, env_file):
         def publish_trial():
             from datetime import datetime
             from zoneinfo import ZoneInfo
-            from relay_dispatch import release
             from relay_plan import window
             studio("up","-d","--no-build","--no-deps","web")
             for _ in range(30):
@@ -166,7 +176,8 @@ def check(compose, env_file):
                 time.sleep(1)
             else:
                 raise RuntimeError("portal unavailable")
-            with get("/login",body=urlencode(dict(email="tester@radio.example",password=password))) as login:
+            form = dict(email=operator,password=admin_password,code=totp(otp_key,int(time.time())//30))
+            with get("/login",body=urlencode(form)) as login:
                 assert login.status==303
                 ticket = login.getheader("Set-Cookie").split(";")[0]
             page = get("/",cookie=ticket).read()
@@ -186,14 +197,29 @@ def check(compose, env_file):
                 target += 60
             else:
                 raise RuntimeError("no valid Zurich time")
-            change = json.dumps(dict(key="musicx.week.v1",value=json.dumps([event]),revision=2))
+            change = json.dumps(dict(key="musicx.week.v1",value=json.dumps([event]),revision=0))
             headers = {"Content-Type":"application/json","X-MusiCX-Session":marker}
             assert get("/api/workspace",body=change,cookie=ticket,extra=headers).status==200
             page = get("/",cookie=ticket).read()
             latest = json.loads(re.search(rb'id="portalData"[^>]*>(.*?)</script>',page)[1])
-            assert latest["revision"]==3
+            assert latest["revision"]==1
+            preview = get("/relay",cookie=ticket).read()
+            assert b'value="release"' in preview
+            action = dict(session=marker,revision=1,version="none",action="release")
+            assert get("/relay",body=urlencode(action),cookie=ticket).status==303
+            assert get("/relay",body=urlencode(action),cookie=ticket).status==409
+            def exported(name):
+                return studio("exec","-T","web","cat","/data/"+name,capture=True)
+            data = exported("schedule.json")
+            entry, = json.loads(data)
+            assert entry["id"]==event["id"]
+            for field in ("intro","outro"):
+                ident = entry[field]["id"]
+                assert re.fullmatch("[a-f0-9]{24}",ident)
+                (relay/(ident+".wav")).write_bytes(exported("clips/"+ident+".wav"))
+            (relay/"schedule.json").write_bytes(data)
+            print("Admin release and stale form rejection OK",flush=True)
             assert get("/logout",body="",cookie=ticket).status==303
-            release(latest,relay/"schedule.json")
             return target
 
         ci_live.trial(studio,get,secret,before,root/"player",context,snapshot,publish_trial)
