@@ -14,6 +14,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Neue Tests prüfen die DJ-Anleitung und ob die Musik nach einem Verbindungsabbruch oder dem Zeitlimit wieder normal laut ist. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261) · [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264) · [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265)
 - Im lokalen Pilotbetrieb kannst du die automatische Wiedergabe freigegebener Sendungen einschalten. Fehlt beim Start der Ton, läuft die eigene Musik weiter. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Du kannst die Ansagen für eine spontane DJ-Session vorhören und als Standard speichern. Du bestimmst, wie leise die Musik unter den Ansagen läuft. [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265)
 - Im Live Studio findest du eine Kurzanleitung für Mixxx und VirtualDJ. Für spontane Sessions kannst du zwei Ansagen aus einem gemeinsamen Ordner wählen. [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264)
