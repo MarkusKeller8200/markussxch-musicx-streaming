@@ -13,6 +13,7 @@ from urllib.parse import parse_qs
 
 import dashboard
 import live_profiles
+import os
 import relay_admin
 from portal_accounts import Accounts, admin_keys
 
@@ -112,14 +113,14 @@ class Portal(dashboard.Monitor):
         self.end_headers()
         self.wfile.write(data)
 
-    def read_form(self):
+    def read_form(self, max_fields=6):
         lengths = self.headers.get_all("Content-Length", [])
         if (self.headers.get_content_type() != "application/x-www-form-urlencoded"
                 or self.headers.get("Transfer-Encoding") or len(lengths) != 1
                 or not re.fullmatch("[0-9]{1,4}", lengths[0]) or int(lengths[0]) > 4096):
             raise ValueError("Ungültiges Formular.")
         fields = parse_qs(self.rfile.read(int(lengths[0])).decode("ascii"),
-                          max_num_fields=6, errors="strict")
+                          max_num_fields=max_fields, errors="strict")
         if any(len(values) != 1 for values in fields.values()):
             raise ValueError("Doppelte Angabe.")
         return {k:v[0] for k,v in fields.items()}
@@ -282,6 +283,13 @@ class Portal(dashboard.Monitor):
             self.headers_for("text/javascript",len(body))
             self.wfile.write(body)
             return
+        clip = re.fullmatch(r"/adhoc/(default|[a-f0-9]{64})/(intro|outro)\.wav",path)
+        if clip and method=="GET":
+            import adhoc
+            return adhoc.listen(self,*clip.groups())
+        if path == "/adhoc":
+            import adhoc
+            return adhoc.handle(self,token,marker,method)
         if path == "/relay":
             return relay_admin.handle(self,token,marker,method)
         if path == "/accounts":
@@ -302,6 +310,10 @@ class Portal(dashboard.Monitor):
             template = template.replace("</nav>", '<a href="/live">Live-Eingänge</a></nav>')
             template = template.replace('<details data-help="library">', '<details data-help="dashboard info"><summary>Live-Eingänge</summary><a href="/live">Mixxx oder VirtualDJ verbinden</a></details><details data-help="library">',1)
             if role == "admin":
+                if os.getenv("MXT_ADHOC") and relay_admin.destination():
+                    template = template.replace('<h2><i data-icon="radio" aria-hidden="true"></i>Sendervergleich</h2>',
+                        '<p><a href="/adhoc">Spontane DJ-Session starten oder beenden →</a></p>'
+                        '<h2><i data-icon="radio" aria-hidden="true"></i>Sendervergleich</h2>')
                 if relay_admin.destination():
                     template = template.replace("</nav>", '<a href="/relay">Pilotplan freigeben</a></nav>')
                 template = template.replace("</nav>", '<a href="/accounts">Konten verwalten</a></nav>')

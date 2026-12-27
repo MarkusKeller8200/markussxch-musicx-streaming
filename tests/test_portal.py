@@ -40,7 +40,7 @@ class PortalTest(unittest.TestCase):
         self.accounts.keys = {self.name:self.key}
         self.server = SimpleNamespace(server_port=portal.PORT, accounts=self.accounts)
 
-    def request(self, path, cookie="", form=None, origin=None):
+    def request(self, path, cookie="", form=None, origin=None, binary=False):
         host = f"127.0.0.1:{portal.PORT}"
         method = "GET" if form is None else "POST"
         data = "" if form is None else urlencode(form)
@@ -52,7 +52,7 @@ class PortalTest(unittest.TestCase):
         client = LocalConnection(("\r\n".join(headers)+"\r\n\r\n"+data).encode())
         with patch.object(portal.Portal, "log_message"):
             portal.Portal(client, ("127.0.0.1", 45678), self.server)
-        return bytes(client.output).decode("utf-8")
+        return bytes(client.output) if binary else bytes(client.output).decode("utf-8")
 
     def sign_in(self):
         result = self.request("/login", form=dict(email=self.name, password=self.password, code=totp(self.key, int(time.time())//30)))
@@ -176,6 +176,51 @@ class PortalTest(unittest.TestCase):
         self.assertNotIn(totp(self.key,3004),view)
         self.assertIn("401 Unauthorized", change("disabled",3004))
         self.assertEqual(self.accounts.lookup(target)[0],"user")
+
+    def test_spontaneous_session(self):
+        import hashlib
+        from ci_relay import write_clip
+        from relay_sequence import BLOCK
+        root = self.accounts.path.parent
+        self.assertIn("401 Unauthorized",self.request("/adhoc"))
+        self.assertIn("403 Forbidden",self.request("/adhoc",self.sign_in()))
+        self.assertIn("403 Forbidden",self.request("/adhoc/default/intro.wav",self.sign_in()))
+        self.accounts.change(self.name,"admin")
+        cookie = self.sign_in()
+        self.assertIn("404 Not Found",self.request("/adhoc",cookie))
+        catalog = root/"approved.json"
+        catalog.write_text("[]")
+        status = root/"adhoc-status.json"
+        status.write_text(json.dumps(dict(id="none",label="Bereit",at=time.time(),busy=False)))
+        for k,v in (("a",1),("b",2)):
+            write_clip(root/("intro.wav" if k=="a" else "outro.wav"),bytes([0,v])*(BLOCK//2))
+        with patch.dict("os.environ",MXT_ADHOC=str(root),MXT_RELAY_FILE=str(catalog),
+                        MXT_RELAY_OUT=str(root),MXT_STATUS=str(root/"status.json")):
+            self.assertIn('href="/adhoc"',self.request("/",cookie))
+            self.assertIn("Mixxx oder VirtualDJ",self.request("/adhoc",cookie))
+            self.assertIn("Jingle-Paar",self.request("/adhoc",cookie))
+            for side in ("intro","outro"):
+                data = self.request(f"/adhoc/default/{side}.wav",cookie,binary=True)
+                self.assertIn(b"audio/wav",data)
+                self.assertTrue(data.split(b"\r\n\r\n",1)[1].startswith(b"RIFF"))
+            form = dict(session=hashlib.sha256(cookie.split("=",1)[1].encode()).hexdigest(),
+                        version="none",action="start",source="dj",minutes="15")
+            self.assertIn("403 Forbidden",self.request("/adhoc",cookie,{**form,"session":"invalid"}))
+            self.assertIn("400 Bad Request",self.request("/adhoc",cookie,{**form,"source":"https://example.net/"}))
+            save = dict(form,action="save",bank="default",duck="18")
+            self.assertIn("400 Bad Request",self.request("/adhoc",cookie,dict(save,duck="31")))
+            self.assertIn("303 See Other",self.request("/adhoc",cookie,save))
+            self.assertFalse((root/"adhoc.json").exists())
+            self.assertIn('value="18"',self.request("/adhoc",cookie))
+            self.assertIn("303 See Other",self.request("/adhoc",cookie,form))
+            self.assertEqual(json.loads((root/"adhoc.json").read_bytes())["duck"],18)
+            self.assertIn("409 Conflict",self.request("/adhoc",cookie,form))
+            self.assertIn("Zurück zum Auto-DJ",self.request("/adhoc",cookie))
+            request = root/"adhoc.json"
+            key = json.loads(request.read_bytes())["id"]
+            stop = dict(session=form["session"],version=key,action="stop")
+            self.assertIn("303 See Other",self.request("/adhoc",cookie,stop))
+            self.assertEqual(json.loads(request.read_bytes())["source"],"")
 
     def test_operator_release_and_withdraw(self):
         from ci_relay import write_clip

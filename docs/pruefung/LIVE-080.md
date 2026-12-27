@@ -23,6 +23,10 @@ Der Port ist nur an die lokale Adresse 127.0.0.1 gebunden. `MXT_DJ_PORT` legt de
 
 Richte vor der nächsten Anmeldung jedes bestehende DJ-Profil mit demselben Namen und einem neuen Sendepasswort ein. Der Sender akzeptiert nur das neue Format mit scrypt und individuellem Zufallswert. Alte Einträge werden abgewiesen. Das Portalkonto bleibt bestehen. Siehe [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) und [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248).
 
+## Spontanes DJ-Set
+
+[Kurzanleitung für beide Programme und Jingle-Ablage](../../Jingles/README.md). Bei VirtualDJ prüfen, ob die installierte Version IceCast mit MP3 anbietet. Der Eingang unterstützt kein OGG. Die folgende Hörprobe für den klassischen Eingang separat ohne das DJ-Session-Modul durchführen.
+
 ## Geführte Hörprobe
 
 **Nur im isolierten Studio testen.** Die drei Prüftöne gehen über den laufenden Sender an alle verbundenen Hörer. Die öffentliche Ausstrahlung bleibt gesperrt.

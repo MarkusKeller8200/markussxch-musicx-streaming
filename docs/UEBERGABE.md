@@ -1,5 +1,11 @@
 # MusiCX Streaming · Übergabe vom 27.12.2026
 
+27.12.2026 · [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265) · Spontane DJ-Session mit Vorhören, gespeichertem Jingle-Paar und 0 bis 30 dB Musikabsenkung. Die Live-Quelle pausiert die Rotation nur für ihren eigenen Ton. Der lokale Hörer-Test im HTTPS-Pilot steht aus. Die WAV-Dateien bleiben ausserhalb von Git.
+
+27.12.2026 · [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264) · [Jingles und DJ-Kurzanleitung](../Jingles/README.md). Standardpaar und benannte Unterordner für spontane Sessions. Praxistest im HTTPS-Portal mit Mixxx und VirtualDJ offen.
+
+27.12.2026 · **0.8.0** · [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261) · [Spontane DJ-Session](pruefung/DJ-SESSION-080.md) als separates Pilotmodul. Direkter DJ-Eingang und freigegebene HTTPS-MP3-Quelle mit zwei Pflichtansagen. Die gemeinsame Abnahme am Hörerstream mit echter Quelle, Mixxx und VirtualDJ ist offen.
+
 27.12.2026 · **0.8.0** · [#260](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/260) · Das lokale Dashboard zeigt alle 13 Menüpunkte bei 1280 × 720 und 1366 × 768 ohne Scrollen. Bei 1024 × 600 scrollt die Liste. Bei 390 × 844 bleibt die Navigation horizontal. Schrift und Symbole bleiben gleich gross.
 
 26.12.2026 · **0.8.0** · [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251) · Die optionale [Pilotfreigabe](pruefung/FREMDSTREAM-080.md) prüft die gespeicherte Revision und bereitet die Jingles vor. Admins können die Freigabe zurückziehen. Der dauerhafte Betrieb und der isolierte externe Abruf bleiben offen. Keine öffentliche Ausstrahlung.
