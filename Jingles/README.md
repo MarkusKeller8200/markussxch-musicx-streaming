@@ -17,7 +17,7 @@ Im HTTPS-Portal zuerst als Admin die DJ-Session mit Jingle-Paar starten. Innerha
 
 | Stil | intro.wav | outro.wav |
 | --- | --- | --- |
-| Radio | Jetzt übernimmt [DJ-Name] die Decks. Du hörst das Live-Set auf MusiCXtream. | Das war [DJ-Name] live auf MusiCXtream. Danke fürs Zuhören. Wir schalten zurück ins laufende Programm. |
-| Club | Licht runter. Bass hoch. Jetzt live im Mix – [DJ-Name]! | Ein letzter Beat von [DJ-Name]. Und jetzt zurück zu MusiCXtream. |
-| Kurz | Jetzt live an den Decks – [DJ-Name]! | Das war [DJ-Name]. Zurück zu MusiCXtream. |
-| Persönlich | Schön, dass du dabei bist. Hier ist [DJ-Name] mit meinem Live-Set für dich. | Ich bin [DJ-Name]. Danke, dass du mit mir getanzt hast. Ich gebe zurück an MusiCXtream. |
+| Radio | Jetzt übernimmt DJ Mar Kuss die Decks. Du hörst das Live-Set auf MusiCXtream. | Das war DJ Mar Kuss live auf MusiCXtream. Danke fürs Zuhören. Wir schalten zurück ins laufende Programm. |
+| Club | Licht runter. Bass hoch. Jetzt live im Mix – DJ Mar Kuss! | Ein letzter Beat von DJ Mar Kuss. Und jetzt zurück zu MusiCXtream. |
+| Kurz | Jetzt live an den Decks – DJ Mar Kuss! | Das war DJ Mar Kuss. Zurück zu MusiCXtream. |
+| Persönlich | Schön, dass du dabei bist. Hier ist DJ Mar Kuss mit meinem Live-Set für dich. | Ich bin DJ Mar Kuss. Danke, dass du mit mir getanzt hast. Ich gebe zurück an MusiCXtream. |
