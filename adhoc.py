@@ -39,8 +39,21 @@ def choices():
             for r in approved() if r["until"]>=today}
 
 
-def jingles():
-    folder = Path(os.environ["MXT_ADHOC"])
+def banks():
+    root = Path(os.environ["MXT_ADHOC"]).resolve(strict=True)
+    result = {}
+    for folder in [root]+sorted(root.iterdir()):
+        if folder.is_symlink() or not folder.is_dir() or folder.resolve()!=folder:
+            continue
+        if all((folder/name).is_file() and not (folder/name).is_symlink()
+               for name in ("intro.wav","outro.wav")):
+            key = "default" if folder==root else sha256(folder.name.encode()).hexdigest()
+            result[key] = folder
+    return result
+
+
+def jingles(bank="default"):
+    folder = banks()[bank]
     intro,outro = WavClips(folder).announcements()
     if intro==outro:
         raise ValueError("duplicate audio")
@@ -70,7 +83,7 @@ def check(row, seconds, now):
 
 
 def validate(row):
-    intro,outro = jingles()
+    intro,outro = jingles(row.get("bank","default"))
     check(row,60+row["minutes"]*60+(len(intro)+len(outro))/(4*RATE),time.time())
     return intro,outro
 
@@ -105,8 +118,13 @@ def handle(handler,token,marker,method):
             if stopping:
                 controls = '<button name="action" value="stop">Zurück zum Auto-DJ</button>'
             else:
-                disabled = " disabled" if not state or state["busy"] else ""
+                pairs = "".join(f'<option value="{key}">{escape("Standard" if key=="default" else path.name)}</option>'
+                                for key,path in banks().items())
+                disabled = " disabled" if not state or state["busy"] or not pairs else ""
+                if not pairs:
+                    pairs = '<option>intro.wav und outro.wav im Jingle-Ordner ablegen</option>'
                 controls = (f'<label>Quelle<select name="source"><option value="dj">Mixxx oder VirtualDJ</option>{options}</select></label>'
+                            f'<label>Jingle-Paar<select name="bank">{pairs}</select></label>'
                             f'<label>Maximale Live-Zeit<select name="minutes">{times}</select></label>'
                             f'<button name="action" value="start"{disabled}>DJ-Session starten</button>')
             return handler.page('<!doctype html><html lang="de-CH"><meta charset="utf-8">'
@@ -131,7 +149,7 @@ def handle(handler,token,marker,method):
                 state = info()
                 if not state or state["busy"] or state["id"]!=current["id"]:
                     return handler.send_error(409)
-                row.update(source=form["source"],minutes=int(form["minutes"]))
+                row.update(source=form["source"],minutes=int(form["minutes"]),bank=form.get("bank","default"))
                 validate(row)
                 action = "DJ-Session starten"
             elif form["action"]=="stop":

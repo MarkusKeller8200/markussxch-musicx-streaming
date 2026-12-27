@@ -4,14 +4,14 @@ services:
     environment:
       MXT_ADHOC: /session
     volumes:
-      - "${MXT_SESSION_DIR:?Set MXT_SESSION_DIR}:/session:ro"
+      - "${MXT_SESSION_DIR:-./Jingles}:/session:ro"
   sender:
     environment:
       MXT_ADHOC: /session
       MXT_RELAY_OUT: /control
       MXT_RELAY_FILE: /approved/approved.json
     volumes:
-      - "${MXT_SESSION_DIR:?Set MXT_SESSION_DIR}:/session:ro"
+      - "${MXT_SESSION_DIR:-./Jingles}:/session:ro"
       - "${MXT_RELAY_OUT:?Set MXT_RELAY_OUT}:/control:ro"
       - "${MXT_RELAY_DIR:?Set MXT_RELAY_DIR}:/approved:ro"
     networks: [radio, session]

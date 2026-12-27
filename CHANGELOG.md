@@ -14,6 +14,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Im Live Studio findest du eine Kurzanleitung für Mixxx und VirtualDJ. Für spontane Sessions kannst du zwei Ansagen aus einem gemeinsamen Ordner wählen. [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264)
 - Das Menü links braucht weniger Platz. Alle 13 Einträge des lokalen Dashboards passen bei 1280 × 720 ins Fenster. [#260](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/260)
 - Admins können im optionalen Pilotmodul eine spontane DJ-Session starten und beenden. Vor und nach der Übernahme spielt eine eigene Ansage. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261)
 - Admins können einen Pilotplan freigeben und zurückziehen. Das Portal erstellt dafür WAV-Kopien der Jingles. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)

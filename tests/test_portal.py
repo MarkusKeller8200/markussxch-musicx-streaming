@@ -197,6 +197,7 @@ class PortalTest(unittest.TestCase):
                         MXT_RELAY_OUT=str(root),MXT_STATUS=str(root/"status.json")):
             self.assertIn('href="/adhoc"',self.request("/",cookie))
             self.assertIn("Mixxx oder VirtualDJ",self.request("/adhoc",cookie))
+            self.assertIn("Jingle-Paar",self.request("/adhoc",cookie))
             form = dict(session=hashlib.sha256(cookie.split("=",1)[1].encode()).hexdigest(),
                         version="none",action="start",source="dj",minutes="15")
             self.assertIn("403 Forbidden",self.request("/adhoc",cookie,{**form,"session":"invalid"}))

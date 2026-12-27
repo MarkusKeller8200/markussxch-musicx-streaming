@@ -104,6 +104,20 @@ class Session(unittest.TestCase):
         with self.assertRaises(ValueError):
             adhoc.validate(self.row)
 
+    def test_jingle_banks(self):
+        folder = self.root/"Club"
+        folder.mkdir()
+        write_clip(folder/"intro.wav",self.b)
+        self.assertEqual(list(adhoc.banks()),["default"])
+        write_clip(folder/"outro.wav",self.c)
+        key = next(k for k,v in adhoc.banks().items() if v==folder.resolve())
+        self.assertEqual(adhoc.validate(dict(self.row,bank=key)),(self.b,self.c))
+        with self.assertRaises(KeyError):
+            adhoc.jingles("../Club")
+        write_clip(folder/"outro.wav",bytes(BLOCK))
+        with self.assertRaises(ValueError):
+            adhoc.jingles(key)
+
     def test_conflict(self):
         (self.root/"schedule.json").write_text(json.dumps([
             dict(id="set",mode="set",days=list(range(7)),start=0,end=1439)]))

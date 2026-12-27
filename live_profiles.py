@@ -83,6 +83,11 @@ def page(email, status=Path("/state/live.json")):
     content = head+f'<p><strong>{info}</strong> · <a href="/live">Status aktualisieren</a></p>'
     content += ('<p>Wähle dein Programm. Kopiere jeden Wert einzeln. Verwende dein persönliches '
                 'Sendepasswort von der Studioleitung. Dein Portalpasswort bleibt im Portal.</p>')
+    content += ('<p>Mixxx · Optionen → Live-Übertragung aktivieren. '
+                'VirtualDJ · Start Broadcast nur bei IceCast mit MP3. Dieser Eingang akzeptiert kein OGG.</p>')
+    if os.getenv("MXT_ADHOC"):
+        content += ('<p>Erst im Live Studio die Session mit Jingle-Paar starten. Dann innerhalb von 60 Sekunden Ton senden. '
+                    'Am Ende im Portal «Zurück zum Auto-DJ» wählen und danach im DJ-Programm stoppen.</p>')
     content += '<section class="dj-fields">'
     for title,fields in groups:
         content += f"<details><summary>{title}</summary>"
