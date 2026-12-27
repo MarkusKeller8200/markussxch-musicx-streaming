@@ -13,6 +13,7 @@ from urllib.parse import parse_qs
 
 import dashboard
 import live_profiles
+import os
 import relay_admin
 from portal_accounts import Accounts, admin_keys
 
@@ -282,6 +283,9 @@ class Portal(dashboard.Monitor):
             self.headers_for("text/javascript",len(body))
             self.wfile.write(body)
             return
+        if path == "/adhoc":
+            import adhoc
+            return adhoc.handle(self,token,marker,method)
         if path == "/relay":
             return relay_admin.handle(self,token,marker,method)
         if path == "/accounts":
@@ -302,6 +306,10 @@ class Portal(dashboard.Monitor):
             template = template.replace("</nav>", '<a href="/live">Live-Eingänge</a></nav>')
             template = template.replace('<details data-help="library">', '<details data-help="dashboard info"><summary>Live-Eingänge</summary><a href="/live">Mixxx oder VirtualDJ verbinden</a></details><details data-help="library">',1)
             if role == "admin":
+                if os.getenv("MXT_ADHOC") and relay_admin.destination():
+                    template = template.replace('<h2><i data-icon="radio" aria-hidden="true"></i>Sendervergleich</h2>',
+                        '<p><a href="/adhoc">Spontane DJ-Session starten oder beenden →</a></p>'
+                        '<h2><i data-icon="radio" aria-hidden="true"></i>Sendervergleich</h2>')
                 if relay_admin.destination():
                     template = template.replace("</nav>", '<a href="/relay">Pilotplan freigeben</a></nav>')
                 template = template.replace("</nav>", '<a href="/accounts">Konten verwalten</a></nav>')

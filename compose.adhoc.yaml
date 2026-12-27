@@ -1,0 +1,38 @@
+# Apply after portal, live, relay-plan and relay-admin. Local pilot only.
+services:
+  web:
+    environment:
+      MXT_ADHOC: /session
+    volumes:
+      - "${MXT_SESSION_DIR:?Set MXT_SESSION_DIR}:/session:ro"
+  sender:
+    environment:
+      MXT_ADHOC: /session
+      MXT_RELAY_OUT: /control
+      MXT_RELAY_FILE: /approved/approved.json
+    volumes:
+      - "${MXT_SESSION_DIR:?Set MXT_SESSION_DIR}:/session:ro"
+      - "${MXT_RELAY_OUT:?Set MXT_RELAY_OUT}:/control:ro"
+      - "${MXT_RELAY_DIR:?Set MXT_RELAY_DIR}:/approved:ro"
+    networks: [radio, session]
+  adhoc-source:
+    build:
+      context: .
+      dockerfile: Dockerfile.standalone
+    command: ["python3","adhoc_source.py"]
+    environment:
+      MXT_RELAY_OUT: /control
+      MXT_RELAY_FILE: /approved/approved.json
+    volumes:
+      - "${MXT_RELAY_OUT:?Set MXT_RELAY_OUT}:/control:ro"
+      - "${MXT_RELAY_DIR:?Set MXT_RELAY_DIR}:/approved:ro"
+    networks: [session, outbound]
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  session:
+    internal: true
+  outbound: {}

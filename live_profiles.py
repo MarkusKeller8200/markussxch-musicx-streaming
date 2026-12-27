@@ -56,6 +56,8 @@ def page(email, status=Path("/state/live.json")):
             '<title>Live-Eingänge · MusiCXtream</title><link rel="stylesheet" href="/portal.css">'
             '<body class="portal-login dj-page"><main><a href="/#dashboard">← Zurück zum Studio</a>'
             '<h1>Live-Eingänge</h1>')
+    if os.getenv("MXT_ADHOC"):
+        head += "<p>Die Studioleitung muss zuerst im Live Studio eine DJ-Session starten. Verbinde dich danach innerhalb von 60 Sekunden. Zum Abschluss spielt die Rückkehransage.</p>"
     missing = []
     if not mount:
         missing.append("DJ-Profil (live_profiles.py)")
@@ -100,7 +102,7 @@ def page(email, status=Path("/state/live.json")):
 <button id="dj-start" type="button">Hörprobe starten</button>
 <p id="dj-result" role="status">Bereit. Die Prüfung hört nur den Hörerstream ab.</p>
 </section><h2>Übernahme und Rückgabe</h2>
-<ol><li>Teste zuerst im isolierten Studio. Bereite den Ton vor und starte die Übertragung im DJ-Programm. Hörbarer Ton übernimmt automatisch den Stream.</li>
+<ol><li>Teste zuerst im isolierten Studio. Bereite den Ton vor und starte die Übertragung im DJ-Programm. Im normalen Live-Betrieb übernimmt hörbarer Ton automatisch. Im DJ-Session-Modus folgt zuerst die Ansage.</li>
 <li>Aktualisiere den Status und kontrolliere den Ton im bisherigen Player mit Kopfhörern. Vermeide Rückkopplungen.</li>
 <li>Beende die Übertragung im DJ-Programm. Prüfe, ob das Lied an der pausierten Stelle weiterläuft.</li></ol>
 <script src="/live-copy.js"></script></main></body></html>"""

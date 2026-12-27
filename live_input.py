@@ -21,6 +21,8 @@ BLOCK = 17640
 
 
 class Feed:
+    gap_timeout = .16
+
     def __init__(self, status):
         self.owner = threading.Lock()
         self.buffer = queue.Queue(15)
@@ -61,7 +63,7 @@ class Feed:
         for pos in range(0,len(music),BLOCK):
             while True:
                 try:
-                    block = self.buffer.get(timeout=.16 if self.playing else 0)
+                    block = self.buffer.get(timeout=self.gap_timeout if self.playing else 0)
                 except queue.Empty:
                     self.mark(False)
                     break
@@ -123,6 +125,7 @@ def packets(stream, chunked):
 
 
 class Input(BaseHTTPRequestHandler):
+    session_input = None
     timeout = 6
 
     def log_message(self,*args):
@@ -145,7 +148,8 @@ class Input(BaseHTTPRequestHandler):
         if not feed.owner.acquire(False):
             return self.respond(409)
         try:
-            if not feed.buffer.empty():
+            self.session_input = getattr(feed,"pending",None)
+            if not feed.buffer.empty() or (hasattr(feed,"pending") and self.session_input is None):
                 return self.respond(409)
             if self.headers.get("Expect","").lower()=="100-continue":
                 self.wfile.write(b"HTTP/1.1 100 Continue\r\n\r\n")
@@ -175,7 +179,10 @@ class Input(BaseHTTPRequestHandler):
             thread = threading.Thread(target=upload,daemon=True)
             thread.start()
             try:
-                feed.decode(proc.stdout)
+                if self.session_input is None:
+                    feed.decode(proc.stdout)
+                else:
+                    feed.decode(proc.stdout,self.session_input)
             finally:
                 proc.kill()
                 try:
@@ -191,6 +198,12 @@ def start(root):
         return None
     server = ThreadingHTTPServer(("0.0.0.0",8091),Input)
     server.keys = Path(keys)
-    server.feed = Feed(root/"live.json")
+    if os.getenv("MXT_ADHOC"):
+        from adhoc_feed import SessionFeed
+        server.feed = SessionFeed(root/"live.json")
+        for task in (server.feed.heartbeat,server.feed.run):
+            threading.Thread(target=task,daemon=True).start()
+    else:
+        server.feed = Feed(root/"live.json")
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return server.feed

@@ -61,7 +61,12 @@ class WavClips:
     def __getitem__(self, key):
         if not re.fullmatch("[0-9a-f]{24}",key):
             raise ValueError("clip id")
-        path = self.folder/(key+".wav")
+        return self._load(self.folder/(key+".wav"))
+
+    def announcements(self):
+        return self._load(self.folder/"intro.wav"),self._load(self.folder/"outro.wav")
+
+    def _load(self,path):
         if path.resolve(strict=True)!=path or not path.is_file() or path.stat().st_size>22000000:
             raise ValueError("invalid path")
         try:

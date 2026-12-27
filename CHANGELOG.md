@@ -15,6 +15,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Hinzugefügt
 
 - Das Menü links braucht weniger Platz. Alle 13 Einträge des lokalen Dashboards passen bei 1280 × 720 ins Fenster. [#260](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/260)
+- Admins können im optionalen Pilotmodul eine spontane DJ-Session starten und beenden. Vor und nach der Übernahme spielt eine eigene Ansage. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261)
 - Admins können einen Pilotplan freigeben und zurückziehen. Das Portal erstellt dafür WAV-Kopien der Jingles. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Der Testsender wählt den nächsten freigegebenen Termin nach der Zürcher Uhrzeit und liest beide Jingles aus WAV-Dateien. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Der Labortest liest einen gespeicherten Sendetermin und protokolliert Ausfälle. Nach einem Neustart wird derselbe Termin am selben Tag übersprungen. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
