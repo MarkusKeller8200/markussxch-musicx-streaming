@@ -224,6 +224,10 @@ def check(compose, env_file):
 
         ci_live.trial(studio,get,secret,before,root/"player",context,snapshot,publish_trial)
 
+        # Independent control directory, never mount account data in the sender.
+        import ci_session
+        ci_session.trial(secure,get,env_file,root,secret,operator,admin_password,otp_key)
+
         # Only the disposable portal changes. Nothing is published externally.
         with env_file.open("a") as out:
             print("MXT_DJ_HOST=dj.radio.example",file=out)

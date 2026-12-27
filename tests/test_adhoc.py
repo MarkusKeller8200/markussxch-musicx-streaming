@@ -215,6 +215,21 @@ class Session(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"reserved"):
             adhoc.validate(self.row)
 
+    def test_https_source_policy(self):
+        import ssl
+        address = (2,1,6,"",("1.1.1.1",443))
+        with (patch("socket.getaddrinfo",return_value=[address]),
+              patch("socket.socket") as factory,
+              patch.object(ssl.SSLContext,"wrap_socket",autospec=True) as wrap):
+            adhoc_source.connect("dj.example")
+            sock = factory.return_value.__enter__.return_value
+            sock.connect.assert_called_once_with(address[-1])
+            context = wrap.call_args.args[0]
+            wrap.assert_called_once_with(context,sock,server_hostname="dj.example")
+            self.assertGreaterEqual(context.minimum_version,ssl.TLSVersion.TLSv1_2)
+            self.assertEqual(context.verify_mode,ssl.CERT_REQUIRED)
+            self.assertTrue(context.check_hostname)
+
     def test_no_private_network(self):
         for ip in ("127.0.0.1","::1","169.254.169.254","10.3.2.1","224.0.0.1"):
             with patch("socket.getaddrinfo",return_value=[(2,1,6,"",(ip,443))]):
