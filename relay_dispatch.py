@@ -137,7 +137,8 @@ def wait_for_plan(path, ledger, *, timeout=120, stopped=lambda:False):
     return None
 
 
-def dispatch(selection, path, ledger, folder, *, catalog, source, busy, cancelled=lambda:False):
+def dispatch(selection, path, ledger, folder, *, catalog, source, busy, cancelled=lambda:False,
+             prepare=None, overlay=None):
     data,snapshot,cue,event,day = selection
     def withdrawn():
         try:
@@ -146,4 +147,4 @@ def dispatch(selection, path, ledger, folder, *, catalog, source, busy, cancelle
         except OSError:
             return True
     yield from planned(snapshot,event,day,ledger=ledger,clips=WavClips(folder),catalog=catalog,
-                       source=source,busy=busy,cancelled=withdrawn)
+                       source=source,busy=busy,cancelled=withdrawn,prepare=prepare,overlay=overlay)

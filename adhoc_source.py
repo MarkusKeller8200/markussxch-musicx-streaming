@@ -2,6 +2,7 @@
 import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import ipaddress
+import os
 import socket
 import ssl
 import subprocess
@@ -11,6 +12,7 @@ from urllib.parse import urlsplit
 
 from adhoc import read, choices
 from radio_files import decoder
+from scheduled import permission
 
 
 def connect(host):
@@ -31,10 +33,21 @@ class Adapter(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        row = read()
-        source = choices().get(row["source"])
-        if not source or self.path!="/"+row["id"] or not 0<=time.time()-row["at"]<15:
-            return self.send_error(403)
+        if self.path.startswith("/plan/"):
+            if os.getenv("MXT_SCHEDULED")!="1":
+                return self.send_error(403)
+            try:
+                source,deadline,allowed = permission(self.path[6:])
+            except (ValueError,KeyError,OSError,TypeError,OverflowError,RecursionError):
+                return self.send_error(403)
+        else:
+            row = read()
+            source = choices().get(row["source"])
+            if not source or self.path!="/"+row["id"] or not 0<=time.time()-row["at"]<15:
+                return self.send_error(403)
+            deadline = time.monotonic()+row["minutes"]*60+240
+            def allowed():
+                return read()["id"]==row["id"] and row["source"] in choices()
         url = urlsplit(source["url"])
         with connect(url.hostname) as sock:
             sock.sendall(f"GET {url.path or '/'} HTTP/1.1\r\nHost: {url.hostname}\r\nConnection: close\r\n\r\n".encode("ascii"))
@@ -60,11 +73,10 @@ class Adapter(BaseHTTPRequestHandler):
                             pass
                     thread = threading.Thread(target=upload,daemon=True)
                     thread.start()
-                    deadline = time.monotonic()+row["minutes"]*60+240
                     def guard():
                         try:
                             while (proc.poll() is None and time.monotonic()<deadline
-                                   and read()["id"]==row["id"] and row["source"] in choices()):
+                                   and allowed()):
                                 time.sleep(.5)
                         finally:
                             proc.kill()

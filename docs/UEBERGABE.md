@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 27.12.2026
 
+27.12.2026 · [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251) · Der optionale Senderzusatz `compose.scheduled.yaml` prüft freigegebene Termine und holt den Ton über den getrennten Abrufdienst. Die lokale Abnahme am Hörerstream mit zugelassener Quelle bleibt offen. Keine öffentliche Freigabe.
+
 27.12.2026 · [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265) · Spontane DJ-Session mit Vorhören, gespeichertem Jingle-Paar und 0 bis 30 dB Musikabsenkung. Die Live-Quelle pausiert die Rotation nur für ihren eigenen Ton. Der lokale Hörer-Test im HTTPS-Pilot steht aus. Die WAV-Dateien bleiben ausserhalb von Git.
 
 27.12.2026 · [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264) · [Jingles und DJ-Kurzanleitung](../Jingles/README.md). Standardpaar und benannte Unterordner für spontane Sessions. Praxistest im HTTPS-Portal mit Mixxx und VirtualDJ offen.

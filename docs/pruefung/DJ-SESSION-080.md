@@ -29,3 +29,14 @@ Beide Ansagen im Portal vorhören. Ein Paar und beispielsweise 12 dB als Standar
 ## Stand der Prüfung
 
 Die Tests verwenden künstliche Signale. Die externe Quelle, die beiden DJ-Programme und die vollständige Docker-Kombination sind noch separat vor Ort zu prüfen. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261)
+
+## Geplante Fremdstreams
+
+Die automatische Übernahme ist standardmässig aus. Prüfe zuerst unter «Fremdstreams im Pilotbetrieb», ob ein alter Plan freigegeben ist. Ziehe ihn bei Bedarf zurück. Für eine isolierte Probe in einer Sendepause im obigen Befehl direkt vor `up` zusätzlich `-f compose.scheduled.yaml` einsetzen. Nur einen Sender pro Station betreiben und sein Datenvolume behalten.
+
+1. Eigene HTTPS-MP3-Quelle in die Freigabeliste eintragen. Im Wochenplan einen Termin mindestens zwei Minuten in der Zukunft mit zwei unterschiedlichen Ansagen speichern. Als Admin den Pilotplan prüfen und freigeben.
+2. Den gleichen Hörerstream geöffnet lassen. Bis zu fünf Sekunden vor der Ansage prüft der separate Dienst das Signal. Die Ansagen aus dem Plan liegen über der Musik. Für die Absenkung gilt der gespeicherte Wert der DJ-Session, anfangs 12 dB. Ein aktiver DJ hat Vorrang.
+3. Im zweiten Durchlauf während des Fremdtons die Freigabe zurückziehen. Die Rückkehransage soll einmal laufen. Danach soll die Musik wieder normal laut sein. Prüfe auch eine stille Quelle und einen Neustart nach dem Termin. Es darf keine nachträgliche Übernahme geben.
+4. Die Tabelle `relay_log` in `/data/relay.sqlite3` des Senders enthält die gehashte Ereigniskennung, den Zürcher Sendetag, das Ergebnis und den Zeitstempel. Ein beanspruchter Termin wird am selben Tag mit derselben Kennung nicht erneut ausgeführt.
+
+Zum Abschalten die Freigabe zurückziehen und nach der Rückkehr in einer Sendepause die ursprüngliche Compose-Kombination ohne den Zusatz starten. Die Abnahme mit zugelassener Quelle am lokalen Hörerstream steht aus. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)

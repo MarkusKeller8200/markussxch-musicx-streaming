@@ -50,7 +50,8 @@ def window(row, day, zone):
 
 
 def planned(workspace, event, day, *, ledger, clips, catalog, source, busy,
-            cancelled=lambda:False, wall=time.time, clock=time.monotonic, sleep=time.sleep):
+            cancelled=lambda:False, wall=time.time, clock=time.monotonic, sleep=time.sleep,
+            prepare=None, overlay=None):
     """One ledger per station. Call near cue with trusted adapters, never an arbitrary URL."""
     zone = ZoneInfo("Europe/Zurich")
     key = hashlib.sha256(event.encode()).hexdigest()
@@ -118,6 +119,8 @@ def planned(workspace, event, day, *, ledger, clips, catalog, source, busy,
             intro,outro = clip(row["intro"]),clip(row["outro"])
             if intro==outro:
                 raise ValueError("duplicate clip")
+            if prepare and not occupied() and not cancelled():
+                prepare(row["url"])
             def feed():
                 # The trusted provider selects an already configured source by exact key.
                 try:
@@ -126,7 +129,7 @@ def planned(workspace, event, day, *, ledger, clips, catalog, source, busy,
                     raise ValueError("unavailable provider") from None
             yield from slot(start+offset,end+offset,intro,feed(),outro,approved=approved,
                             busy=occupied,report=log,cancelled=cancelled,clock=clock,
-                            sleep=sleep,live=True)
+                            sleep=sleep,live=True,overlay=overlay)
         except (ValueError,KeyError,TypeError,OSError,OverflowError):
             log("invalid_input")
         except GeneratorExit:
