@@ -59,8 +59,8 @@ def choices():
             for r in approved() if r["until"]>=today}
 
 
-def banks():
-    root = Path(os.environ["MXT_ADHOC"]).resolve(strict=True)
+def banks(folder=None):
+    root = Path(folder if folder is not None else os.environ["MXT_ADHOC"]).resolve(strict=True)
     result = {}
     for folder in [root]+sorted(root.iterdir()):
         if folder.is_symlink() or not folder.is_dir() or folder.resolve()!=folder:
@@ -72,8 +72,8 @@ def banks():
     return result
 
 
-def jingles(bank="default"):
-    folder = banks()[bank]
+def jingles(bank="default",root=None):
+    folder = banks(root)[bank]
     intro,outro = WavClips(folder).announcements()
     if intro==outro:
         raise ValueError("duplicate audio")
@@ -119,11 +119,22 @@ def info():
     return None
 
 
-def listen(handler,bank,side):
-    if not os.getenv("MXT_ADHOC"):
+def preview_list(handler,root):
+    try:
+        items = [{"id":key,"name":"Hauptordner" if key=="default" else path.name}
+                 for key,path in banks(root).items()]
+    except (OSError,ValueError,RuntimeError):
+        items = []
+    body = json.dumps(items).encode()
+    handler.headers_for("application/json",len(body))
+    handler.wfile.write(body)
+
+
+def listen(handler,bank,side,root=None):
+    if root is None and not os.getenv("MXT_ADHOC"):
         return handler.send_error(404)
     try:
-        raw = jingles(bank)[0 if side=="intro" else 1]
+        raw = jingles(bank,root)[0 if side=="intro" else 1]
     except (ValueError,OSError,KeyError):
         return handler.send_error(404)
     with io.BytesIO() as buffer:

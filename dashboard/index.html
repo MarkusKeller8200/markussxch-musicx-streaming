@@ -321,6 +321,20 @@
 <section class="meters"><h2><i data-icon="volume" aria-hidden="true"></i>Ausgang</h2><div class="vu"><div><label>L</label><div class="bar" id="left"></div></div><div class="scale"><label>dBFS</label><div id="db"></div></div><div><label>R</label><div class="bar" id="right"></div></div></div><div class="caption meterOptions"><label><input type="checkbox" id="showLevels"> Werte</label><span id="levelReadout" hidden>– / –</span></div></section>
 </div>
 <section data-pages="studio" hidden>
+<div id="jingleLab" aria-labelledby="jlTitle">
+<div class="jlTop"><h2 id="jlTitle"><i data-icon="phones" aria-hidden="true"></i>Jingles vorhören</h2>
+<span class="badge">Nur im Browser</span></div>
+<div class="jlGrid">
+<label>Jingle-Paar<select id="jlBank" disabled><option>Jingles laden …</option></select></label>
+<label>Musikabsenkung <output id="jlDb" for="jlDuck">12 dB</output>
+<input id="jlDuck" type="range" min="0" max="30" step="1" value="12"></label>
+<div class="jlActions"><button type="button" id="jlIntro" disabled>▶ Startansage</button>
+<button type="button" id="jlOutro" disabled>▶ Rückkehr</button>
+<button type="button" id="jlStop" disabled>Stopp</button></div></div>
+<div class="jlBottom"><span class="caption" id="jlStatus" role="status">Musik im Player starten und eine Ansage wählen.</span>
+<button type="button" id="jlPick">Ordner wählen</button>
+<input type="file" id="jlFiles" webkitdirectory multiple hidden></div>
+</div>
 <details id="studioLyrics" hidden><summary>Songtext · laufender Titel</summary><pre></pre></details>
 <h2><i data-icon="radio" aria-hidden="true"></i>Sendervergleich</h2>
 <div class="syncPreview"><button id="channelPower">Testsender starten</button>

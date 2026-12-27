@@ -215,6 +215,7 @@ function liveNotice(message){
  $("miniPlay").title=message;
 }
 function stop(message=""){
+ window.studioJingles?.stop();
  liveRequest++;liveEntry=false;
  active=false;liveLoading("");
  if(audio){audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();audio=null}
@@ -234,7 +235,8 @@ function startVolume(){
 function volume(){
  const value=Number($("volume").value);
  $("dsVolume").value=value;
- if(audio)audio.volume=value/100;
+ if(window.studioJingles)window.studioJingles.apply();
+ else if(audio)audio.volume=value/100;
  if(audition?.output)audition.output.gain.value=value/100;
  $("mute").innerHTML=icon(value?"volume":"mute");
  $("mute").ariaLabel=value?"Stummschalten":"Ton einschalten";
@@ -249,7 +251,7 @@ async function playLive(automatic,mount="/musicx.mp3"){
  audio=player;active=true;startVolume();
  liveLoading(mount,"Puffer wird geladen …");
  try{
-  player.onwaiting=()=>{if(audio===player)liveLoading(mount,"Puffer wird geladen …")};
+  player.onwaiting=()=>{if(audio===player){window.studioJingles?.stop();liveLoading(mount,"Puffer wird geladen …")}};
   player.onplaying=()=>{if(audio===player&&pendingMount)liveLoading(mount)};
   player.onerror=player.onended=()=>{if(audio===player)stop("Stream unterbrochen")};
   if(mount==="/musicx-test.mp3")player.testKey=crypto.randomUUID();
@@ -4180,3 +4182,134 @@ serviceVersions();
  const key=new URLSearchParams(location.search).get("hilfe");
  if(key&&topics.some(topic=>match(topic,key)))showHelp(key);
 })();
+
+// Jingle audition affects only the current browser player.
+function setupStudioJingles(){
+ const panel=$("jingleLab");
+ if(!panel||document.body.classList.contains("portal-user"))return;
+ const bank=$("jlBank"),duck=$("jlDuck"),intro=$("jlIntro"),outro=$("jlOutro"),end=$("jlStop");
+ const note=message=>$("jlStatus").textContent=message;
+ let pairs=[],run=null,level=1,frame=0,loaded=false,manual=false;
+ const master=()=>Number($("volume").value)/100;
+ function apply(){
+  if(audio)audio.volume=master()*level;
+  if(run?.gain)run.gain.gain.value=master();
+ }
+ function fade(to,instant=false){
+  cancelAnimationFrame(frame);
+  const from=level,start=performance.now();
+  function step(){
+   const t=instant?1:Math.min(1,(performance.now()-start)/85);
+   level=t===1?to:from+(to-from)*t;
+   apply();
+   if(t<1)frame=requestAnimationFrame(step);
+  }
+  step();
+ }
+ function buttons(){
+  intro.disabled=outro.disabled=!pairs.length;
+  end.disabled=!run;
+  for(const b of [intro,outro])b.setAttribute("aria-pressed",String(run?.button===b));
+ }
+ function finish(message="Hörprobe beendet.",instant=false){
+  const old=run;
+  run=null;
+  if(old){
+   old.abort.abort();
+   if(old.source){old.source.onended=null;try{old.source.stop()}catch{}}
+   old.ctx.close().catch(()=>{});
+   note(message);
+  }
+  if(old||level!==1||instant)fade(1,instant);
+  buttons();
+ }
+ function adjust(){
+  $("jlDb").textContent=duck.value+" dB";
+  if(run?.source)fade(10**(-Number(duck.value)/20));
+ }
+ function fill(list){
+  finish();
+  pairs=list;
+  bank.replaceChildren();
+  for(const pair of list)bank.add(new Option(pair.name,String(bank.options.length)));
+  if(!list.length)bank.add(new Option("Kein Jingle-Paar gefunden",""));
+  bank.disabled=!list.length;
+  const radio=list.findIndex(p=>p.name==="DE - Radio - Holden");
+  if(radio>=0)bank.selectedIndex=radio;
+  buttons();
+  note(list.length?"Musik im Player starten und eine Ansage wählen.":"Wähle den Ordner Jingles mit intro.wav und outro.wav pro Paar.");
+ }
+ async function discover(){
+  if(location.hash!=="#studio"){finish("Hörprobe beendet.",true);return}
+  if(loaded||manual)return;
+  loaded=true;
+  try{
+   const res=await fetch("/api/studio-jingles",{signal:AbortSignal.timeout(5000)});
+   if(!res.ok)throw Error();
+   const items=await res.json();
+   if(!manual)fill(items.filter(p=>/^(default|[a-f0-9]{64})$/.test(p.id)&&typeof p.name==="string"));
+  }catch{if(!manual)fill([])}
+ }
+ $("jlPick").onclick=()=>$("jlFiles").click();
+ $("jlFiles").onchange=event=>{
+  const folders=new Map();
+  for(const file of event.target.files){
+   const match=/^(intro|outro)\.wav$/i.exec(file.name);
+   if(!match||file.size>22000000)continue;
+   const name=file.webkitRelativePath.split("/").slice(0,-1).join("/");
+   if(!folders.has(name))folders.set(name,{name:name.split("/").pop()||"Hauptordner"});
+   folders.get(name)[match[1].toLowerCase()]=file;
+  }
+  manual=true;
+  fill([...folders.values()].filter(p=>p.intro&&p.outro).sort((a,b)=>a.name.localeCompare(b.name)));
+  event.target.value="";
+ };
+ async function preview(side,button){
+  finish("",true);
+  if(!active||!audio||audio.paused||pendingMount){
+   note("Starte zuerst den Hauptstream oder den Teststream im Sendervergleich.");return;
+  }
+  if(!master()){note("Schalte den Ton im Player ein.");return}
+  const pair=pairs[bank.selectedIndex],player=audio;
+  if(!pair)return;
+  let ctx;
+  try{ctx=new AudioContext()}catch{note("Dieser Browser unterstützt die Hörprobe nicht.");return}
+  const current=run={ctx,button,abort:new AbortController()};
+  buttons();
+  note("Ansage wird geladen …");
+  try{
+   await ctx.resume();
+   if(run!==current)return;
+   let bytes;
+   if(pair.id){
+    const res=await fetch("/api/studio-jingles/"+pair.id+"/"+side+".wav",
+      {signal:AbortSignal.any([current.abort.signal,AbortSignal.timeout(10000)])});
+    if(!res.ok)throw Error();
+    bytes=await res.arrayBuffer();
+   }else bytes=await pair[side].arrayBuffer();
+   if(run!==current)return;
+   const buffer=await ctx.decodeAudioData(bytes);
+   if(run!==current)return;
+   if(!buffer.duration||buffer.duration>120||audio!==player||player.paused||pendingMount)throw Error();
+   const source=current.source=ctx.createBufferSource();
+   source.buffer=buffer;
+   current.gain=ctx.createGain();
+   source.connect(current.gain).connect(ctx.destination);
+   source.onended=()=>{if(run===current)finish()};
+   adjust();
+   source.start();
+   note((side==="intro"?"Startansage":"Rückkehr")+" · "+pair.name+" · nur hier hörbar");
+  }catch{if(run===current)finish("Hörprobe fehlgeschlagen. Prüfe den Stream und die beiden WAV-Dateien.",true)}
+ }
+ duck.oninput=adjust;
+ bank.onchange=()=>finish();
+ intro.onclick=()=>preview("intro",intro);
+ outro.onclick=()=>preview("outro",outro);
+ end.onclick=()=>finish();
+ window.addEventListener("hashchange",discover);
+ window.addEventListener("pagehide",()=>finish("Hörprobe beendet.",true));
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)finish("Hörprobe beendet.",true)});
+ window.studioJingles={apply,stop:()=>finish("Hörprobe beendet.",true)};
+ discover();
+}
+setupStudioJingles();

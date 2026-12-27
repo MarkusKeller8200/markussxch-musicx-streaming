@@ -15,6 +15,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Im Live Studio kannst du Start und Rückkehr über der laufenden Musik hören und die Musik dabei leiser stellen. Nur du hörst die Probe. [#270](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/270)
 - Ein Hörtest prüft die Reihenfolge von Musik, Startansage, DJ-Ton, Rückkehransage und Musik auf einer einzigen HTTPS-Verbindung. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261)
 - Neue Tests prüfen die DJ-Anleitung und ob die Musik nach einem Verbindungsabbruch oder dem Zeitlimit wieder normal laut ist. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261) · [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264) · [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265)
 - Im lokalen Pilotbetrieb kannst du die automatische Wiedergabe freigegebener Sendungen einschalten. Fehlt beim Start der Ton, läuft die eigene Musik weiter. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)

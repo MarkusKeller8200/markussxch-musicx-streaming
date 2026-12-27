@@ -182,6 +182,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 [DJ-Set starten, Ansagen vorhören und Musikabsenkung speichern](Jingles/README.md)
 
+**Live Studio** · Starte den Haupt- oder Teststream. Wähle unter «Jingles vorhören» ein Paar und starte eine der beiden Ansagen. Stelle die Absenkung zwischen 0 und 30 dB ein. «Stopp» beendet nur die Ansage. «Ordner wählen» liest lokale Paare aus intro.wav und outro.wav direkt im Browser. Die Hörprobe ändert weder den Sender noch den gespeicherten Standard. [#270](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/270)
+
 **Lokaler Pilot** · [Spontane DJ-Session mit Mixxx, VirtualDJ oder einer freigegebenen URL](docs/pruefung/DJ-SESSION-080.md). Das optionale Modul benötigt das HTTPS-Portal. Fremdstreams müssen TLS 1.2 oder neuer unterstützen. Der automatische Test prüft beide Ansagen mit Testsignalen über eine durchgehende HTTPS-Verbindung. Prüfe vor dem Einsatz den Wechsel und die Rückkehr am gleichen Hörerstream. [Geplante Fremdstreams separat einschalten](docs/pruefung/DJ-SESSION-080.md#geplante-fremdstreams).
 
 Das linke Menü passt die Zeilenhöhe an das Fenster an. Bei wenig Platz kannst du in der Liste scrollen. Hilfe und Version bleiben darunter erreichbar.

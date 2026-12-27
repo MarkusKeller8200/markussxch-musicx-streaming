@@ -60,6 +60,9 @@ def allowed(role, method, path):
 
 
 class Portal(dashboard.Monitor):
+    def preview_root(self):
+        return os.getenv('MXT_ADHOC')
+
     def do_GET(self):
         self.dispatch("GET")
 
