@@ -21,3 +21,12 @@ Im HTTPS-Portal zuerst als Admin die DJ-Session mit Jingle-Paar starten. Innerha
 | Club | Licht runter. Bass hoch. Jetzt live im Mix – DJ Mar Kuss! | Ein letzter Beat von DJ Mar Kuss. Und jetzt zurück zu MusiCXtream. |
 | Kurz | Jetzt live an den Decks – DJ Mar Kuss! | Das war DJ Mar Kuss. Zurück zu MusiCXtream. |
 | Persönlich | Schön, dass du dabei bist. Hier ist DJ Mar Kuss mit meinem Live-Set für dich. | Ich bin DJ Mar Kuss. Danke, dass du mit mir getanzt hast. Ich gebe zurück an MusiCXtream. |
+
+## English voice scripts
+
+| Style | intro.wav | outro.wav |
+| --- | --- | --- |
+| Radio | DJ Mar Kuss is taking over the decks. You're listening to a live set on MusiCXtream. | That was DJ Mar Kuss, live on MusiCXtream. Thanks for listening. Now, back to our regular show. |
+| Club | Lights down. Bass up. Live in the mix, it's DJ Mar Kuss! | One last beat from DJ Mar Kuss. Now back to MusiCXtream! |
+| Short | Live on the decks, DJ Mar Kuss! | That was DJ Mar Kuss. Back to MusiCXtream. |
+| Personal | Glad you're here. I'm DJ Mar Kuss, and this live set is for you. | I'm DJ Mar Kuss. Thanks for dancing with me. Back to you, MusiCXtream. |
