@@ -1,5 +1,9 @@
 # MusiCX Streaming · Projektstand
 
+27.12.2026 · [#267](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/267) · Der gemeinsame Abrufdienst für geplante und spontane Fremdstreams verlangt mindestens TLS 1.2. Zertifikatsprüfung und Hostnamenprüfung bleiben aktiv.
+
+27.12.2026 · [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261) · Im isolierten Docker-Test startet die Studioleitung eine spontane Session über das HTTPS-Portal. Ein Hörer bleibt von der eigenen Musik bis zur Rückkehr verbunden. Die Messung nutzt Testtöne. Mixxx, VirtualDJ und die freigegebene externe Quelle sind separat zu prüfen.
+
 27.12.2026 · [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261), [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264), [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265) · Automatisch geprüft sind die Auswahl beider Eingänge, die Verbindungsanleitung mit Testprofil, fehlende Ansagen, Stille sowie Rückkehr und volle Lautstärke nach Abbruch oder Zeitlimit. Die Hörprobe mit echten DJ-Programmen am HTTPS-Piloten bleibt offen.
 
 27.12.2026 · [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251) · Der optionale Senderzusatz `compose.scheduled.yaml` prüft freigegebene Termine und holt den Ton über den getrennten Abrufdienst. Die lokale Abnahme am Hörerstream mit zugelassener Quelle bleibt offen. Keine öffentliche Freigabe.

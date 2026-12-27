@@ -25,7 +25,9 @@ def connect(host):
     with socket.socket(family,kind,proto) as sock:
         sock.settimeout(5)
         sock.connect(addr)
-        return ssl.create_default_context().wrap_socket(sock,server_hostname=host)
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        return context.wrap_socket(sock,server_hostname=host)
 
 
 class Adapter(BaseHTTPRequestHandler):

@@ -182,7 +182,7 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 [DJ-Set starten, Ansagen vorhören und Musikabsenkung speichern](Jingles/README.md)
 
-**Lokaler Pilot** · [Spontane DJ-Session mit Mixxx, VirtualDJ oder einer freigegebenen URL](docs/pruefung/DJ-SESSION-080.md). Das optionale Modul benötigt das HTTPS-Portal. Die automatischen Tests verwenden Testsignale. Prüfe vor dem Einsatz den Wechsel und die Rückkehr am gleichen Hörerstream. [Geplante Fremdstreams separat einschalten](docs/pruefung/DJ-SESSION-080.md#geplante-fremdstreams).
+**Lokaler Pilot** · [Spontane DJ-Session mit Mixxx, VirtualDJ oder einer freigegebenen URL](docs/pruefung/DJ-SESSION-080.md). Das optionale Modul benötigt das HTTPS-Portal. Fremdstreams müssen TLS 1.2 oder neuer unterstützen. Der automatische Test prüft beide Ansagen mit Testsignalen über eine durchgehende HTTPS-Verbindung. Prüfe vor dem Einsatz den Wechsel und die Rückkehr am gleichen Hörerstream. [Geplante Fremdstreams separat einschalten](docs/pruefung/DJ-SESSION-080.md#geplante-fremdstreams).
 
 Das linke Menü passt die Zeilenhöhe an das Fenster an. Bei wenig Platz kannst du in der Liste scrollen. Hilfe und Version bleiben darunter erreichbar.
 

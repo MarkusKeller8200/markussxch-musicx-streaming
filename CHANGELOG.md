@@ -8,12 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- Der Sender ruft Fremdstreams nur mit TLS 1.2 oder neuer ab. [#267](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/267)
 - Die Audioplayer verwenden nur geprüfte Medienkennungen in lokalen URLs und haben feste Beschriftungen. Jingle-Titel erscheinen nur als Text. [#254](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/254)
 - Beim Einrichten bleibt das Sendepasswort verborgen. Der Sender prüft es mit scrypt. Richte DJ-Profile aus der ersten Testversion neu ein. [#247](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/247) [#248](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/248)
 - Die lokale HTTPS-Teststation verlangt TLS 1.3 und prüft die ausgehandelte Version. [#256](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/256)
 
 ### Hinzugefügt
 
+- Ein Hörtest prüft die Reihenfolge von Musik, Startansage, DJ-Ton, Rückkehransage und Musik auf einer einzigen HTTPS-Verbindung. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261)
 - Neue Tests prüfen die DJ-Anleitung und ob die Musik nach einem Verbindungsabbruch oder dem Zeitlimit wieder normal laut ist. [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261) · [#264](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/264) · [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265)
 - Im lokalen Pilotbetrieb kannst du die automatische Wiedergabe freigegebener Sendungen einschalten. Fehlt beim Start der Ton, läuft die eigene Musik weiter. [#251](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/251)
 - Du kannst die Ansagen für eine spontane DJ-Session vorhören und als Standard speichern. Du bestimmst, wie leise die Musik unter den Ansagen läuft. [#265](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/265)
