@@ -1,6 +1,9 @@
 """Gate DJ uploads and approved PCM from the isolated adapter before the live queue."""
 from dataclasses import dataclass
+import os
+import sqlite3
 import struct
+import scheduled
 from http.client import HTTPConnection, HTTPException
 import json
 import queue
@@ -111,7 +114,10 @@ class SessionFeed(Feed):
                     self.label = "Bereit"
                     if row["source"] and 0<=time.time()-row["at"]<10:
                         self.session(row)
-            except INVALID+(queue.Full,):
+                elif (os.getenv("MXT_SCHEDULED")=="1" and not self.playing
+                      and self.buffer.empty() and self.overlay is None):
+                    scheduled.poll(self,remote,Announcement)
+            except INVALID+(queue.Full,sqlite3.Error):
                 self.label = "Abgelehnt – Quelle, Zeiten und Jingles prüfen"
             finally:
                 self.busy = False

@@ -1,0 +1,8 @@
+# Optional, after compose.adhoc.yaml. Only for an isolated station pilot.
+services:
+  sender:
+    environment:
+      MXT_SCHEDULED: "1"
+  adhoc-source:
+    environment:
+      MXT_SCHEDULED: "1"

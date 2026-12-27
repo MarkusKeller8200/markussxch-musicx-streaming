@@ -4,7 +4,7 @@ from relay_sequence import RATE, transition
 
 
 def slot(start, end, intro, source, outro, *, approved, busy, report,
-         cancelled=lambda: False, clock=time.monotonic, sleep=time.sleep, live=False):
+         cancelled=lambda: False, clock=time.monotonic, sleep=time.sleep, live=False, overlay=None):
     """Monotonic seconds. Call once per occurrence with a paced output consumer."""
     cue = start - len(intro)/(4*RATE)
     frames = round((end-start)*RATE)
@@ -42,4 +42,4 @@ def slot(start, end, intro, source, outro, *, approved, busy, report,
             reason = "deadline"
         return bool(reason) or cancelled()
     yield from transition(intro,source,outro,frames,stop,lambda state:report(reason or state),
-                          before_intro=ready,live=live)
+                          before_intro=ready,live=live,overlay=overlay)
