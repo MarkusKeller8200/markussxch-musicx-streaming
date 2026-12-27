@@ -107,6 +107,76 @@ class Session(unittest.TestCase):
         self.assertFalse(thread.is_alive())
         self.assertFalse(self.feed.pending)
 
+    def test_deadline_and_disconnect_restore_music(self):
+        for mode in ("deadline","disconnect"):
+            with self.subTest(mode=mode):
+                feed = adhoc_feed.SessionFeed(self.root/"live.json")
+                feed.gap_timeout = .5
+                output = io.BytesIO()
+                now = [0.]
+                # Advance the session clock while the adapter waits for more PCM.
+                with patch.object(adhoc_feed,"time",wraps=time) as clock:
+                    clock.monotonic.side_effect = lambda:now[0]
+                    worker = threading.Thread(target=feed.session,args=(self.row,),daemon=True)
+                    worker.start()
+                    for _ in range(100):
+                        if feed.pending:
+                            break
+                        time.sleep(.01)
+                    self.assertIsNotNone(feed.pending)
+                    samples,done = feed.pending
+                    samples.put(self.b)
+                    samples.put(self.b)
+                    for _ in range(100):
+                        if feed.buffer.qsize()>=2:
+                            break
+                        time.sleep(.01)
+                    self.assertEqual(feed.buffer.qsize(),2)
+                    if mode=="deadline":
+                        now[0] = 901.
+                    else:
+                        done.set()
+                    samples.put(self.b)
+                    for _ in range(200):
+                        if feed.buffer.qsize()>=3:
+                            break
+                        time.sleep(.01)
+                    self.assertEqual(feed.buffer.qsize(),3)
+                    feed.gap_timeout = 0
+                    self.assertEqual(feed.write(self.a*3,output),BLOCK//4)
+                    worker.join(2)
+                    self.assertFalse(worker.is_alive())
+                raw = output.getvalue()
+                self.assertEqual(len(raw),4*BLOCK)
+                self.assertEqual(raw[BLOCK:2*BLOCK],self.b)
+                self.assertEqual(raw[3*BLOCK:],self.a)
+                for i,voice in ((0,self.a),(2,self.c)):
+                    expected = adhoc_feed.Announcement(voice,0,BLOCK,i==2,12)
+                    self.assertEqual(raw[i*BLOCK:(i+1)*BLOCK],expected.mix(self.a,0))
+
+    def test_silence_then_stop_keeps_music(self):
+        worker = threading.Thread(target=self.feed.session,args=(self.row,),daemon=True)
+        worker.start()
+        for _ in range(100):
+            if self.feed.pending:
+                break
+            time.sleep(.01)
+        self.assertIsNotNone(self.feed.pending)
+        samples,done = self.feed.pending
+        samples.put(bytes(BLOCK))
+        for _ in range(100):
+            if samples.empty():
+                break
+            time.sleep(.01)
+        self.assertTrue(samples.empty())
+        done.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertTrue(self.feed.buffer.empty())
+        output = io.BytesIO()
+        self.assertEqual(self.feed.write(self.a,output),0)
+        self.assertEqual(output.getvalue(),self.a)
+
     def test_no_signal_or_unarmed(self):
         self.feed.decode(io.BytesIO(self.b))
         self.assertTrue(self.feed.buffer.empty())

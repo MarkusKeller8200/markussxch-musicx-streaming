@@ -177,6 +177,43 @@ class PortalTest(unittest.TestCase):
         self.assertIn("401 Unauthorized", change("disabled",3004))
         self.assertEqual(self.accounts.lookup(target)[0],"user")
 
+    def test_dj_instructions_and_approved_selection(self):
+        import hashlib
+        import adhoc
+        from ci_relay import write_clip
+        from relay_sequence import BLOCK
+        self.accounts.change(self.name,"admin")
+        cookie = self.sign_in()
+        root = self.accounts.path.parent
+        profiles = root/"profiles.json"
+        profiles.write_text(json.dumps({self.name:"/studio.mp3"}))
+        catalog = root/"approved.json"
+        catalog.write_text(json.dumps([dict(name="Radio",url="https://radio.example/live",
+                                            until="2099-12-31")]))
+        status = root/"adhoc-status.json"
+        status.write_text(json.dumps(dict(id="none",label="Bereit",at=time.time(),busy=False)))
+        with patch.dict("os.environ",MXT_ADHOC=str(root),MXT_RELAY_FILE=str(catalog),
+                        MXT_RELAY_OUT=str(root),MXT_STATUS=str(root/"status.json"),
+                        MXT_DJ_PROFILES=str(profiles),MXT_DJ_HOST="studio.example",MXT_DJ_PORT="8091"):
+            help_page = self.request("/live",cookie)
+            for field in ("Mixxx","VirtualDJ","studio.example","8091","/studio.mp3","source",
+                          "Sendepasswort","60 Sekunden","Start Broadcast","Zurück zum Auto-DJ"):
+                self.assertIn(field,help_page)
+            self.assertNotIn(self.password,help_page)
+            page = self.request("/adhoc",cookie)
+            key, = adhoc.choices()
+            self.assertIn('value="dj"',page)
+            self.assertIn('value="'+key+'"',page)
+            self.assertIn("https://radio.example/live",page)
+            form = dict(session=hashlib.sha256(cookie.split("=",1)[1].encode()).hexdigest(),
+                        version="none",action="start",source=key,minutes="15")
+            for name,v in (("intro",1),("outro",2)):
+                self.assertIn("400 Bad Request",self.request("/adhoc",cookie,form))
+                self.assertFalse(adhoc.command().exists())
+                write_clip(root/(name+".wav"),bytes([0,v])*(BLOCK//2))
+            self.assertIn("303 See Other",self.request("/adhoc",cookie,form))
+            self.assertEqual(adhoc.read()["source"],key)
+
     def test_spontaneous_session(self):
         import hashlib
         from ci_relay import write_clip
