@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from adhoc_feed import SessionFeed, Announcement
+from adhoc_feed import SessionFeed, Announcement, pump
 from ci_relay import write_clip
 from relay_sequence import BLOCK
 import scheduled
@@ -95,10 +95,10 @@ class Schedule(unittest.TestCase):
         (self.root/"jingle-defaults.json").write_text('{"bank":"default","duck":18}')
         def remote(key,samples,done):
             scheduled.permission(key[5:])
-            samples.put_nowait(self.pcm)
-            while not done.wait(.04):
-                if not samples.full():
-                    samples.put_nowait(self.pcm)
+            class Stream:
+                def read(inner,size):
+                    return b"" if done.wait(.04) else self.pcm
+            pump(Stream(),samples,done)
         worker = threading.Thread(target=scheduled.poll,args=(self.feed,remote,Announcement))
         worker.start()
         intro = self.feed.buffer.get(timeout=3)
