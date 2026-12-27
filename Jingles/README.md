@@ -16,8 +16,8 @@ Im HTTPS-Portal zuerst als Admin die DJ-Session mit Jingle-Paar starten. Innerha
 ## Regie für die Aufnahmen
 
 - Stimmen für Deutsch und Englisch – Holden und Sloane.
-- MusiCXtream im Sprechtext als «Music Extrem» schreiben. Die Marke bleibt in der Anzeige unverändert.
-- DJ Mar Kuss mit einer kurzen Pause zwischen «Mar» und «Kuss» sprechen. Für die Sprachsynthese zunächst «DJ Mar, Kuss» verwenden. Die Pause vor der Serienaufnahme anhören.
+- MusiCXtream in deutschen und englischen Ansagen immer englisch als «Music Extreme» aussprechen, mit langem i in «Extreme». Die Schreibweise der Marke bleibt unverändert.
+- Zwischen «Mar» und «Kuss» nur etwa 60 Millisekunden Pause lassen. Keine lange Sprechpause durch ein Komma. Referenz ist der zweite Schnitt mit Holden.
 - Deutsch in neutralem Standardhochdeutsch ohne regionalen Akzent. Nur die Stimme aufnehmen.
 
 ## Aufnahmevorlagen
