@@ -215,7 +215,7 @@ function liveNotice(message){
  $("miniPlay").title=message;
 }
 function stop(message=""){
- window.studioJingles?.stop();
+ globalThis.studioJingles?.stop();
  liveRequest++;liveEntry=false;
  active=false;liveLoading("");
  if(audio){audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();audio=null}
@@ -235,7 +235,7 @@ function startVolume(){
 function volume(){
  const value=Number($("volume").value);
  $("dsVolume").value=value;
- if(window.studioJingles)window.studioJingles.apply();
+ if(globalThis.studioJingles)globalThis.studioJingles.apply();
  else if(audio)audio.volume=value/100;
  if(audition?.output)audition.output.gain.value=value/100;
  $("mute").innerHTML=icon(value?"volume":"mute");
@@ -251,7 +251,7 @@ async function playLive(automatic,mount="/musicx.mp3"){
  audio=player;active=true;startVolume();
  liveLoading(mount,"Puffer wird geladen …");
  try{
-  player.onwaiting=()=>{if(audio===player){window.studioJingles?.stop();liveLoading(mount,"Puffer wird geladen …")}};
+  player.onwaiting=()=>{if(audio===player){globalThis.studioJingles?.stop();liveLoading(mount,"Puffer wird geladen …")}};
   player.onplaying=()=>{if(audio===player&&pendingMount)liveLoading(mount)};
   player.onerror=player.onended=()=>{if(audio===player)stop("Stream unterbrochen")};
   if(mount==="/musicx-test.mp3")player.testKey=crypto.randomUUID();
@@ -4309,7 +4309,7 @@ function setupStudioJingles(){
  window.addEventListener("hashchange",discover);
  window.addEventListener("pagehide",()=>finish("Hörprobe beendet.",true));
  document.addEventListener("visibilitychange",()=>{if(document.hidden)finish("Hörprobe beendet.",true)});
- window.studioJingles={apply,stop:()=>finish("Hörprobe beendet.",true)};
+ globalThis.studioJingles={apply,stop:()=>finish("Hörprobe beendet.",true)};
  discover();
 }
-setupStudioJingles();
+if(typeof window!=="undefined")setupStudioJingles();

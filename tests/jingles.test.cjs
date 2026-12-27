@@ -30,7 +30,7 @@ test("browser preview ducks only the stream, tracks master volume and cancels sa
  assert.ok(Math.abs(audio.volume-.5*10**(-12/20))<.0001);
  $("jlDuck").value="20";$("jlDuck").oninput();advance();
  assert.ok(Math.abs(audio.volume-.05)<.0001);
- $("volume").value="80";ctx.window.studioJingles.apply();
+ $("volume").value="80";ctx.studioJingles.apply();
  assert.equal(gain.gain.value,.8);
  voice.onended();advance();
  assert.equal(audio.volume,.8);
