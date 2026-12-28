@@ -6,6 +6,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.8.0] – 2026-12-28
+
+### In Kürze
+
+Im Live Studio kannst du eine Ansage über der laufenden Musik testen. Du bestimmst, wie leise die Musik dabei wird. Nur du hörst die Probe. Im lokalen Testbetrieb kannst du eine DJ-Sendung starten oder eine freigegebene Quelle einplanen. Vor dem Wechsel und bei der Rückkehr spielt je eine Ansage. Die öffentliche Ausstrahlung bleibt gesperrt.
+
 ### Sicherheit
 
 - Der Sender ruft Fremdstreams nur mit TLS 1.2 oder neuer ab. [#267](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/267)

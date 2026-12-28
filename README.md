@@ -4,7 +4,7 @@
 
 **[Installation und Update](docs/INSTALLATION.md)** · Öffne «Hilfe zur Ansicht» im lokalen Dashboard oder die [Installationshilfe](http://127.0.0.1:18081/?hilfe=installation#info). Für Fehler oder Ideen kannst du [einen Bericht vorbereiten](http://127.0.0.1:18081/?hilfe=feedback#info). Der Text bleibt lokal, bis du ihn selbst weitergibst.
 
-**In Entwicklung für 0.8.0** · [Mixxx und VirtualDJ einrichten und die geführte Hörprobe starten](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
+**Version 0.8.0 · Live-Einspeisung und Sendebetrieb** · [Mixxx und VirtualDJ einrichten und die geführte Hörprobe starten](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
 
 **[Fremdstream planen](docs/pruefung/FREMDSTREAM-080.md)** · Einmalige und wöchentliche Entwürfe mit zwei Pflicht-Jingles. Der Labortest wählt den nächsten Termin nach der Uhrzeit in Zürich und spielt zwei lokale WAV-Jingles um eine eigene HTTPS-Testquelle. Admins können den Pilotplan separat freigeben und zurückziehen. Das Speichern startet keine Ausstrahlung.
 
@@ -26,7 +26,7 @@ Die Dauertests für NAS und VPS melden fehlende Hörerlast, Lücken im Playersta
 
 **Seit 0.4.0** · Die Musikbibliothek zeigt importierte Titel auch dann an, wenn der lokale Analysespeicher nicht lesbar ist. Nach einem fehlerhaften Eintrag kannst du die betroffene Datei mit «Audio prüfen» erneut analysieren. Die Originaldatei bleibt unverändert.
 
-**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) wurden am 25.12.2026 zunächst auf 0.5.0 und anschliessend auf 0.6.0 verschoben. Beide Tests sind jetzt in [0.8.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/10) eingeplant. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
+**Entscheid vom 24.12.2026** · 0.3.1 umfasst die Softwareabnahme. Im Standalone-Betrieb genügt der lesende Sendemonitor mit Player-Link. Import und Planfreigabe bleiben lokal. Die Projektleitung hat #194 und #195 zum Abschluss freigegeben. Für den vollständigen Offline-Test, den Windows-Rückweg und die Hörprobe mit eigenen Titeln liegen keine separaten Testprotokolle vor. Der NAS-Vergleich (#196) und die bedarfsabhängige VPS-Prüfung (#180) wurden am 25.12.2026 zunächst auf 0.5.0 und anschliessend auf 0.6.0 verschoben. Beide Tests sind jetzt in [0.11.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/15) eingeplant. Für den 72-Stunden-Test gelten mindestens zehn gleichzeitige Hörer, mit 48 Stunden ohne Core und Arbeitsrechner.
 
 Im isolierten [Netzwerktest](docs/pruefung/BETRIEB-070.md) verliert nur der Test-Controller seine Verbindung. Der Sender muss zwei Titel weiterspielen und seine Ereignisse später übermitteln.
 
