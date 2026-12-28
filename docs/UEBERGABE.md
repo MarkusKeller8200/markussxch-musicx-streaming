@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 27.12.2026
 
+27.12.2026 · [#270](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/270) · Das Live Studio mischt beide Ansagen im Browser zum aktiven Player. Die lokale Installation liest Jingles, das Admin-Portal die konfigurierte Ablage. Ohne Serverneustart ist die lokale Ordnerwahl möglich. Keine Änderung der Sendung oder der Standardwerte.
+
 27.12.2026 · [#267](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/267) · Der gemeinsame Abrufdienst für geplante und spontane Fremdstreams verlangt mindestens TLS 1.2. Zertifikatsprüfung und Hostnamenprüfung bleiben aktiv.
 
 27.12.2026 · [#261](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/261) · Im isolierten Docker-Test startet die Studioleitung eine spontane Session über das HTTPS-Portal. Ein Hörer bleibt von der eigenen Musik bis zur Rückkehr verbunden. Die Messung nutzt Testtöne. Mixxx, VirtualDJ und die freigegebene externe Quelle sind separat zu prüfen.

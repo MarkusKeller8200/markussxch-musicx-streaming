@@ -541,3 +541,21 @@ main#dashboard select option:disabled{color:#8899ad}
 #week .weekEntry[data-profile="relay"]{border-left:3px solid var(--tone);padding-left:12px}
 #week .weekEntry[data-profile="relay"]>div{overflow-wrap:anywhere}
 @media(max-width:600px){.relayFields{grid-template-columns:1fr}}
+
+#jingleLab{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(115deg,#222039,#121f31);margin-bottom:18px}
+#jingleLab .jlTop,#jingleLab .jlBottom,#jingleLab .jlActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#jingleLab .jlTop,#jingleLab .jlBottom{justify-content:space-between}
+#jingleLab h2{margin:0}
+#jingleLab .jlGrid{display:grid;grid-template-columns:minmax(190px,1.3fr) minmax(155px,1fr) auto;gap:16px;align-items:end;margin:12px 0 6px}
+#jingleLab label{display:block;min-width:0;color:var(--soft);font-size:13px}
+#jingleLab select,#jingleLab input[type=range]{display:block;width:100%;margin:5px 0 0;height:36px;accent-color:var(--v)}
+#jingleLab select{background:#101827;color:white;border:1px solid #49566d;border-radius:8px;padding:0 8px;font-size:14px}
+#jlDb{float:right;color:var(--green);font-variant-numeric:tabular-nums}
+#jingleLab button{padding:8px 12px;font-size:13px}
+#jingleLab button[aria-pressed=true]{background:#6745b3;color:white}
+#jingleLab #jlPick{border:none;background:transparent;color:var(--b);padding:4px 0}
+#jlStatus{flex:1 1 225px}
+#jlFiles[hidden]{display:none}
+.portal-user #jingleLab{display:none}
+@media(max-width:1120px){#jingleLab .jlGrid{grid-template-columns:1fr 1fr}#jingleLab .jlActions{grid-column:1/-1}}
+@media(max-width:570px){#jingleLab .jlGrid{grid-template-columns:1fr;gap:9px}}

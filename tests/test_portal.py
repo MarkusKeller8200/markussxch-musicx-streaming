@@ -219,6 +219,9 @@ class PortalTest(unittest.TestCase):
         from ci_relay import write_clip
         from relay_sequence import BLOCK
         root = self.accounts.path.parent
+        self.assertIn("401 Unauthorized",self.request("/api/studio-jingles"))
+        self.assertIn("403 Forbidden",self.request("/api/studio-jingles",self.sign_in()))
+        self.assertIn("403 Forbidden",self.request("/api/studio-jingles/default/intro.wav",self.sign_in()))
         self.assertIn("401 Unauthorized",self.request("/adhoc"))
         self.assertIn("403 Forbidden",self.request("/adhoc",self.sign_in()))
         self.assertIn("403 Forbidden",self.request("/adhoc/default/intro.wav",self.sign_in()))
@@ -234,6 +237,14 @@ class PortalTest(unittest.TestCase):
         with patch.dict("os.environ",MXT_ADHOC=str(root),MXT_RELAY_FILE=str(catalog),
                         MXT_RELAY_OUT=str(root),MXT_STATUS=str(root/"status.json")):
             self.assertIn('href="/adhoc"',self.request("/",cookie))
+            catalog_response = self.request("/api/studio-jingles",cookie)
+            self.assertEqual(json.loads(catalog_response.split("\r\n\r\n",1)[1]),
+                             [{"id":"default","name":"Hauptordner"}])
+            self.assertIn("404 Not Found",self.request("/api/studio-jingles/../intro.wav",cookie))
+            for side in ("intro","outro"):
+                wav = self.request(f"/api/studio-jingles/default/{side}.wav",cookie,binary=True)
+                self.assertIn(b"audio/wav",wav)
+                self.assertTrue(wav.split(b"\r\n\r\n",1)[1].startswith(b"RIFF"))
             self.assertIn("Mixxx oder VirtualDJ",self.request("/adhoc",cookie))
             self.assertIn("Jingle-Paar",self.request("/adhoc",cookie))
             for side in ("intro","outro"):

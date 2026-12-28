@@ -263,6 +263,9 @@ def dashboard_restart_blocker():
 
 
 class Monitor(BaseHTTPRequestHandler):
+    def preview_root(self):
+        return ROOT / 'Jingles' if self.client_address[0] == HOST else None
+
     def headers_for(self, mime, size=None, mix_info=None):
         self.send_response(200)
         self.send_header("Content-Type", mime)
@@ -510,6 +513,17 @@ class Monitor(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         path = self.path.partition("?")[0]
+        if path == "/api/studio-jingles" or path.startswith("/api/studio-jingles/"):
+            import adhoc
+            root = self.preview_root()
+            if not root or not local_or_tls(self):
+                return self.send_error(404)
+            if path == "/api/studio-jingles":
+                return adhoc.preview_list(self,root)
+            clip = re.fullmatch(r"/api/studio-jingles/(default|[a-f0-9]{64})/(intro|outro)\.wav",path)
+            if not clip:
+                return self.send_error(404)
+            return adhoc.listen(self,*clip.groups(),root=root)
         quality = re.fullmatch(r"/api/library/([a-f0-9]{24})/quality", path)
         if path == "/api/library/quality" or quality:
             if not inbox.reader.acquire(blocking=False):
