@@ -559,3 +559,13 @@ main#dashboard select option:disabled{color:#8899ad}
 .portal-user #jingleLab{display:none}
 @media(max-width:1120px){#jingleLab .jlGrid{grid-template-columns:1fr 1fr}#jingleLab .jlActions{grid-column:1/-1}}
 @media(max-width:570px){#jingleLab .jlGrid{grid-template-columns:1fr;gap:9px}}
+
+#mcPanel{background:#121f31;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.portal-user #mcPanel{display:none}
+#mcPanel summary{cursor:pointer;font-weight:700}
+#mcPanel textarea{display:block;width:100%;resize:vertical;margin:6px 0 10px;padding:10px;border-radius:8px;color:white;background:#101827;border:1px solid #49566d;font:inherit}
+#mcPanel>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mcPanel button{padding:8px 12px;font-size:13px}
+#mcPreview{overflow-wrap:anywhere;white-space:pre-wrap;border-left:3px solid var(--v);padding-left:12px}
+#mcNote{flex:1 1 215px;color:var(--soft);font-size:13px}
+#mcNote.approved{color:var(--green)}

@@ -182,6 +182,10 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 [DJ-Set starten, Ansagen vorhören und Musikabsenkung speichern](Jingles/README.md)
 
+**Live Studio → Titelansage** · [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52), [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53) · Ein lokales Textmuster verwendet Titel und Interpret des nächsten Stücks. Ändere den Text, prüfe «Vorschau» und wähle «Text freigeben». Über «Text speichern» erhältst du eine Textdatei. Die Freigabe gilt nur im aktuellen Tab und verfällt bei einer Änderung des Texts, des Titelpaars oder des Zeitfensters. Es wird keine Sprache erzeugt oder gesendet.
+
+Die Zeit beginnt nach der Blende und endet eine Sekunde vor der ersten Gesangsmarke. Die Sprechzeit ist eine Schätzung. Fehlen Titel, Interpret, Übergang oder Gesangsmarken, bleibt die Freigabe gesperrt. Die Musik läuft unverändert weiter.
+
 **Live Studio** · Starte den Haupt- oder Teststream. Wähle unter «Jingles vorhören» ein Paar und starte eine der beiden Ansagen. Stelle die Absenkung zwischen 0 und 30 dB ein. «Stopp» beendet nur die Ansage. «Ordner wählen» liest lokale Paare aus intro.wav und outro.wav direkt im Browser. Die Hörprobe ändert weder den Sender noch den gespeicherten Standard. [#270](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/270)
 
 **Lokaler Pilot** · [Spontane DJ-Session mit Mixxx, VirtualDJ oder einer freigegebenen URL](docs/pruefung/DJ-SESSION-080.md). Das optionale Modul benötigt das HTTPS-Portal. Fremdstreams müssen TLS 1.2 oder neuer unterstützen. Der automatische Test prüft beide Ansagen mit Testsignalen über eine durchgehende HTTPS-Verbindung. Prüfe vor dem Einsatz den Wechsel und die Rückkehr am gleichen Hörerstream. [Geplante Fremdstreams separat einschalten](docs/pruefung/DJ-SESSION-080.md#geplante-fremdstreams).

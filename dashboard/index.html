@@ -335,6 +335,17 @@
 <button type="button" id="jlPick">Ordner wählen</button>
 <input type="file" id="jlFiles" webkitdirectory multiple hidden></div>
 </div>
+<details id="mcPanel">
+<summary>Titelansage · nächster Titel</summary>
+<p class="caption">Nur in diesem Tab · kein Sendestart. Bei einem Titelwechsel verfällt die Freigabe.</p>
+<label for="mcText">Moderationstext</label>
+<textarea id="mcText" maxlength="240" rows="2" disabled></textarea>
+<p id="mcPreview" hidden></p>
+<div><button type="button" id="mcReview" disabled>Vorschau</button>
+<button type="button" id="mcApprove" disabled>Text freigeben</button>
+<button type="button" id="mcSave" disabled>Text speichern</button>
+<span id="mcNote" role="status">Warte auf das Live-Programm.</span></div>
+</details>
 <details id="studioLyrics" hidden><summary>Songtext · laufender Titel</summary><pre></pre></details>
 <h2><i data-icon="radio" aria-hidden="true"></i>Sendervergleich</h2>
 <div class="syncPreview"><button id="channelPower">Testsender starten</button>
