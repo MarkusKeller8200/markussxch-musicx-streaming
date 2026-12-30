@@ -47,7 +47,29 @@ radio restart sender
 
 Bei Updates vor dem Build den Stempel erneuern. Vor Rückbau beide Volumes konsistent sichern, Wiederherstellung in einem eigenen Testprojekt prüfen. `radio down` behält die benannten Volumes. Für den Rückweg bisherigen Windows-Checkout und dessen eigene Daten mit den [Startbefehlen](../../README.md) verwenden. Keine Testdaten in den laufenden Sender übernehmen.
 
-## Messprotokoll für NAS und VPS in 0.4.0
+## Betrieb im isolierten Testnetz
+
+### Verbindungen und Abbruchgrenzen
+
+In `.env.standalone` kann `MXT_CLIENTS=12` gesetzt werden. Ohne Eintrag gilt ebenfalls 12. Zulässig sind ganze Zahlen von 3 bis 512 ohne Vorzeichen, Leerzeichen oder führende Nullen. Player und Icecast gemeinsam neu erstellen. Dafür ein Wartungsfenster vorsehen. Bei der Portalvariante die bisherige Compose-Kombination beibehalten.
+
+Pro Player-Prozess bleiben zwei Verbindungen für Monitor und Prüfungen frei. Bei zwölf Plätzen können zehn Personen gleichzeitig über den Player hören. Die nächste Anfrage erhält HTTP 503 und eine Warteempfehlung von zehn Sekunden. Ein direkter Zugriff auf Icecast oder weitere Player-Instanzen umgehen diese Aufteilung. Deshalb Icecast im internen Netz belassen. Die Reserve ist keine Garantie gegen zusätzliche interne Verbindungen.
+
+Im Testprojekt zuerst 1 und 10 Hörer prüfen. Für 50 und 100 Hörer das Limit auf 110 setzen. Erst nach stabiler Messung und ausreichender Bandbreite 250 und 500 mit Limit 512 prüfen. Als Startwerte für den Test gelten folgende Abbruchgrenzen. Bei einer Audiolücke über zwei Sekunden, fehlender Dekodierung, unerwartetem Verbindungsabbruch oder fehlendem Monitorzugriff sofort stoppen. Keine höhere Stufe bei weniger als 20 Prozent freiem RAM oder über 80 Prozent CPU- oder Netzlast für eine Minute. Je Stufe Dauer, Datenvolumen, Puffer, Spitzenlast und Abbrüche festhalten. Diese Werte sind keine Kapazitätszusage.
+
+### Anschluss einer Betriebsplattform
+
+| Gruppe | Dienste | Daten und Prüfung |
+| --- | --- | --- |
+| Infrastruktur | icecast, liquidsoap | Interne Verbindungen, Ersatzdatei unter `emergency/` nur lesbar |
+| Anwendung | core, import, web | `core-data`, `jobs`, bei HTTPS auch `portal-data`. Import liest `music/` nur lesend. |
+| Radio | sender, player | `sender-data` enthält Plan, Sendekopie und Position. Der Player hat nur Lesezugriff. |
+
+Der lokale Monitor ist nur über Loopback oder einen geschützten Tunnel vorgesehen. Auf dem Host mit `curl --fail --max-time 5 http://127.0.0.1:18081/api/status` prüfen. Bei HTTPS das angemeldete Portal verwenden. Keine Zugangsdaten oder vollständigen Statusantworten ins Protokoll übernehmen. Nur Zeitpunkt, `live`, `fallback`, `services.revision`, `services.reserve_ms` und `services.free_percent` erfassen. Unter 48 Stunden Reserve eine Warnung auslösen. Die Höreroberfläche liefert keinen Verwaltungsstatus.
+
+Der isolierte Linux-Test in `ci_standalone.py` startet mit leeren Volumes und Prüftönen. Er prüft zehn Hörer, die Ablehnung der elften Anfrage und die Monitorverbindung. Nach dem Ausfall und dem Neustart des Senders müssen dieselbe Planrevision und eine fortgeschrittene nächste Titelzeit erscheinen. Die Audioprüfung läuft unabhängig von der Titelliste. Externe Alarmierung, Wiederherstellung und Lastmessungen auf Zielhardware sind noch offen.
+
+## Messprotokoll für NAS und VPS
 
 Den gleichen Bestand und dieselben Testtitel auf DS918+ und DS1817+ verwenden. Beide haben gemäss Inventar vier Kerne und 16 GB RAM und stehen am selben Standort. Vorab DSM- und Container-Manager-Version, Compose-Unterstützung, Speichertest, freie Kapazität, USV, Upload und normale Hintergrundlast dokumentieren. Projektordner mit relativen Mounts übernehmen, Container Manager und Compose-Konfiguration abgleichen, Neustart und Rechte prüfen. Wo der Projektimport die Variablen nicht übernimmt, die obigen Compose-Befehle mit expliziter Umgebungsdatei verwenden.
 
@@ -55,7 +77,7 @@ Den gleichen Bestand und dieselben Testtitel auf DS918+ und DS1817+ verwenden. B
 | --- | --- |
 | Leerlauf und Radio mit Monitor | CPU je Kern und Dienst, verfügbarer RAM, I/O, Netz, Renderzeit, Restpuffer, freier Platz auf beiden Volumes |
 | Import und paralleles Backup | Spitzen separat, Mixfristen, lokale Analyse gegen Analyse auf dem Host |
-| 1, 10, 50, 100 Hörer | Erst im isolierten Netz MXT_CLIENTS=110 setzen und Icecast neu erstellen. Standardlimit 12. Bei Fehlern abbrechen |
+| 1, 10, 50, 100 Hörer | Limit und Abbruchgrenzen wie oben unter «Verbindungen und Abbruchgrenzen» prüfen. |
 | 72 h auf besserem NAS | Durchgehend mindestens zehn gleichzeitige Hörer. Davon 48 h mit bestätigter Reserve ohne Controller und Arbeitsrechner. Audio extern auf Stille, Lücken und Metadaten prüfen. Danach neue Revision, Ereignisse und Wiederanlauf prüfen |
 | VPS bei Bedarf | Dasselbe Profil mit 48 h Ziellast, Traffic, Kosten und Standortausfall vergleichen |
 

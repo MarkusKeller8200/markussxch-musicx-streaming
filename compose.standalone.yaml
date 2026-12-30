@@ -45,7 +45,7 @@ services:
     build: {context: ./pilot, target: server}
     restart: unless-stopped
     networks: [radio]
-    environment: {MXT_CLIENTS: "${MXT_CLIENTS:-12}", MUSICX_ADAPTIVE: "1", MUSICX_SOURCE: "${MUSICX_SOURCE}"}
+    environment: {MXT_CLIENTS: "${MXT_CLIENTS-12}", MXT_RESERVE: "2", MUSICX_ADAPTIVE: "1", MUSICX_SOURCE: "${MUSICX_SOURCE}"}
     healthcheck:
       test: ["CMD","python3","-c","import socket;socket.create_connection(('localhost',8000),2).close()"]
       interval: 5s
@@ -70,7 +70,7 @@ services:
   player:
     <<: *app
     command: ["python3","compose_runtime.py","player"]
-    environment: {MXT_ICECAST: "http://icecast:8000", MXT_STATUS: "/state/status.json"}
+    environment: {MXT_CLIENTS: "${MXT_CLIENTS-12}", MXT_ICECAST: "http://icecast:8000", MXT_STATUS: "/state/status.json"}
     volumes: [sender-data:/state:ro]
     ports: ["127.0.0.1:18082:18082"]
     networks: [radio, front]

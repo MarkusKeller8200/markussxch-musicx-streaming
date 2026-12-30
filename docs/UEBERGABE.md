@@ -1,4 +1,6 @@
-# MusiCX Streaming · Übergabe vom 30.12.2026
+# MusiCX Streaming · Übergabe vom 31.12.2026
+
+31.12.2026 · **0.10.0 in Entwicklung** · Erste Betriebsprüfungen für [#61](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/61), [#205](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/205) und [#206](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/206). [Standalone](plan/STANDALONE.md#betrieb-im-isolierten-testnetz) beschreibt die Reserve und die Betriebsgruppen. Grössere Laststufen, externe Überwachung und Wiederherstellung bleiben offen. Keine Freigabe für öffentlichen Betrieb.
 
 30.12.2026 · **0.9.0 – KI-Moderation und Musikredaktion** · [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52) bis [#60](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/60) und [#277](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/277) sind geschlossen. Ansagen nutzen lokale Stimmen und Textvorlagen. Wetter und Nachrichten werden von Hand erfasst. Hörproben bleiben im Browser. Die öffentliche Ausstrahlung bleibt gesperrt. Nächster Meilenstein ist [0.10.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/13). Die [Praxistests in 0.11.0](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/15) bleiben offen.
 

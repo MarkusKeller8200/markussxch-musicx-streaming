@@ -80,6 +80,55 @@ class ListenerTests(unittest.TestCase):
             with self.get("/musicx.mp3") as response:
                 self.assertEqual(response.read(),b"test")
 
+    def test_reserve_and_limits(self):
+        for value in ("", "2", "513", "12.0", " 12", "+12", "012", "1_2", "１２"):
+            with self.assertRaises(ValueError):
+                player.listener_slots(value)
+        for limit in (3, 12, 52, 102, 252, 502, 512):
+            slots = player.listener_slots(str(limit))
+            for _ in range(limit - 2):
+                self.assertTrue(slots.acquire(False))
+            self.assertFalse(slots.acquire(False))
+            slots.release()
+            self.assertTrue(slots.acquire(False))
+
+    def test_slot_released_on_disconnect(self):
+        from unittest.mock import Mock
+        slots = player.listener_slots("3")
+        client = Mock(path="/musicx.mp3", slots=slots, client_address=("127.0.0.1", 1))
+        client.server.server_port = 18082
+        client.headers.get_all.return_value = ["127.0.0.1:18082"]
+        client.wfile.write.side_effect = BrokenPipeError()
+        with patch.object(player.dashboard, "upstream", return_value=io.BytesIO(b"audio")) as upstream, \
+             patch.object(player.telemetry, "peer", return_value=None), \
+             patch.object(player.telemetry, "connection") as connection:
+            connection.return_value.__enter__.return_value = Mock()
+            player.Listener.do_GET(client)
+            client.wfile.write.assert_called_once_with(b"audio")
+            self.assertTrue(slots.acquire(False))
+            player.Listener.do_GET(client)
+            client.send_response.assert_called_once_with(503)
+            self.assertEqual(upstream.call_count, 1)
+
+    def test_full_player_rejects_before_opening_upstream(self):
+        slots = player.listener_slots("3")
+        with patch.object(player.Listener, "slots", slots), patch.object(player.dashboard, "upstream") as upstream:
+            with slots:
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    self.get("/musicx.mp3")
+                with error.exception as response:
+                    self.assertEqual(response.code, 503)
+                    self.assertEqual(response.headers["Retry-After"], "10")
+                upstream.assert_not_called()
+                with self.get("/embed") as response:
+                    self.assertEqual(response.status, 200)
+            upstream.side_effect = [OSError(), io.BytesIO(b"ok")]
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                self.get("/musicx.mp3")
+            error.exception.close()
+            with self.get("/musicx.mp3") as response:
+                self.assertEqual(response.read(), b"ok")
+
     def test_offline(self):
         with patch.object(player.dashboard,"live_info",side_effect=OSError):
             with self.get("/now") as response:
