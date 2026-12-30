@@ -33,7 +33,20 @@ def check_capacity(get, status):
             assert status()["live"]
             for stream in streams:
                 assert len(stream.read(8192)) == 8192
-    print("Ten listeners, controlled rejection and monitor reserve OK", flush=True)
+    # A closed socket is noticed on the next write, not when the client exits.
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            with get(18082, "/musicx.mp3") as fresh:
+                assert len(fresh.read(4096)) == 4096
+                assert time.monotonic() <= deadline, "Listener slot released too late"
+                break
+        except HTTPError as error:
+            with error:
+                if error.code != 503 or time.monotonic() >= deadline:
+                    raise
+            time.sleep(.2)
+    print("Ten listeners, controlled rejection, monitor and reconnect OK", flush=True)
 
 
 def check(root):
