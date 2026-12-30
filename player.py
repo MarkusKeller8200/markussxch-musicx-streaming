@@ -123,10 +123,10 @@ def current():
 
 
 def listener_slots(raw):
-    """Reserve two upstream connections for the monitor and audio probes."""
-    if not re.fullmatch(r"[1-9][0-9]{0,2}", raw) or not 3 <= int(raw) <= 512:
-        raise ValueError("MXT_CLIENTS must be between 3 and 512")
-    return threading.BoundedSemaphore(int(raw) - 2)
+    """Allow headroom for both sources, monitoring and status requests."""
+    if not re.fullmatch(r"[1-9][0-9]{0,2}", raw) or not 5 <= int(raw) <= 512:
+        raise ValueError("MXT_CLIENTS must be between 5 and 512")
+    return threading.BoundedSemaphore(int(raw) - 4)
 
 
 class Listener(BaseHTTPRequestHandler):

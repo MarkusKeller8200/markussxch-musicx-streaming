@@ -15,7 +15,7 @@ from urllib.request import build_opener, ProxyHandler
 
 
 def check_capacity(get, status):
-    """Default isolated stack only, synthetic audio and fixed loopback destinations."""
+    """Isolated stack with MXT_CLIENTS=14 only, synthetic audio and fixed loopback destinations."""
     with ExitStack() as stack:
         streams = []
         for _ in range(10):
@@ -40,6 +40,9 @@ def check(root):
     project = "mxtci"+secrets.token_hex(8)
     env = ".env.standalone"
     subprocess.run([sys.executable,"publish_plan.py","--keys",env],cwd=root,check=True)
+
+    with (root/env).open("a", encoding="utf8") as out:
+        out.write("MXT_CLIENTS=14\n")
 
     def compose(*args, data=None, capture=False, stream=False):
         cmd = ["docker","compose","-p",project,"--env-file",env,"-f","compose.standalone.yaml",*args]

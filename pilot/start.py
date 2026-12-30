@@ -32,7 +32,7 @@ def icecast_config(key, adaptive=False):
             not raw.startswith("0") and 2 <= int(raw) <= 512):
         raise ValueError("Invalid pilot limit")
     clients = int(raw)
-    if os.getenv("MXT_RESERVE") == "2" and clients < 3:
+    if os.getenv("MXT_RESERVE") == "4" and clients < 5:
         raise ValueError("Invalid pilot limit")
     return f"""<icecast>
   <location>Local</location><admin>radio@example.invalid</admin>

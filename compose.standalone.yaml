@@ -45,7 +45,7 @@ services:
     build: {context: ./pilot, target: server}
     restart: unless-stopped
     networks: [radio]
-    environment: {MXT_CLIENTS: "${MXT_CLIENTS-12}", MXT_RESERVE: "2", MUSICX_ADAPTIVE: "1", MUSICX_SOURCE: "${MUSICX_SOURCE}"}
+    environment: {MXT_CLIENTS: "${MXT_CLIENTS-12}", MXT_RESERVE: "4", MUSICX_ADAPTIVE: "1", MUSICX_SOURCE: "${MUSICX_SOURCE}"}
     healthcheck:
       test: ["CMD","python3","-c","import socket;socket.create_connection(('localhost',8000),2).close()"]
       interval: 5s

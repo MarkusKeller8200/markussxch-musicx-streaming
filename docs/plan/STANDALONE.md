@@ -51,11 +51,11 @@ Bei Updates vor dem Build den Stempel erneuern. Vor Rückbau beide Volumes konsi
 
 ### Verbindungen und Abbruchgrenzen
 
-In `.env.standalone` kann `MXT_CLIENTS=12` gesetzt werden. Ohne Eintrag gilt ebenfalls 12. Zulässig sind ganze Zahlen von 3 bis 512 ohne Vorzeichen, Leerzeichen oder führende Nullen. Player und Icecast gemeinsam neu erstellen. Dafür ein Wartungsfenster vorsehen. Bei der Portalvariante die bisherige Compose-Kombination beibehalten.
+In `.env.standalone` kann `MXT_CLIENTS=12` gesetzt werden. Ohne Eintrag gilt ebenfalls 12. Zulässig sind ganze Zahlen von 5 bis 512 ohne Vorzeichen, Leerzeichen oder führende Nullen. Player und Icecast gemeinsam neu erstellen. Dafür ein Wartungsfenster vorsehen. Bei der Portalvariante die bisherige Compose-Kombination beibehalten.
 
-Pro Player-Prozess bleiben zwei Verbindungen für Monitor und Prüfungen frei. Bei zwölf Plätzen können zehn Personen gleichzeitig über den Player hören. Die nächste Anfrage erhält HTTP 503 und eine Warteempfehlung von zehn Sekunden. Ein direkter Zugriff auf Icecast oder weitere Player-Instanzen umgehen diese Aufteilung. Deshalb Icecast im internen Netz belassen. Die Reserve ist keine Garantie gegen zusätzliche interne Verbindungen.
+Der Player zieht vier Plätze für beide Quellen, den Monitor und Statusabfragen ab. Bei zwölf Plätzen können acht Personen gleichzeitig über den Player hören. Die nächste Anfrage erhält HTTP 503 und eine Warteempfehlung von zehn Sekunden. Ein direkter Zugriff auf Icecast oder weitere Player-Instanzen umgehen diese Aufteilung. Deshalb Icecast im internen Netz belassen. Die Reserve ist keine Garantie gegen zusätzliche interne Verbindungen.
 
-Im Testprojekt zuerst 1 und 10 Hörer prüfen. Für 50 und 100 Hörer das Limit auf 110 setzen. Erst nach stabiler Messung und ausreichender Bandbreite 250 und 500 mit Limit 512 prüfen. Als Startwerte für den Test gelten folgende Abbruchgrenzen. Bei einer Audiolücke über zwei Sekunden, fehlender Dekodierung, unerwartetem Verbindungsabbruch oder fehlendem Monitorzugriff sofort stoppen. Keine höhere Stufe bei weniger als 20 Prozent freiem RAM oder über 80 Prozent CPU- oder Netzlast für eine Minute. Je Stufe Dauer, Datenvolumen, Puffer, Spitzenlast und Abbrüche festhalten. Diese Werte sind keine Kapazitätszusage.
+Im Testprojekt zuerst 1 und 8 Hörer prüfen. Für 10 Hörer das Limit auf 14 setzen. Für 50 und 100 Hörer das Limit auf 110 setzen. Erst nach stabiler Messung und ausreichender Bandbreite 250 und 500 mit Limit 512 prüfen. Als Startwerte für den Test gelten folgende Abbruchgrenzen. Bei einer Audiolücke über zwei Sekunden, fehlender Dekodierung, unerwartetem Verbindungsabbruch oder fehlendem Monitorzugriff sofort stoppen. Keine höhere Stufe bei weniger als 20 Prozent freiem RAM oder über 80 Prozent CPU- oder Netzlast für eine Minute. Je Stufe Dauer, Datenvolumen, Puffer, Spitzenlast und Abbrüche festhalten. Diese Werte sind keine Kapazitätszusage.
 
 ### Anschluss einer Betriebsplattform
 
@@ -67,7 +67,7 @@ Im Testprojekt zuerst 1 und 10 Hörer prüfen. Für 50 und 100 Hörer das Limit 
 
 Der lokale Monitor ist nur über Loopback oder einen geschützten Tunnel vorgesehen. Auf dem Host mit `curl --fail --max-time 5 http://127.0.0.1:18081/api/status` prüfen. Bei HTTPS das angemeldete Portal verwenden. Keine Zugangsdaten oder vollständigen Statusantworten ins Protokoll übernehmen. Nur Zeitpunkt, `live`, `fallback`, `services.revision`, `services.reserve_ms` und `services.free_percent` erfassen. Unter 48 Stunden Reserve eine Warnung auslösen. Die Höreroberfläche liefert keinen Verwaltungsstatus.
 
-Der isolierte Linux-Test in `ci_standalone.py` startet mit leeren Volumes und Prüftönen. Er prüft zehn Hörer, die Ablehnung der elften Anfrage und die Monitorverbindung. Nach dem Ausfall und dem Neustart des Senders müssen dieselbe Planrevision und eine fortgeschrittene nächste Titelzeit erscheinen. Die Audioprüfung läuft unabhängig von der Titelliste. Externe Alarmierung, Wiederherstellung und Lastmessungen auf Zielhardware sind noch offen.
+Der isolierte Linux-Test in `ci_standalone.py` startet mit leeren Volumes und Prüftönen. Mit einem Testlimit von 14 prüft er zehn Hörer, die Ablehnung der elften Anfrage und die Monitorverbindung. Nach dem Ausfall und dem Neustart des Senders müssen dieselbe Planrevision und eine fortgeschrittene nächste Titelzeit erscheinen. Die Audioprüfung läuft unabhängig von der Titelliste. Externe Alarmierung, Wiederherstellung und Lastmessungen auf Zielhardware sind noch offen.
 
 ## Messprotokoll für NAS und VPS
 
