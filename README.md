@@ -2,6 +2,8 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
+[Offline-Transfer](docs/INSTALLATION.md#offline-transfer-des-lokalen-builds) · Die sieben Standalone-Images lassen sich für Linux auf x86-64 als geprüftes Paket übertragen. [#201](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/201)
+
 **[Installation und Update](docs/INSTALLATION.md)** · Öffne «Hilfe zur Ansicht» im lokalen Dashboard oder die [Installationshilfe](http://127.0.0.1:18081/?hilfe=installation#info). Für Fehler oder Ideen kannst du [einen Bericht vorbereiten](http://127.0.0.1:18081/?hilfe=feedback#info). Der Text bleibt lokal, bis du ihn selbst weitergibst.
 
 **Standalone-Testbetrieb** · [Verbindungen, Monitoring und Neustart prüfen](docs/plan/STANDALONE.md#betrieb-im-isolierten-testnetz)
