@@ -6,6 +6,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Der Nachrichtentest vergleicht die angezeigte Quellenadresse exakt. [#277](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/277)
+
 ### Hinzugefügt
 
 - Sendungen mit lokalen Stimmen vorhören und Wetter, Nachrichten und Zeitansagen prüfen. [#54](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/54), [#55](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/55), [#56](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/56), [#57](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/57)
