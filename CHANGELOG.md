@@ -6,17 +6,25 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
-### Behoben
+## [0.9.0] – 2026-12-30
 
-- Der Nachrichtentest vergleicht die angezeigte Quellenadresse exakt. [#277](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/277)
+### In Kürze
+
+Im Live Studio kannst du eine Ansage für den nächsten Titel schreiben und mit einer Stimme deines Geräts anhören. Auch Wetter, Nachrichten und Uhrzeit kannst du testen. Nur du hörst die Probe. In der Warteschlange kannst du dir Lieder zu einem Thema vorschlagen lassen. Du kannst die Reihenfolge ändern und Lieder entfernen. Erst wenn du die Auswahl übernimmst, ändert sich dein Entwurf.
 
 ### Hinzugefügt
 
-- Sendungen mit lokalen Stimmen vorhören und Wetter, Nachrichten und Zeitansagen prüfen. [#54](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/54), [#55](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/55), [#56](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/56), [#57](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/57)
-- Musikstrecken nach Thema und Tempo vorbereiten und vor der Übernahme bearbeiten. [#58](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/58), [#60](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/60)
-- Mixmessungen mit ähnlichen Hörurteilen vergleichen. [#59](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/59)
-- Im Live Studio kannst du den Text für den nächsten Titel prüfen, ändern und nach der Freigabe speichern. [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52), [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
-- Die Vorschau vergleicht die geschätzte Sprechzeit mit der Zeit zwischen Blende und Gesang. [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
+- Das Live Studio schlägt eine Ansage mit Titel und Interpret vor. Du kannst den Text ändern, prüfen und nach der Freigabe speichern. [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52), [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
+- Die Vorschau schätzt, ob die Ansage nach der Blende noch vor dem Gesang endet. [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
+- Für jede Sendung kannst du eine lokale Stimme auswählen und vorhören. [#54](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/54)
+- Wetter und Nachrichten trägst du selbst ein. Das Studio prüft den Datenstand und verlangt bei Nachrichten die Bestätigung der Quelle. [#55](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/55), [#56](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/56)
+- Für Zeitansagen wählst du die Zeitzone und den Start. Verspätete Ansagen entfallen. [#57](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/57)
+- Die Musikredaktion schlägt Titel nach Thema und auf Wunsch nach Tempo vor. Du kannst die Reihenfolge und die Abstände zwischen gleichen Interpreten prüfen. [#58](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/58), [#60](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/60)
+- Das Studio vergleicht Messwerte eines Übergangs mit ähnlichen Hörbewertungen und kennzeichnet unsichere Ergebnisse. [#59](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/59)
+
+### Behoben
+
+- Der Nachrichtentest vergleicht die angezeigte Quellenadresse exakt. [#277](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/277)
 
 ## [0.8.0] – 2026-12-28
 
