@@ -4,7 +4,11 @@
 
 **[Installation und Update](docs/INSTALLATION.md)** · Öffne «Hilfe zur Ansicht» im lokalen Dashboard oder die [Installationshilfe](http://127.0.0.1:18081/?hilfe=installation#info). Für Fehler oder Ideen kannst du [einen Bericht vorbereiten](http://127.0.0.1:18081/?hilfe=feedback#info). Der Text bleibt lokal, bis du ihn selbst weitergibst.
 
-**Version 0.8.0 · Live-Einspeisung und Sendebetrieb** · [Mixxx und VirtualDJ einrichten und die geführte Hörprobe starten](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
+**Version 0.9.0 · KI-Moderation und Musikredaktion** · [Was ist neu?](https://markuskeller8200.github.io/markussxch-musicx-streaming/#v0.9.0)
+
+Im Live Studio kannst du eine Ansage für den nächsten Titel schreiben und mit einer Stimme deines Geräts anhören. Auch Wetter, Nachrichten und Uhrzeit kannst du testen. Nur du hörst die Probe. In der Warteschlange kannst du dir Lieder zu einem Thema vorschlagen lassen. Du kannst die Reihenfolge ändern und Lieder entfernen. Erst wenn du die Auswahl übernimmst, ändert sich dein Entwurf.
+
+**Live-Einspeisung und Sendebetrieb** · [Mixxx und VirtualDJ einrichten und die geführte Hörprobe starten](docs/pruefung/LIVE-080.md) · [Kennungen und feste Einspielzeiten lokal testen](docs/pruefung/EINSPIELUNGEN-080.md)
 
 **[Fremdstream planen](docs/pruefung/FREMDSTREAM-080.md)** · Einmalige und wöchentliche Entwürfe mit zwei Pflicht-Jingles. Der Labortest wählt den nächsten Termin nach der Uhrzeit in Zürich und spielt zwei lokale WAV-Jingles um eine eigene HTTPS-Testquelle. Admins können den Pilotplan separat freigeben und zurückziehen. Das Speichern startet keine Ausstrahlung.
 
