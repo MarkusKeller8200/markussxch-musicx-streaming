@@ -1,6 +1,8 @@
 """Disposable Linux test using only tracked files, random keys and synthetic music."""
 import json
 import array
+from contextlib import ExitStack
+from urllib.error import HTTPError
 from http.client import HTTPException
 from pathlib import Path
 import secrets
@@ -12,10 +14,48 @@ import time
 from urllib.request import build_opener, ProxyHandler
 
 
+def check_capacity(get, status):
+    """Isolated stack with MXT_CLIENTS=14 only, synthetic audio and fixed loopback destinations."""
+    with ExitStack() as stack:
+        streams = []
+        for _ in range(10):
+            stream = stack.enter_context(get(18082, "/musicx.mp3"))
+            assert len(stream.read(4096)) == 4096
+            streams.append(stream)
+        try:
+            with get(18082, "/musicx.mp3"):
+                raise AssertionError("Player exceeded ten listener slots")
+        except HTTPError as error:
+            with error:
+                assert error.code == 503 and error.headers.get("Retry-After") == "10"
+        with get(18081, "/musicx.mp3") as monitor:
+            assert len(monitor.read(4096)) == 4096
+            assert status()["live"]
+            for stream in streams:
+                assert len(stream.read(8192)) == 8192
+    # A closed socket is noticed on the next write, not when the client exits.
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            with get(18082, "/musicx.mp3") as fresh:
+                assert len(fresh.read(4096)) == 4096
+                assert time.monotonic() <= deadline, "Listener slot released too late"
+                break
+        except HTTPError as error:
+            with error:
+                if error.code != 503 or time.monotonic() >= deadline:
+                    raise
+            time.sleep(.2)
+    print("Ten listeners, controlled rejection, monitor and reconnect OK", flush=True)
+
+
 def check(root):
     project = "mxtci"+secrets.token_hex(8)
     env = ".env.standalone"
     subprocess.run([sys.executable,"publish_plan.py","--keys",env],cwd=root,check=True)
+
+    with (root/env).open("a", encoding="utf8") as out:
+        out.write("MXT_CLIENTS=14\n")
 
     def compose(*args, data=None, capture=False, stream=False):
         cmd = ["docker","compose","-p",project,"--env-file",env,"-f","compose.standalone.yaml",*args]
@@ -69,6 +109,9 @@ def check(root):
                 break
         else:
             raise RuntimeError("No approved track on the primary mount")
+        revision = s["services"]["revision"]
+        assert revision and not s.get("fallback")
+        check_capacity(get, status)
         with get(18081,"/") as r:
             page=r.read()
             assert b"GNU GENERAL PUBLIC LICENSE" in page and b"Sendemonitor" in page
@@ -136,6 +179,9 @@ def check(root):
         import ci_standby
         ci_standby.trial(compose, get, status, root, before)
         print("Standalone listener, outage and restart OK")
+        recovered = status()["services"]
+        assert recovered["revision"] == revision and recovered["next_at"] > before
+        print("Cold start and restart with retained plan revision OK", flush=True)
         import ci_portal
         ci_portal.check(compose,root/env)
     except Exception:

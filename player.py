@@ -122,7 +122,16 @@ def current():
         return data
 
 
+def listener_slots(raw):
+    """Allow headroom for both sources, monitoring and status requests."""
+    if not re.fullmatch(r"[1-9][0-9]{0,2}", raw) or not 5 <= int(raw) <= 512:
+        raise ValueError("MXT_CLIENTS must be between 5 and 512")
+    return threading.BoundedSemaphore(int(raw) - 4)
+
+
 class Listener(BaseHTTPRequestHandler):
+    slots = listener_slots(os.environ.get("MXT_CLIENTS", "12"))
+
     def headers_for(self, mime, size=None, embed=False):
         self.send_response(200)
         self.send_header("Content-Type", mime)
@@ -173,21 +182,31 @@ class Listener(BaseHTTPRequestHandler):
             body = json.dumps(item).encode()
             mime = "application/json"
         elif path == dashboard.MOUNT:
-            try:
-                stream = dashboard.upstream(path)
-            except OSError:
-                self.send_error(503)
+            if not self.slots.acquire(blocking=False):
+                self.send_response(503)
+                self.send_header("Retry-After", "10")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
                 return
-            address = telemetry.peer(self.client_address[0], self.headers)
-            with stream, telemetry.connection(address) as heartbeat:
-                self.headers_for("audio/mpeg")
+            try:
                 try:
-                    while block := stream.read(4096):
-                        self.wfile.write(block)
-                        heartbeat()
+                    stream = dashboard.upstream(path)
                 except OSError:
-                    pass
-            return
+                    self.send_error(503)
+                    return
+                address = telemetry.peer(self.client_address[0], self.headers)
+                with stream, telemetry.connection(address) as heartbeat:
+                    self.headers_for("audio/mpeg")
+                    try:
+                        while block := stream.read(4096):
+                            self.wfile.write(block)
+                            heartbeat()
+                    except OSError:
+                        pass
+                return
+            finally:
+                self.slots.release()
         elif re.fullmatch(r"/cover/[a-f0-9]{24}",path) and current().get("cover")==path[7:]:
             dashboard.serve_track(self,"cover",path[7:])
             return

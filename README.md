@@ -4,6 +4,8 @@
 
 **[Installation und Update](docs/INSTALLATION.md)** · Öffne «Hilfe zur Ansicht» im lokalen Dashboard oder die [Installationshilfe](http://127.0.0.1:18081/?hilfe=installation#info). Für Fehler oder Ideen kannst du [einen Bericht vorbereiten](http://127.0.0.1:18081/?hilfe=feedback#info). Der Text bleibt lokal, bis du ihn selbst weitergibst.
 
+**Standalone-Testbetrieb** · [Verbindungen, Monitoring und Neustart prüfen](docs/plan/STANDALONE.md#betrieb-im-isolierten-testnetz)
+
 **Version 0.9.0 · KI-Moderation und Musikredaktion** · [Was ist neu?](https://markuskeller8200.github.io/markussxch-musicx-streaming/#v0.9.0)
 
 Im Live Studio kannst du eine Ansage für den nächsten Titel schreiben und mit einer Stimme deines Geräts anhören. Auch Wetter, Nachrichten und Uhrzeit kannst du testen. Nur du hörst die Probe. In der Warteschlange kannst du dir Lieder zu einem Thema vorschlagen lassen. Du kannst die Reihenfolge ändern und Lieder entfernen. Erst wenn du die Auswahl übernimmst, ändert sich dein Entwurf.

@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Der Player plant vier Verbindungen für Quellen und Monitoring ein und weist zusätzliche Hörer bei voller Belegung ab. [#205](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/205)
+- Der Standalone-Test prüft die Planrevision nach einem Neustart und den Monitor bei voller Player-Belegung. [#61](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/61), [#206](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/206)
+
 ## [0.9.0] – 2026-12-30
 
 ### In Kürze

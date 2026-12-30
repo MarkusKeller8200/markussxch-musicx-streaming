@@ -60,6 +60,20 @@ class PilotTest(unittest.TestCase):
         tone = [int(2000 * math.sin(math.tau * 440 * n / 8000)) for n in range(8000)]
         self.assertEqual(detect(tone), {440})
 
+    def test_standalone_limits(self):
+        from unittest.mock import patch
+        import os
+        make = source["icecast_config"]
+        with patch.dict(os.environ, {"MXT_RESERVE":"4"}, clear=True):
+            self.assertEqual(ET.fromstring(make("a"*48)).findtext("limits/clients"), "12")
+            for raw in ("", "2", "3", "4", "513", " 3", "012", "+12", "1_2", "１２"):
+                os.environ["MXT_CLIENTS"] = raw
+                with self.assertRaises(ValueError):
+                    make("a"*48)
+            for raw in ("5", "12", "512"):
+                os.environ["MXT_CLIENTS"] = raw
+                self.assertEqual(ET.fromstring(make("a"*48)).findtext("limits/clients"), raw)
+
     def test_config(self):
         make = source["icecast_config"]
         with self.assertRaises(ValueError):
