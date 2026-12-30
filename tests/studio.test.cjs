@@ -2028,7 +2028,7 @@ test("weather includes location and suppresses stale or future reports",()=>{
 });
 test("news needs explicit source approval, date and safe source label",()=>{
  const {bulletin}=editorialContext(),news={kind:"news",copy:"Meldung",source:"https://news.example.org",stamp:0,trust:true};
- assert.match(bulletin(news,100).info,/news.example.org/);
+ assert.equal(bulletin(news,100).info.split(" · ").at(-1),news.source);
  for(const bad of [{trust:false},{source:"http://news.example.org"},{stamp:NaN}])
   assert.throws(()=>bulletin({...news,...bad},100));
  assert.throws(()=>bulletin(news,21600000));
