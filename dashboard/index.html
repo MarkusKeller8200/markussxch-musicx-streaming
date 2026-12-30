@@ -289,6 +289,17 @@
 <button id="qPublish" hidden disabled>In Sendepuffer übernehmen</button>
 <button id="dayRelay">+ Fremdstream</button><button id="weekImport" disabled>Als DJ-Set planen</button><a href="#week">Wochenplan →</a>
 </div>
+<details class="edBox" id="edMusic">
+<summary>Musikredaktion · Themenstrecke vorschlagen</summary>
+<div class="edLine">
+<label>Thema · Genre, Titel oder Interpret<input id="edTheme" maxlength="70" placeholder="z. B. House"></label>
+<label>Stimmung nach Tempo<select id="edMood"><option value="">Ohne Vorgabe</option><option value="slow">Ruhig · unter 100 BPM</option><option value="medium">Mittel · 100 bis 124 BPM</option><option value="fast">Energisch · ab 125 BPM</option></select></label>
+<label>Titelzahl<input id="edCount" type="number" min="1" max="12" value="5"></label>
+<button type="button" id="edSuggest">Vorschlagen</button></div>
+<p class="caption">Nach den vier festen Titeln. Mindestens drei andere Titel je Interpret. Eine Übernahme ersetzt den bearbeitbaren Teil des Entwurfs. Rückgängig ist möglich.</p>
+<ol id="edList"></ol>
+<div class="edLine"><button type="button" id="edTake" disabled>In Entwurf übernehmen</button><span id="edResult" role="status"></span></div>
+</details>
 <div id="qResults" data-pages="queue"></div>
 <div id="qStatus" role="status">Warte auf den Sendeplan …</div>
 <div id="qRows" data-pages="queue"></div>
@@ -345,6 +356,33 @@
 <button type="button" id="mcApprove" disabled>Text freigeben</button>
 <button type="button" id="mcSave" disabled>Text speichern</button>
 <span id="mcNote" role="status">Warte auf das Live-Programm.</span></div>
+</details>
+<details id="edDesk" class="edBox">
+<summary>Moderation · Stimmen, Wetter, Nachrichten und Uhrzeit</summary>
+<p class="caption">Nur im Browser hörbar. Die Sendung bleibt unverändert. Es werden nur lokale Systemstimmen verwendet.</p>
+<div class="edLine">
+<label>Sendung<input id="edShow" list="edShows" maxlength="60" value="Tagesprogramm"></label>
+<datalist id="edShows"></datalist>
+<label>Stimme<select id="edVoice"></select></label>
+<button id="edListen" type="button">Stimme vorhören</button>
+<button id="edStop" type="button">Stopp</button>
+</div>
+<div class="edLine">
+<label>Beitrag<select id="edKind"><option value="track">Titelansage</option><option value="weather">Wetter</option><option value="news">Nachrichten</option><option value="clock">Uhrzeit</option></select></label>
+<label id="edPlaceLabel" hidden>Ort<input id="edPlace" maxlength="70"></label>
+<label id="edDateLabel" hidden>Datenstand · Ortszeit dieses Geräts<input id="edDate" type="datetime-local"></label>
+<label id="edZoneLabel" hidden>Zeitzone<select id="edZone"><option>Europe/Zurich</option><option>Europe/London</option><option>America/New_York</option><option>UTC</option></select></label>
+<label id="edDelayLabel" hidden>Start in Sekunden<input id="edDelay" type="number" min="1" max="3600" value="10"></label>
+</div>
+<div id="edSources" hidden>
+<label>Quelle · HTTPS-Adresse<input type="url" id="edSource" maxlength="350" placeholder="https://…"></label>
+<label><input type="checkbox" id="edTrust"> Ich habe die Quelle geprüft und für diese Meldung freigegeben.</label>
+</div>
+<label id="edCopyLabel" hidden>Geprüfter Meldungstext<textarea id="edCopy" maxlength="600" rows="3"></textarea></label>
+<p id="edHint" class="caption"></p>
+<p id="edPreview" hidden></p>
+<div class="edLine"><button type="button" id="edReview">Vorschau</button><button type="button" id="edApprove" disabled>Freigeben</button><button type="button" id="edPlay" disabled>Probe starten</button>
+<span id="edStatus" role="status"></span></div>
 </details>
 <details id="studioLyrics" hidden><summary>Songtext · laufender Titel</summary><pre></pre></details>
 <h2><i data-icon="radio" aria-hidden="true"></i>Sendervergleich</h2>

@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Sendungen mit lokalen Stimmen vorhören und Wetter, Nachrichten und Zeitansagen prüfen. [#54](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/54), [#55](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/55), [#56](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/56), [#57](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/57)
+- Musikstrecken nach Thema und Tempo vorbereiten und vor der Übernahme bearbeiten. [#58](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/58), [#60](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/60)
+- Mixmessungen mit ähnlichen Hörurteilen vergleichen. [#59](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/59)
 - Im Live Studio kannst du den Text für den nächsten Titel prüfen, ändern und nach der Freigabe speichern. [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52), [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
 - Die Vorschau vergleicht die geschätzte Sprechzeit mit der Zeit zwischen Blende und Gesang. [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
 
