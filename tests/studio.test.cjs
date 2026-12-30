@@ -2014,3 +2014,72 @@ test("invalid data cannot approve text or touch the player",()=>{
  assert.ok($("mcApprove").disabled);
  assert.match($("mcNote").textContent,/Musik läuft weiter/);
 });
+
+function editorialContext(extra={}){
+ const ctx={URL,...extra};
+ vm.runInNewContext(source.slice(source.indexOf("function bulletin("),source.indexOf("// End local editorial tools")),ctx);
+ return ctx;
+}
+test("weather includes location and suppresses stale or future reports",()=>{
+ const {bulletin}=editorialContext(),w={kind:"weather",stamp:10,place:"Testdorf",copy:"Sonnig."};
+ assert.match(bulletin(w,10).text,/Testdorf/);
+ for(const time of [9,7200010])assert.throws(()=>bulletin(w,time));
+ assert.throws(()=>bulletin({...w,place:""},10));
+});
+test("news needs explicit source approval, date and safe source label",()=>{
+ const {bulletin}=editorialContext(),news={kind:"news",copy:"Meldung",source:"https://news.example.org",stamp:0,trust:true};
+ assert.match(bulletin(news,100).info,/news.example.org/);
+ for(const bad of [{trust:false},{source:"http://news.example.org"},{stamp:NaN}])
+  assert.throws(()=>bulletin({...news,...bad},100));
+ assert.throws(()=>bulletin(news,21600000));
+ assert.throws(()=>bulletin({kind:"track",track:""},0));
+});
+test("clock uses actual playout, DST and a bounded delay",()=>{
+ const {clockCopy}=editorialContext(),t=Date.UTC(2026,6,1,12,59,59);
+ assert.equal(clockCopy(t,t,"Europe/Zurich"),"Es ist 14 Uhr 59.");
+ assert.equal(clockCopy(t+1000,t,"Europe/Zurich"),"Es ist 15 Uhr.");
+ assert.equal(clockCopy(t,t,"UTC"),"Es ist 12 Uhr 59.");
+ assert.throws(()=>clockCopy(t+2001,t,"UTC"));
+});
+test("draft rotation, artist gap and optional mood",()=>{
+ const {musicIdeas,artistGap}=editorialContext();
+ const tracks=["A","B","C","D","D","F","G","H","I"].map((artist,i)=>({artist,id:String(i),title:"Titel "+i,
+  ms:60000,bpm:[80,90,120,130,150,90,120,130,null][i],genre:i===8?"Pop":"Jazz"}));
+ const fixed=tracks.slice(0,4);
+ const ids=(mood,theme="")=>Array.from(musicIdeas(tracks,fixed,theme,mood,5,0),t=>t.id);
+ assert.deepEqual(ids("slow"),["5"]);assert.deepEqual(ids("medium"),["6"]);
+ assert.deepEqual(ids("fast"),["7"]);assert.deepEqual(ids("","pop"),["8"]);
+ assert.deepEqual(ids("","Jazz"),["5","6","7","4"]);
+ assert.equal(artistGap(fixed,tracks[4]),false);
+ assert.equal(musicIdeas(tracks,fixed,"","",1,6)[0].id,"6");
+});
+test("local mix estimate excludes self and incomplete or conflicting cases",()=>{
+ const {mixEstimate}=editorialContext();
+ const rows=[1,2,3,4].map(number=>({number,vote:"likeMix",mode:"swap",ms:4,phase:{measured:[1,2,3,4,5]}}));
+ rows[0].vote="dislikeMix";
+ assert.match(mixEstimate(rows[0],rows),/abweichend/);
+ rows[1].vote="dislikeMix";
+ assert.match(mixEstimate(rows[0],rows),/unsicher/);
+ assert.match(mixEstimate({...rows[0],approximate:true},rows),/Unsicher/);
+});
+test("show voices stay local and a changed source invalidates approval",()=>{
+ const nodes={},voices=[{name:"A",voiceURI:"a",localService:true},{name:"B",voiceURI:"b",localService:true},{name:"Remote",voiceURI:"c"}];
+ const $=key=>nodes[key]??={value:"",options:[],replaceChildren(...v){this.options=v},add(v){this.options.push(v)}};
+ const heard=[];
+ const ctx=editorialContext({$,document:{addEventListener(){}},window:{addEventListener(){},speechSynthesis:{
+  getVoices:()=>voices,addEventListener(){},speak(u){heard.push(u.voice.voiceURI);u.onend()}}},
+  SpeechSynthesisUtterance:class{},Option:class{},setTimeout(){},clearTimeout(){},localStorage:{setItem(){}}});
+ $("edShow").value="Tag";$("edKind").value="news";
+ ctx.setupDesk();
+ assert.equal($("edVoice").options.length,3);
+ for(const [show,id] of [["Tag","a"],["Nacht","b"]]){
+  $("edShow").value=show;$("edShow").oninput();$("edVoice").value=id;$("edVoice").onchange();$("edListen").onclick();
+ }
+ $("edShow").value="Tag";$("edShow").oninput();assert.equal($("edVoice").value,"a");
+ $("edDate").value=new Date().toISOString();$("edCopy").value="Beitrag";$("edTrust").checked=true;
+ $("edSource").value="https://news.example.org";
+ $("edReview").onclick();$("edPlay").onclick();assert.deepEqual(heard,["a","b"]);
+ $("edApprove").onclick();$("edPlay").onclick();assert.deepEqual(heard,["a","b","a"]);
+ $("edSource").oninput();assert.ok($("edPlay").disabled);assert.equal($("edTrust").checked,false);
+ voices.length=0;$("edListen").onclick();assert.match($("edStatus").textContent,/Stimme/);
+});

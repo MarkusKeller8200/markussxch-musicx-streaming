@@ -1448,6 +1448,7 @@ function renderTotals(data){
   detail.textContent=["Start "+(d.ms==null?"unsicher":d.ms+" ms"),
    phase?"Vor EQ "+(phase.peak==null?"unklar":"max. "+phase.peak+" ms")+" ("+phase.count+"/5)":"",
    ...reasons].filter(Boolean).join(" · ");
+  if(typeof mixEstimate==="function")detail.textContent+=" · "+mixEstimate(d,data.probes);
   line.append(title,detail);
   if(flag){
    const hint=document.createElement("strong");
@@ -4245,6 +4246,7 @@ function setupModeration(){
   approve.textContent=approved?"Freigabe zurückziehen":"Text freigeben";
   note.textContent=timing+(error||(approved?"Text lokal freigegeben.":reviewed?"Bereit zur Freigabe.":"Bitte Vorschau prüfen."));
   note.classList.toggle("approved",!!approved);
+  if(typeof invalidateDesk==="function")invalidateDesk();
  }
  function reset(){reviewed=approved="";render()}
  editor.oninput=reset;
@@ -4275,6 +4277,279 @@ function setupModeration(){
 }
 // End editorial preview
 const updateModeration=typeof window!=="undefined"?setupModeration():null;
+
+// Editorial tools for the local pilot. No broadcast or remote synthesis.
+function bulletin(input,now){
+ const {kind,place,copy,source,stamp,zone,delay,track}=input;
+ if(kind==="track"){
+  if(!track)throw Error("Zuerst die Titelansage oben prüfen und freigeben.");
+  return {text:track};
+ }
+ if(kind==="clock"){
+  if(!Number.isInteger(delay)||delay<1||delay>3600)throw Error("Bitte 1 bis 3600 Sekunden wählen.");
+  return {text:"Zeitansage · "+zone+" · "+delay+" Sekunden nach dem Start"};
+ }
+ if(!["weather","news"].includes(kind)||!copy||copy.length>600)throw Error("Bitte die Meldung eintragen.");
+ const weather=kind==="weather";
+ if(weather&&!place)throw Error("Bitte den Ort eintragen.");
+ const expires=stamp+(weather?2:6)*3600000;
+ if(!Number.isFinite(stamp)||stamp>now||now>=expires)throw Error("Datenstand fehlt, liegt in der Zukunft oder ist zu alt.");
+ if(!weather){
+  let url;
+  try{url=new URL(source)}catch{}
+  if(url?.protocol!=="https:"||url.username||url.password||!input.trust)
+   throw Error("Eine geprüfte HTTPS-Quelle ist erforderlich.");
+ }
+ const date=new Date(stamp).toLocaleString("de-CH",{dateStyle:"short",timeStyle:"short"});
+ return {text:(weather?"Das Wetter für "+place+". ":"Nachrichten. ")+copy,
+  info:"Stand "+date+(weather?"":" · "+source),expires};
+}
+function clockCopy(now,target,zone){
+ if(now<target||now-target>2000)throw Error("Zeitfenster verpasst. Ansage verworfen.");
+ const [h,m]=new Intl.DateTimeFormat("de-CH",{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"})
+  .formatToParts(new Date(now)).filter(p=>p.type==="hour"||p.type==="minute").map(p=>Number(p.value));
+ return "Es ist "+h+" Uhr"+(m?" "+m:"")+".";
+}
+function setupDesk(){
+ const synth=window.speechSynthesis,voice=$("edVoice"),status=$("edStatus"),show=$("edShow");
+ let plan=null,approved=false,timer=null,expiry=null,utterance=null;
+ const profiles=new Map();
+ try{
+  for(const [name,id] of JSON.parse(localStorage.getItem("musicx:shows:v1")||"[]"))
+   if(typeof name==="string"&&typeof id==="string")profiles.set(name,id);
+ }catch{}
+ function refreshVoices(){
+  const id=profiles.get(show.value.trim())||"";
+  voice.replaceChildren(new Option("Stimme wählen",""));
+  for(const v of synth?.getVoices()||[]){
+   if(v.localService)voice.add(new Option(v.name+" · "+v.lang,v.voiceURI));
+  }
+  voice.value=id;
+  if(!voice.value)status.textContent=id?"Gespeicherte Stimme fehlt. Bitte neu wählen.":
+   voice.options.length===1?"Keine lokale Stimme verfügbar.":"Stimme für diese Sendung wählen.";
+ }
+ function stop(){
+  clearTimeout(timer);timer=null;
+  if(utterance){utterance=null;synth.cancel()}
+ }
+ function reset(message=""){
+  stop();clearTimeout(expiry);plan=null;approved=false;
+  $("edPreview").hidden=true;$("edPreview").textContent="";
+  $("edApprove").textContent="Freigeben";
+  $("edApprove").disabled=$("edPlay").disabled=true;
+  status.textContent=message;
+ }
+ function select(){
+  reset();
+  const k=$("edKind").value;
+  for(const [id,kinds] of Object.entries({PlaceLabel:["weather"],DateLabel:["weather","news"],
+    Sources:["news"],CopyLabel:["news","weather"],ZoneLabel:["clock"],DelayLabel:["clock"]}))
+   $("ed"+id).hidden=!kinds.includes(k);
+  $("edTrust").checked=false;
+  $("edCopy").value="";
+  $("edPlay").textContent=k==="clock"?"Zeitprobe planen":"Probe starten";
+  $("edHint").textContent={weather:"Manuelle Wetterdaten · höchstens zwei Stunden alt.",
+   news:"Quelle und Text manuell prüfen · höchstens sechs Stunden alt. Kein automatischer Abruf.",
+   track:"Übernimmt den oben freigegebenen Moderationstext.",
+   clock:"Die Uhrzeit wird beim Start der Ansage berechnet. Dieser Tab muss offen und sichtbar bleiben."}[k];
+ }
+ function read(){
+  return {kind:$("edKind").value,copy:$("edCopy").value.trim(),place:$("edPlace").value.trim(),
+   source:$("edSource").value.trim(),trust:$("edTrust").checked,stamp:Date.parse($("edDate").value),
+   zone:$("edZone").value,delay:Number($("edDelay").value),track:$("mcSave").disabled?"":$("mcText").value.trim(),
+   show:show.value.trim(),voice:voice.value};
+ }
+ function guard(fn){
+  try{fn()}catch(e){reset(e.message||"Probe nicht möglich.")}
+ }
+ function speak(text,target=null){
+  const v=synth?.getVoices().find(v=>v.localService&&v.voiceURI===voice.value);
+  if(!v)throw Error("Keine lokale Stimme gewählt oder Stimme nicht mehr verfügbar.");
+  if(document.hidden||synth.speaking||synth.pending||synth.paused)throw Error("Sprachausgabe nicht bereit.");
+  const u=new SpeechSynthesisUtterance(text);
+  u.voice=v;u.lang=v.lang;utterance=u;
+  const deadline=target==null?plan?.expires:target+2001;
+  u.onstart=()=>{
+   if(u!==utterance)return;
+   if(deadline&&Date.now()>=deadline){reset("Zeitfenster verpasst.");return}
+   status.textContent="Hörprobe läuft · "+text;
+  };
+  u.onend=()=>{if(u===utterance){utterance=null;status.textContent="Hörprobe beendet."}};
+  u.onerror=()=>{if(u===utterance)reset("Stimme nicht verfügbar.")};
+  synth.speak(u);
+ }
+ function check(){
+  const current=read();
+  if(!plan||plan.key!==JSON.stringify(current))throw Error("Bitte erneut prüfen.");
+  return bulletin(current,Date.now());
+ }
+ $("edListen").onclick=()=>guard(()=>{stop();speak("Willkommen bei Music Extreme. Hier ist "+show.value.trim()+".")});
+ $("edStop").onclick=()=>{stop();status.textContent="Gestoppt."};
+ $("edReview").onclick=()=>guard(()=>{
+  reset();
+  const input=read();
+  if(!input.show)throw Error("Sendung fehlt.");
+  plan={...bulletin(input,Date.now()),key:JSON.stringify(input)};
+  $("edPreview").textContent=[input.show,plan.info,plan.text].filter(Boolean).join("\n");
+  $("edPreview").hidden=false;$("edApprove").disabled=false;
+  if(plan.expires)expiry=setTimeout(()=>reset("Meldung veraltet."),Math.max(0,plan.expires-Date.now()));
+ });
+ $("edApprove").onclick=()=>guard(()=>{
+  check();stop();approved=!approved;
+  $("edApprove").textContent=approved?"Freigabe zurückziehen":"Freigeben";
+  $("edPlay").disabled=!approved;
+  status.textContent=approved?"Für die lokale Probe freigegeben.":"Freigabe zurückgezogen.";
+ });
+ $("edPlay").onclick=()=>guard(()=>{
+  if(!approved)return;
+  stop();
+  const item=check(),input=read();
+  if(!synth?.getVoices().some(v=>v.localService&&v.voiceURI===voice.value))throw Error("Lokale Stimme fehlt.");
+  if(input.kind!=="clock"){speak(item.text);return}
+  const target=Date.now()+input.delay*1000;
+  status.textContent="Geplant für "+new Date(target).toLocaleTimeString("de-CH",{timeZone:input.zone})+" · "+input.zone;
+  timer=setTimeout(()=>guard(()=>{
+   if(!approved)return;
+   check();speak(clockCopy(Date.now(),target,input.zone),target);
+  }),input.delay*1000);
+ });
+ $("edKind").onchange=select;
+ for(const id of ["Place","Date","Copy","Source","Trust","Zone","Delay"])
+  $("ed"+id).oninput=()=>{if(id==="Source")$("edTrust").checked=false;reset()};
+ show.oninput=()=>{reset();refreshVoices()};
+ function names(){$("edShows").replaceChildren(...Array.from(profiles.keys(),name=>new Option(name,name)))}
+ voice.onchange=()=>{
+  reset();
+  if(!show.value.trim()){status.textContent="Bitte zuerst eine Sendung benennen.";return}
+  profiles.set(show.value.trim(),voice.value);names();
+  try{localStorage.setItem("musicx:shows:v1",JSON.stringify([...profiles]))}
+  catch{status.textContent="Zuordnung nur in diesem Tab gespeichert."}
+ };
+ synth?.addEventListener("voiceschanged",refreshVoices);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&(timer||utterance))reset("Probe beim Tabwechsel beendet.")});
+ window.addEventListener("pagehide",stop);
+ window.addEventListener("hashchange",()=>{if(timer||utterance)reset("Probe beim Seitenwechsel beendet.")});
+ select();names();refreshVoices();
+ return ()=>{if(plan&&$("edKind").value==="track")reset("Titelansage geändert.")};
+}
+function artistGap(rows,song){
+ const norm=v=>String(v||"").trim().toLowerCase();
+ return !!norm(song.artist)&&!rows.some(t=>t.id===song.id||
+  (norm(t.artist)===norm(song.artist)&&norm(t.title)===norm(song.title)))&&
+  !rows.slice(-3).some(t=>norm(t.artist)===norm(song.artist));
+}
+function musicIdeas(catalog,fixed,theme,mood,count,offset){
+ const term=theme.trim().toLowerCase();
+ const pool=catalog.filter(t=>{
+  const bpm=Number(t.bpm);
+  return t?.id&&t.title&&t.artist&&Number.isFinite(t.ms)&&t.ms>=12000&&
+   [t.genre,t.artist,t.title].some(v=>String(v||"").toLowerCase().includes(term))&&
+   (!mood||(Number.isFinite(bpm)&&bpm>0&&(mood==="slow"?bpm<100:mood==="medium"?bpm>=100&&bpm<125:bpm>=125)));
+ });
+ const rows=fixed.slice();
+ for(let n=0;n<count;n++){
+  let found=false;
+  for(let i=0;i<pool.length;i++){
+   const song=pool[(i+offset)%pool.length];
+   if(!artistGap(rows,song))continue;
+   rows.push(song);found=true;break;
+  }
+  if(!found)break;
+ }
+ return rows.slice(fixed.length);
+}
+function setupIdeas(){
+ let draft=[],base="",rotation=0,revision=0;
+ const signature=()=>JSON.stringify([q.signature,q.rows.map(t=>t.id)]);
+ function render(){
+  const rows=q.rows.slice(0,4);
+  let valid=!!draft.length&&base===signature();
+  $("edList").replaceChildren(...draft.map((t,i)=>{
+   const ok=artistGap(rows,t);
+   if(!ok)valid=false;
+   rows.push(t);
+   const row=qNode("li",t.artist+" – "+t.title+" · "+(t.bpm||"–")+" BPM"+(ok?"":" · Abstand zu kurz"));
+   row.append(qButton("↑","Nach oben",()=>{[draft[i-1],draft[i]]=[t,draft[i-1]];render()},!i),
+    qButton("↓","Nach unten",()=>{[draft[i+1],draft[i]]=[t,draft[i+1]];render()},i===draft.length-1),
+    qButton("×","Aus Vorschlag entfernen",()=>{draft.splice(i,1);render()}));
+   return row;
+  }));
+  $("edTake").disabled=!valid;
+  $("edResult").textContent=!draft.length?"Keine passenden Titel.":valid?draft.length+" Titel · Abstand geprüft":"Reihenfolge oder Plan prüfen.";
+ }
+ function clear(message){
+  revision++;draft=[];base="";$("edList").replaceChildren();$("edTake").disabled=true;
+  $("edResult").textContent=message;
+ }
+ for(const id of ["edTheme","edMood","edCount"])$(id).oninput=()=>clear("Bitte neu vorschlagen.");
+ $("edSuggest").onclick=async()=>{
+  clear("Lade Bibliothek …");
+  const request=revision,key=signature(),count=Number($("edCount").value);
+  if(!Number.isInteger(count)||count<1||count>12)return clear("Bitte 1 bis 12 Titel wählen.");
+  if(q.rows.length<4)return clear("Warte auf vier feste Titel im Sendeplan.");
+  try{
+   if(!q.library){
+    const response=await fetch("/api/library",{signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error();
+    const catalog=await response.json();
+    if(!Array.isArray(catalog.tracks))throw Error();
+    q.library=catalog.tracks;
+   }
+   if(request!==revision)return;
+   if(key!==signature())return clear("Plan geändert. Bitte neu vorschlagen.");
+   base=key;
+   draft=musicIdeas(q.library,q.rows.slice(0,4),$("edTheme").value,$("edMood").value,count,rotation);
+   rotation+=Math.max(1,draft.length);
+   render();
+  }catch{if(request===revision)clear("Bibliothek nicht verfügbar.")}
+ };
+ $("edTake").onclick=()=>{
+  if(q.busy||base!==signature())return clear("Plan geändert. Bitte neu vorschlagen.");
+  let rows=q.rows.slice(0,4);
+  for(const song of draft){
+   if(!artistGap(rows,song))return clear("Abstand zu kurz.");
+   const next=queueChange(rows,null,rows.length,song);
+   if(next===rows)return clear("Titel nicht mehr verfügbar.");
+   rows=next;
+  }
+  if(draft.length){qApply(rows,"Themenstrecke im Entwurf");clear("Im Entwurf · noch nicht gesendet.")}
+ };
+}
+// Leave the current example out of this local nearest-neighbour vote.
+function mixEstimate(item,history){
+ function features(d){
+  const points=d.phase?.measured;
+  if(d.approximate||!Number.isFinite(d.ms)||!Array.isArray(points)||points.length!==5||
+    !points.every(Number.isFinite)||!["swap","blend"].includes(d.mode))return null;
+  return [Math.abs(d.ms),Math.max(...points.map(Math.abs)),points.reduce((s,x)=>s+Math.abs(x),0)/5];
+ }
+ const x=features(item);
+ if(!x)return "Unsicher · Messung unvollständig oder angenähert";
+ const candidates=[];
+ for(const d of history){
+  if(d===item||d.number===item.number||d.mode!==item.mode||!["likeMix","dislikeMix"].includes(d.vote))continue;
+  const y=features(d);
+  if(!y)continue;
+  const distance=Math.hypot(...y.map((v,i)=>x[i]-v));
+  if(distance<=30)candidates.push({distance,good:d.vote==="likeMix"});
+ }
+ const nearest=candidates.sort((a,b)=>a.distance-b.distance).slice(0,5);
+ const matches=nearest.filter(n=>n.good).length;
+ const label=Math.abs(item.ms)<=20?"gering":Math.abs(item.ms)<=40?"prüfen":"auffällig";
+ const prefix="Messwert "+label+" · ";
+ if(nearest.length<3||Math.max(matches,nearest.length-matches)/nearest.length<.75)
+  return prefix+"unsicher · "+nearest.length+" ähnliche Hörurteile";
+ const good=matches>nearest.length/2;
+ return prefix+"Prognose "+(good?"gelungen":"unsauber")+" ("+matches+"/"+nearest.length+" positiv) · "+
+  (good===(item.vote==="likeMix")?"wie gehört":"abweichend vom Hörurteil");
+}
+function setupEditorial(){
+ if(!$("edDesk")||document.body.classList.contains("portal-user"))return;
+ setupIdeas();
+ return setupDesk();
+}
+// End local editorial tools
+const invalidateDesk=typeof window!=="undefined"?setupEditorial():null;
 
 // Jingle audition affects only the current browser player.
 function setupStudioJingles(){

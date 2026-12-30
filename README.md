@@ -182,6 +182,16 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 [DJ-Set starten, Ansagen vorhören und Musikabsenkung speichern](Jingles/README.md)
 
+**Live Studio → Moderation** · Gib den Namen der Sendung ein und wähle eine lokale Systemstimme. Die Zuordnung wird gespeichert. «Stimme vorhören» spielt einen Beispielsatz. Für einen Beitrag wählst du die Art, prüfst die Vorschau und gibst die Probe frei. Die Ausgabe ist nur auf deinem Gerät hörbar. Bei fehlenden Stimmen bleibt die Probe aus. [#54](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/54)
+
+- **Wetter** · Gib Ort, Datenstand in Gerätezeit und Text ein. Nach zwei Stunden verfällt die Meldung. [#55](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/55)
+- **Nachrichten** · Prüfe die Quelle selbst, trage die HTTPS-Adresse und die Meldung ein und bestätige die Quelle. Kein automatischer Abruf. Nach sechs Stunden verfällt die Meldung. [#56](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/56)
+- **Uhrzeit** · Wähle Zeitzone und Verzögerung. Die Zeit wird zum Start berechnet. Bleibe im Tab. Bei mehr als zwei Sekunden Verspätung entfällt die Probe. [#57](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/57)
+
+**Warteschlange → Musikredaktion** · Wähle Thema und optional einen Tempobereich als Annäherung an die Stimmung. Ohne Vorgabe sind Titel ohne BPM möglich. Prüfe die Reihenfolge und verschiebe oder entferne Titel. Die Übernahme ersetzt nur den bearbeitbaren Teil nach den vier festen Titeln. Für denselben Interpreten müssen drei andere Titel dazwischenliegen. Die Prüfung bezieht sich auf den sichtbaren Entwurf. [#58](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/58), [#60](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/60)
+
+**Live Studio → Hörbewertungen im Studio** · Ein lokaler Nächste-Nachbarn-Vergleich nutzt bis zu fünf ähnliche Hörurteile aus der angezeigten Historie mit gleichem Bassmodus. Grundlage sind Startversatz, mittlerer und maximaler absoluter Phasenversatz. Die betrachtete Messnummer bleibt ausgeschlossen. Bei weniger als drei Vergleichsfällen, weniger als 75 % Zustimmung oder unvollständigen Daten bleibt die Prognose unsicher. [#59](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/59)
+
 **Live Studio → Titelansage** · [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52), [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53) · Ein lokales Textmuster verwendet Titel und Interpret des nächsten Stücks. Ändere den Text, prüfe «Vorschau» und wähle «Text freigeben». Über «Text speichern» erhältst du eine Textdatei. Die Freigabe gilt nur im aktuellen Tab und verfällt bei einer Änderung des Texts, des Titelpaars oder des Zeitfensters. Es wird keine Sprache erzeugt oder gesendet.
 
 Die Zeit beginnt nach der Blende und endet eine Sekunde vor der ersten Gesangsmarke. Die Sprechzeit ist eine Schätzung. Fehlen Titel, Interpret, Übergang oder Gesangsmarken, bleibt die Freigabe gesperrt. Die Musik läuft unverändert weiter.
