@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Im Live Studio kannst du den Text für den nächsten Titel prüfen, ändern und nach der Freigabe speichern. [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52), [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
+- Die Vorschau vergleicht die geschätzte Sprechzeit mit der Zeit zwischen Blende und Gesang. [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53)
+
 ## [0.8.0] – 2026-12-28
 
 ### In Kürze

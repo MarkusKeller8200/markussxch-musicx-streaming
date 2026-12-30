@@ -1,4 +1,6 @@
-# MusiCX Streaming · Übergabe vom 28.12.2026
+# MusiCX Streaming · Übergabe vom 30.12.2026
+
+30.12.2026 · **0.9.0 in Entwicklung** · [#52](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/52), [#53](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/53) · Das Live Studio erstellt aus dem nächsten Titel und dem Interpreten einen lokalen Textvorschlag. Vorschau, zeitliche Prüfung und Freigabe gelten für den aktuellen Übergang. Noch offen sind die praktische Abnahme, die Sprachausgabe und die Einbindung in den Sendebetrieb. Keine Übergabe an externe Dienste. Die öffentliche Ausstrahlung bleibt gesperrt.
 
 28.12.2026 · **0.8.0 – Live-Einspeisung und Sendebetrieb** · Der isolierte HTTPS-Test bestätigt beide Ansagen und die Rückkehr auf derselben Verbindung. [PR #271](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/pull/271) ergänzt die Hörprobe im Live Studio. Die öffentliche Ausstrahlung bleibt gesperrt.
 

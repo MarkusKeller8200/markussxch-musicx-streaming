@@ -382,6 +382,7 @@ async function refresh(){
  refreshTimer=setTimeout(refresh,key&&data.listenerClock?.start==null?750:5000);
 }
 function displayStatus(data){
+ if(typeof updateModeration==="function")updateModeration(data);
  live=!!data.live;
  const label=data.testSource?"Teststream":data.fallback?"Ersatz · Liquidsoap":data.adaptive?"Hauptstream · Adaptiv":"Hauptstream";
  for(const id of ["sourceBadge","studioSource","air"]){
@@ -4182,6 +4183,98 @@ serviceVersions();
  const key=new URLSearchParams(location.search).get("hilfe");
  if(key&&topics.some(topic=>match(topic,key)))showHelp(key);
 })();
+
+// Editorial preview only. Never change the player or send text to a service.
+function moderationPlan(data){
+ const song=data?.queue?.[0],pair=data?.mix?.pair;
+ const clean=value=>typeof value==="string"?value.replace(/\s+/g," ").trim():"";
+ const artist=clean(song?.artist),title=clean(song?.title);
+ if(!data?.live||!data.current?.id||!song?.id)return {error:"Warte auf den nächsten Titel im Live-Programm."};
+ if([artist,title].some(v=>!v||/^(unbekannt|unknown|unknown artist|unbekannter interpret|[-–—])$/i.test(v)))
+  return {error:"Titel oder Interpret fehlt. Die Musik läuft ohne Ansage weiter."};
+ const text="Jetzt kommt «"+title+"» von "+artist+".";
+ const marks=data.mix?.nextAnalysis?.vocals;
+ const key=JSON.stringify([!!data.testSource,data.stream_start_iso8601,data.current.id,song.id,song.ms,
+  text,pair?.start,pair?.fade,pair?.end,pair?.barTimes,pair?.sourceBars,pair?.returnSeconds,marks]);
+ const draft={key,text};
+ if(!Number.isFinite(pair?.start)||pair.start<0||!Number.isFinite(pair.fade)||pair.fade<0||
+    !Number.isFinite(pair.end)||pair.end<pair.fade||!Number.isSafeInteger(song.ms)||song.ms<=0)
+  return {...draft,error:"Kein bestätigter Übergang."};
+ const ranges=marks?.ranges,lines=marks?.onsets;
+ let first;
+ if(Array.isArray(ranges)&&ranges.length&&ranges.every((r,i)=>Array.isArray(r)&&r.length===2&&
+    r.every(Number.isSafeInteger)&&r[0]>=(i?ranges[i-1][1]:0)&&r[0]<r[1]&&r[1]<=song.ms))
+  first=ranges[0][0];
+ else if(ranges==null&&Array.isArray(lines)&&lines.length&&lines.every((t,i)=>
+    Number.isSafeInteger(t)&&t>=(i?lines[i-1]:0)&&t<=song.ms))first=lines[0];
+ else return {...draft,error:"Keine verlässliche Gesangsmarke."};
+ let until=first/1000-pair.start;
+ if(pair.barTimes?.length||pair.sourceBars?.length){
+  const {barTimes:a,sourceBars:b,returnSeconds:r}=pair;
+  const valid=v=>Array.isArray(v)&&v.length>1&&v[0]===0&&v.every((t,i)=>Number.isFinite(t)&&(!i||t>v[i-1]));
+  if(!valid(a)||!valid(b)||a.length!==b.length||Math.abs(a.at(-1)-pair.fade)>.01||!Number.isFinite(r)||r<=0)
+   return {...draft,error:"Tempoverlauf unklar."};
+  for(let i=1;i<a.length;i++){
+   const rate=(b[i]-b[i-1])/(a[i]-a[i-1]);
+   if(rate<.75||rate>1.25)return {...draft,error:"Tempoverlauf unklar."};
+  }
+  if(until>0)until=tempoWarp(a,b,r).inverse(until);
+ }
+ // Start after the crossfade and reserve one full second before the first vocal.
+ const seconds=Math.floor((until-pair.fade-1)*10)/10;
+ if(!Number.isFinite(seconds)||seconds<=0)return {...draft,error:"Nach der Blende bleibt kein Platz vor dem Gesang."};
+ return {...draft,seconds};
+}
+
+function setupModeration(){
+ const panel=$("mcPanel");
+ if(!panel||document.body.classList.contains("portal-user"))return;
+ const editor=$("mcText"),preview=$("mcPreview"),approve=$("mcApprove"),note=$("mcNote");
+ let plan={},reviewed="",approved="";
+ function render(){
+  const value=editor.value.trim();
+  const duration=Math.ceil(10*Math.max(value.length/12,value.split(/\s+/).length/2.2))/10;
+  const error=plan.error||(!value?"Text fehlt.":value.length>240?"Bitte auf 240 Zeichen kürzen.":
+   duration>plan.seconds?"Bitte die Ansage kürzen.":"");
+  const timing=plan.seconds?"Nach der Blende "+plan.seconds.toFixed(1)+" s frei · Sprechzeit ca. "+duration.toFixed(1)+" s. ":"";
+  preview.textContent=reviewed;
+  preview.hidden=!reviewed;
+  $("mcReview").disabled=!plan.key||!value;
+  approve.disabled=!!error||!reviewed||reviewed!==value;
+  $("mcSave").disabled=!approved||approved!==value||!!error;
+  approve.textContent=approved?"Freigabe zurückziehen":"Text freigeben";
+  note.textContent=timing+(error||(approved?"Text lokal freigegeben.":reviewed?"Bereit zur Freigabe.":"Bitte Vorschau prüfen."));
+  note.classList.toggle("approved",!!approved);
+ }
+ function reset(){reviewed=approved="";render()}
+ editor.oninput=reset;
+ $("mcSave").onclick=()=>{
+  if(!approved||approved!==editor.value.trim()||$("mcSave").disabled)return;
+  try{
+   const link=document.createElement("a");
+   link.download="Titelansage.txt";
+   link.href=URL.createObjectURL(new Blob([approved+"\n"],{type:"text/plain;charset=utf-8"}));
+   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+   link.click();
+  }catch{note.textContent="Speichern fehlgeschlagen. Kopiere den Text aus der Vorschau."}
+ };
+ $("mcReview").onclick=()=>{reviewed=editor.value.trim();approved="";render()};
+ approve.onclick=()=>{
+  if(!approve.disabled&&reviewed===editor.value.trim())approved=approved?"":reviewed;
+  render();
+ };
+ return data=>{
+  let next;
+  try{next=moderationPlan(data)}catch{next={error:"Plan nicht lesbar. Musik läuft weiter."}}
+  if(next.key===plan.key&&next.error===plan.error)return;
+  plan=next;
+  editor.disabled=!plan.key;
+  editor.value=plan.text||"";
+  reset();
+ };
+}
+// End editorial preview
+const updateModeration=typeof window!=="undefined"?setupModeration():null;
 
 // Jingle audition affects only the current browser player.
 function setupStudioJingles(){

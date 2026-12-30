@@ -1951,3 +1951,66 @@ test("live check rejects quiet signals, short peaks and gaps",()=>{
  assert.equal(check(bins,10,2700),1);
  assert.equal(check(bins,10,3900),0);
 });
+
+function moderationFixture(){
+ const nodes={};
+ const $=id=>nodes[id]??={classList:{toggle(){}},value:""};
+ const ctx={$,document:{body:{classList:{contains:()=>false}}}};
+ const start=source.indexOf("function tempoWarp(");
+ vm.runInNewContext(source.slice(start,source.indexOf("\n}",start)+2),ctx);
+ vm.runInNewContext(source.slice(source.indexOf("function moderationPlan("),source.indexOf("// End editorial preview")),ctx);
+ const data={live:true,current:{id:"a"},queue:[{id:"b",title:"Abend",artist:"Studio",ms:60000}],
+  mix:{pair:{start:2,end:59,fade:4},nextAnalysis:{vocals:{ranges:[[15000,20000]]}}}};
+ return {$,data,plan:ctx.moderationPlan,update:ctx.setupModeration()};
+}
+test("announcement requires preview and loses approval on edit or track change",()=>{
+ const {$,data,update}=moderationFixture();
+ update(data);
+ assert.equal($("mcText").value,"Jetzt kommt «Abend» von Studio.");
+ assert.ok($("mcApprove").disabled);
+ $("mcReview").onclick();
+ assert.equal($("mcPreview").textContent,$("mcText").value);
+ $("mcApprove").onclick();
+ assert.equal($("mcSave").disabled,false);
+ update(structuredClone(data));
+ assert.match($("mcNote").textContent,/freigegeben/);
+ $("mcApprove").onclick();
+ assert.equal($("mcSave").disabled,true);
+ assert.doesNotMatch($("mcNote").textContent,/freigegeben/);
+ $("mcText").value="Abend von Studio";
+ $("mcText").oninput();
+ update(data);
+ assert.equal($("mcText").value,"Abend von Studio");
+ assert.ok($("mcApprove").disabled);
+ $("mcReview").onclick();$("mcApprove").onclick();
+ data.queue[0].id="c";update(data);
+ assert.ok($("mcApprove").disabled);
+ assert.equal($("mcPreview").textContent,"");
+});
+test("announcement respects cue, crossfade, tempo recovery and vocal margin",()=>{
+ const {data,plan,$,update}=moderationFixture();
+ assert.equal(plan(data).seconds,8);
+ data.mix.nextAnalysis.vocals={onsets:[15000]};
+ Object.assign(data.mix.pair,{barTimes:[0,4],sourceBars:[0,5],returnSeconds:2});
+ assert.ok(Math.abs(plan(data).seconds-6.75)<.11);
+ data.mix.nextAnalysis.vocals={onsets:[9500]};
+ update(data);$("mcReview").onclick();
+ assert.ok($("mcApprove").disabled);
+ assert.match($("mcNote").textContent,/kürzen/);
+ for(const vocals of [null,{ranges:[]},{ranges:[[4000,5000]]},{onsets:[-1]},{ranges:[[30000,20000]]}]){
+  data.mix.nextAnalysis.vocals=vocals;
+  assert.ok(plan(data).error);
+ }
+});
+test("invalid data cannot approve text or touch the player",()=>{
+ const {data,plan,$,update}=moderationFixture();
+ for(const track of [{title:""},{artist:" "},{artist:"Unknown"}]){
+  const copy=structuredClone(data);
+  Object.assign(copy.queue[0],track);
+  assert.ok(plan(copy).error);
+ }
+ update(data);$("mcReview").onclick();$("mcApprove").onclick();
+ update({get live(){throw Error("offline")}});
+ assert.ok($("mcApprove").disabled);
+ assert.match($("mcNote").textContent,/Musik läuft weiter/);
+});
