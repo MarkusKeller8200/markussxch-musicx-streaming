@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 31.12.2026
 
+31.12.2026 · Nach einem stabilen Release prüft GitHub die Images und lädt sie als app-, icecast- und reserve-Tags mit Versionsnummer nach make8180/musicxtream. [#287](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/287) Erster Upload ausstehend.
+
 31.12.2026 · Das DS918-Importpaket enthält alle drei Images für sieben Dienste. Ein lokaler Build entfällt. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284)
 
 31.12.2026 · Die DS918+ erhält ein lokales Docker-Startskript. Bitrate und Auto-DJ lassen sich einstellen. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202) [Anleitung](../DS918.md). NAS-Test offen.
