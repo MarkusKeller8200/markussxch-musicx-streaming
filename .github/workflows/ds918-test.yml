@@ -1,0 +1,103 @@
+name: DS918 Docker Hub Test
+on:
+  push:
+    branches: [codex/ds918-test-4366eadd]
+permissions:
+  contents: read
+jobs:
+  images:
+    if: github.actor == 'MarkusKeller8200' && github.repository == 'MarkusKeller8200/markussxch-musicx-streaming'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SOURCE: 4366eadd407affa11d51e1f3a3f0a41225b74da5
+      VERSION: test-4366eadd-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - name: Linux amd64 bauen und exportieren
+        run: |
+          python3 build_info.py --stamp
+          python3 package_ds918.py "$RUNNER_TEMP/bundle" "$SOURCE"
+      - name: Ohne Build laden und mit Prüftönen testen
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          cp -a bundle trial
+          cd trial
+          mkdir music emergency
+          for hz in 330 440 660; do
+            file="music/$hz.mp3"
+            if [ "$hz" = 330 ]; then file=emergency/backup.mp3; fi
+            docker run --rm --network none -i "musicx918-app:${SOURCE:0:12}" ffmpeg -v error -f lavfi -i "sine=frequency=$hz:duration=32" -metadata title=Tone$hz -f mp3 pipe:1 > "$file"
+          done
+          docker image rm musicx918-{app,icecast,reserve}:"${SOURCE:0:12}"
+          sh install-ds918.sh
+          for attempt in {1..80}; do
+            if curl -fsS http://127.0.0.1:18081/api/status | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s.get("live") and s.get("title") in ("Tone440","Tone660")'; then
+              python3 -c 'from urllib.request import urlopen; assert len(urlopen("http://127.0.0.1:18082/musicx.mp3",timeout=10).read(16384))==16384'
+              exit 0
+            fi
+            sleep 2
+          done
+          sh ds918.sh logs
+          exit 1
+      - name: Drei versionierte Tags vorbereiten
+        run: |
+          set -euo pipefail
+          for role in app icecast reserve; do
+            docker tag "musicx918-$role:${SOURCE:0:12}" "make8180/musicxtream:$role-$VERSION"
+          done
+      - name: Testimages hochladen
+        env:
+          USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$USERNAME" == make8180 && -n "$TOKEN" ]]
+          export DOCKER_CONFIG="$RUNNER_TEMP/hub"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$TOKEN" | docker login --username "$USERNAME" --password-stdin
+          unset TOKEN
+          for role in icecast reserve app; do
+            image="make8180/musicxtream:$role-$VERSION"
+            docker push "$image"
+            docker buildx imagetools inspect "$image"
+          done
+      - name: Öffentlichen Abruf prüfen und Compose bereitstellen
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p synology/pilot
+          cp bundle/ds918.sh bundle/LICENSE bundle/SOURCE.txt synology/
+          cp bundle/pilot/standalone.liq synology/pilot/
+          cp bundle/compose.standalone.yaml synology/compose.standalone.yaml
+          sed -i 's/pull_policy: never/pull_policy: missing/g' synology/compose.standalone.yaml
+          for role in app icecast reserve; do
+            image="make8180/musicxtream:$role-$VERSION"
+            docker pull "$image"
+            ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" | grep '^make8180/musicxtream@sha256:' | head -1)
+            [[ "$ref" =~ ^make8180/musicxtream@sha256:[0-9a-f]{64}$ ]]
+            docker pull "$ref"
+            echo "$image $ref" >> synology/IMAGES.txt
+            sed -i "s|musicx918-$role:${SOURCE:0:12}|$ref|g" synology/compose.standalone.yaml
+          done
+          cd synology
+          cat > install.sh <<'EOF'
+          #!/bin/sh
+          set -eu
+          cd "$(dirname "$0")"
+          sh ds918.sh init
+          while read -r tag ref; do docker pull "$ref"; done < IMAGES.txt
+          sh ds918.sh start
+          sh ds918.sh import
+          EOF
+          MXT_ADMIN=test MXT_WORKER=test MXT_SENDER=test MUSICX_SOURCE=test docker compose -f compose.standalone.yaml --profile tools config --images
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: DS918-DockerHub
+          path: ${{ runner.temp }}/synology/
+          retention-days: 7
