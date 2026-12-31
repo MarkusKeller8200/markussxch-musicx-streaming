@@ -94,6 +94,15 @@ def check(root):
             (root/(name+".mp3")).write_bytes(audio)
         compose("up","-d","--build")
         compose("build","import")
+        import offline_images
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp)/"package"
+            checksum = offline_images.export(package, project)
+            if offline_images.install(package, checksum) != project:
+                raise AssertionError("Unexpected project after offline transfer")
+            compose("run", "--rm", "--no-deps", "--pull", "never", "import",
+                    "python3", "build_info.py", "--check")
+            print("Standalone image save, load and offline importer OK", flush=True)
         # The sensitive services must have no IPv4 default route.
         isolated = ("from pathlib import Path\n"
                     "assert not any(row.split()[1]=='00000000' for row in "

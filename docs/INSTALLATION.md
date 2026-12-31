@@ -30,6 +30,41 @@ radio ps
 ```
 Verbinde dich lokal oder über einen SSH-Tunnel. Port 18081 zeigt den lesenden Monitor, 18082 den Player. Core auf 8080 und Icecast auf 8000 bleiben im internen Docker-Netz. Prüfe Puffer, Ton und einen Titelwechsel. Die Windows-Steuerung steht im lesenden Monitor nicht zur Verfügung. Stoppe die Dienste kontrolliert mit radio stop. Verwende radio start zum erneuten Start der vorhandenen Container.
 
+## Offline-Transfer des lokalen Builds
+
+Die sieben Standalone-Images lassen sich für Linux auf x86-64 als geprüftes Paket übertragen. [#201](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/201) Verwende zwei vertrauenswürdige Testrechner mit Python ab 3.11 und Docker Compose v2. Nur für ein neues Projekt mit freien Ports. Ein Paket enthält die Images einschliesslich Programmcode, keine Laufzeitvolumes. Prüfe den Build-Kontext vorab auf private Dateien. Übertrage den passenden Projektstand separat und nutze eigene Schlüssel am Ziel.
+
+Auf dem Baurechner im sauberen Projektstand nach Schlüsselgenerierung und Versionsstempel aus der Linux-Anleitung ausführen.
+
+```sh
+radio() { docker compose -p mxtoffline --env-file .env.standalone -f compose.standalone.yaml "$@"; }
+radio --profile tools build
+python3 offline_images.py ../paket --export-project mxtoffline
+```
+
+Übertrage den ausgegebenen SHA-256-Wert über einen getrennten vertrauenswürdigen Weg. Kopiere das Paket neben den gleichen Projektstand. Am Ziel die Funktion radio erneut definieren, Schlüssel lokal erzeugen, Medien und Ersatzaufnahme bereitstellen. Bei einer Abweichung oder einem Konflikt abbrechen.
+
+```sh
+read -r PRUEFSUMME
+python3 offline_images.py ../paket --install-checksum "$PRUEFSUMME"
+```
+
+Nur wenn die Ausgabe mxtoffline lautet, ohne Registry-Zugriff starten.
+
+```sh
+radio up -d --no-build --pull never --wait
+radio run --no-deps --pull never --rm import
+radio ps
+```
+
+Der Test in GitHub prüft Export und Import auf demselben Docker-Host sowie den Importdienst ohne Pull. Der Nachweis auf einem leeren Host steht aus. Das Werkzeug vergleicht lokale Image-IDs. Die Tags mit latest sind lokale Compose-Namen. Sie belegen keine veröffentlichte Version.
+
+### Vor einer separaten Veröffentlichung
+
+- Freigegebenen Tag und Commit mit VERSION abgleichen. Debian trixie-slim, Python, FFmpeg, Node.js, CA-Zertifikate, Icecast und Liquidsoap pro Image mit exakten Paketversionen und Lizenzen erfassen. Weitergabe und Pflichtangaben anhand der Paketliste und docs/third-party.json prüfen. Basisimage per Digest und Paketquellen per Snapshot fixieren, bevor Reproduzierbarkeit zugesichert wird.
+- Aus sauberem Checkout bauen, Unit- und Docker-Tests einschliesslich Wiederanlauf und Audio durchführen. Für jedes Image Versionsbezeichnung, Registry-Digest, Softwarestückliste und signierten Herkunftsnachweis zum Commit aufzeichnen.
+- Vor dem Start die Signatur und Herkunft für genau diesen Digest gegen die freigegebene Workflow-Identität, das Repository, den Tag und den erwarteten Aussteller prüfen. Bei fehlendem Nachweis abbrechen. Anonymen Abruf nach Version und Digest separat auf leerem Rechner prüfen. Keine ARM64-Freigabe.
+
 ## Speicher und optionaler Analyserechner
 
 Plane Platz für Originale, Docker-Images, temporäre Dateien, Puffer und Sicherungen ein. 48 Stunden MP3 mit 320 kbit/s brauchen rund 6,9 GB pro vollständiger Kopie. Das ist nur der Audioanteil. Prüfe den freien Platz auf jedem beteiligten Laufwerk.
