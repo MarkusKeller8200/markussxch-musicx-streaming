@@ -5,8 +5,7 @@ on:
     types: [completed]
     branches: [main]
   push:
-    branches: [codex/010-dockerhub]
-    paths: ['.github/workflows/dockerhub.yml']
+    branches: [codex/010-dockerhub, codex/010-nas-release]
 permissions:
   contents: read
 concurrency:
@@ -93,6 +92,21 @@ jobs:
           for role in app icecast reserve; do
             docker tag "musicx918-$role:${SOURCE:0:12}" "make8180/musicxtream:$role-$VERSION"
           done
+      - name: DSM-Projekt generieren und ohne Build testen
+        run: |
+          set -euo pipefail
+          node --check dashboard/standalone.js
+          mkdir "$RUNNER_TEMP/nas"
+          sed "s/-RELEASE/-$VERSION/g" compose.synology.yaml > "$RUNNER_TEMP/nas/docker-compose.yml"
+          cd "$RUNNER_TEMP/nas"
+          python3 "$GITHUB_WORKSPACE/ci_synology.py"
+      - name: Geprüfte Compose-Datei archivieren
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Synology-Compose-${{ env.VERSION }}
+          path: ${{ runner.temp }}/nas/docker-compose.yml
+          retention-days: 7
+          if-no-files-found: error
       - name: Stabiles Release hochladen
         if: github.event_name == 'workflow_run' && needs.verify.outputs.version != 'preview'
         env:
@@ -111,3 +125,31 @@ jobs:
             docker push "$image"
             docker buildx imagetools inspect "$image"
           done
+
+  attach:
+    needs: [verify, images]
+    if: github.event_name == 'workflow_run' && needs.verify.outputs.version != 'preview'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      SOURCE: ${{ github.event.workflow_run.head_sha }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Passende Compose-Datei zum geprüften Release hinzufügen
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          [[ "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" == "$SOURCE" ]]
+          gh release view "$tag" --json isDraft,isPrerelease | jq -e '(.isDraft or .isPrerelease) | not'
+          gh run download "$GITHUB_RUN_ID" -n "Synology-Compose-$VERSION"
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq docker-compose.yml; then
+            gh release download "$tag" -p docker-compose.yml -D existing
+            cmp existing/docker-compose.yml docker-compose.yml
+          else
+            gh release upload "$tag" docker-compose.yml
+          fi

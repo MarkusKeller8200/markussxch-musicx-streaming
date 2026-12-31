@@ -127,9 +127,10 @@ def publish(folder, fetch=request, *, block=None, inserts=None):
     return plan
 
 
-def build(folder, fetch, report, *, block=None, inserts=None):
+def build(folder, fetch, report, *, block=None, inserts=None, selected=None):
     rotation_mode()
-    files = sorted(p for p in folder.rglob("*") if p.suffix.lower()==".mp3" and p.is_file())
+    candidates = folder.rglob("*") if selected is None else selected
+    files = sorted(p for p in candidates if p.suffix.lower()==".mp3" and p.is_file())
     insert_files = {}
     if inserts is not None:
         from inserts import sources, compile_plan

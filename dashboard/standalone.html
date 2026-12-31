@@ -28,7 +28,13 @@
 <div>Speicher frei · Sender<strong id="space">–</strong></div>
 <div>Hörer am Stream<strong id="audience">–</strong></div>
 </div>
-<p id="transfer" hidden></p>
+<div class="metrics"><div>
+<div class="line"><b>Musikimport</b><span id="stage">Status wird geladen …</span></div>
+<strong id="count" aria-live="polite">–</strong>
+<progress id="meter" max="100" aria-label="Fortschritt Musikimport"></progress>
+<div id="transfer"></div>
+</div></div>
+<p id="scope">Nur Sendemonitor · Das Live-Studio benötigt einen separaten, geschützten Zugang.</p>
 <p id="note">Der Monitor liest den lokalen Senderstatus.</p>
 <div class="line"><a href="http://127.0.0.1:18082/" target="_blank" rel="noopener">Radio hören ↗</a><span id="stamp"></span></div>
 </section>
