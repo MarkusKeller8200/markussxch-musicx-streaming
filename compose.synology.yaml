@@ -1,0 +1,86 @@
+# Neues DSM-Projekt. Vor dem Start ./music anlegen.
+# Für LAN alle drei Vorkommen von 127.0.0.1 durch die private NAS-IP ersetzen.
+# Optional .env mit MXT_BIND, MXT_MONITOR_PORT, MXT_PLAYER_PORT, MXT_MUSIC.
+version: "3.8"
+x-common: &common
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  networks: [radio]
+  logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+x-app: &app
+  <<: *common
+  image: make8180/musicxtream:app-RELEASE
+x-listener: &listener
+  MXT_ICECAST: http://icecast:8000
+  MXT_STATUS: /state/status.json
+  MXT_BIND: "${MXT_BIND:-127.0.0.1}"
+  MXT_MONITOR_PORT: "${MXT_MONITOR_PORT:-18081}"
+  MXT_PLAYER_PORT: "${MXT_PLAYER_PORT:-18082}"
+services:
+  library:
+    <<: *app
+    command: ["python3","nas_import.py"]
+    environment: {MXT_STATION: local, MXT_AUTODJ: smart}
+    volumes: ["${MXT_MUSIC:-./music}:/music:ro", bootstrap:/private, meter:/data, core-auth:/coreauth, source-auth:/sourceauth, sender-auth:/senderauth]
+    healthcheck:
+      test: ["CMD","test","-s","/private/nas-ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+  core:
+    <<: *app
+    command: ["python3","nas_start.py","core"]
+    environment: {MXT_STATION: local}
+    volumes: [core-data:/data, core-auth:/auth:ro]
+    depends_on: {library: {condition: service_healthy}}
+  icecast:
+    <<: *common
+    image: make8180/musicxtream:icecast-RELEASE
+    environment: {MUSICX_ADAPTIVE: "1", MXT_CLIENTS: "12", MXT_RESERVE: "4", MXT_SOURCE_FILE: /auth/source}
+    volumes: [source-auth:/auth:ro]
+    depends_on: {library: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD","python3","-c","import socket;socket.create_connection(('localhost',8000),2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  liquidsoap:
+    <<: *common
+    image: make8180/musicxtream:reserve-RELEASE
+    command: ["python3","start.py","standalone"]
+    environment: {MXT_SOURCE_FILE: /emergency/source}
+    volumes: [source-auth:/emergency:ro]
+    depends_on: {icecast: {condition: service_healthy}}
+  sender:
+    <<: *app
+    command: ["python3","nas_start.py","sender"]
+    environment: {MXT_STATION: local}
+    volumes: [sender-data:/data, sender-auth:/emergency:ro]
+    depends_on: {icecast: {condition: service_healthy}}
+  web:
+    <<: *app
+    command: ["python3","compose_runtime.py","web"]
+    environment: *listener
+    volumes: [sender-data:/state:ro, meter:/jobs:ro]
+    networks: [radio, front]
+    ports: ["${MXT_BIND:-127.0.0.1}:${MXT_MONITOR_PORT:-18081}:18081"]
+  player:
+    <<: *app
+    command: ["python3","compose_runtime.py","player"]
+    environment: *listener
+    volumes: [sender-data:/state:ro]
+    networks: [radio, front]
+    ports: ["${MXT_BIND:-127.0.0.1}:${MXT_PLAYER_PORT:-18082}:18082"]
+networks:
+  radio: {internal: true}
+  front: {}
+volumes:
+  core-data: {}
+  sender-data: {}
+  bootstrap: {}
+  meter: {}
+  core-auth: {}
+  sender-auth: {}
+  source-auth: {}

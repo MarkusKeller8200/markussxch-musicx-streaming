@@ -28,23 +28,39 @@ async function refresh() {
     const r = await fetch("/api/status", {cache:"no-store",signal:AbortSignal.timeout(4500)});
     if (!r.ok) throw Error();
     paint(await r.json(), Date.now());
-    const job = field("transfer");
-    if (job) {
-      job.hidden = true;
-      try {
-        const j = await (await fetch("/api/transfer",{cache:"no-store",signal:AbortSignal.timeout(2000)})).json();
-        if (j.phase) {
-          job.textContent = [j.phase, j.done+"/"+j.total+" Dateien", Math.ceil(j.remaining/1024)+" KiB im aktuellen Titel offen",
-            j.errors+" Fehler", j.conflicts+" Konflikte", "Stand "+new Date(j.at*1000).toLocaleString("de-CH")].join(" · ");
-          job.hidden = false;
-        }
-      } catch {}
-    }
+    await progress();
   } catch {
     paint({}, Date.now());
     field("signal").textContent = "Monitor nicht erreichbar";
   } finally {
     setTimeout(refresh, 5000);
+  }
+}
+async function progress() {
+  const meter = field("meter");
+  try {
+    const r = await fetch("/api/transfer", {cache:"no-store",signal:AbortSignal.timeout(2400)});
+    const j = await r.json();
+    if (!j.phase) throw Error();
+    const fmt = n => n.toLocaleString("de-CH");
+    const pct = j.total ? Math.floor(100*j.done/j.total) : 0;
+    field("stage").textContent = j.phase;
+    field("count").textContent = j.total ? fmt(j.done)+" von "+fmt(j.total)+" Titeln · "+pct+" %" : "Keine MP3s gefunden";
+    meter.max = j.total || 1;
+    meter.value = j.done;
+    const details = [];
+    if (j.errors) details.push(j.errors+(j.phase==="Fehler" ? " Fehler" : " übersprungen"));
+    if (j.conflicts) details.push(j.conflicts+" Konflikte");
+    if (j.remaining) details.push(fmt(Math.ceil(j.remaining/1024))+" KiB offen");
+    details.push("Stand "+new Date(j.at*1000).toLocaleString("de-CH"));
+    if (Date.now()/1000-j.at>180 && !["Abgeschlossen","Übertragen","Ordner leer"].includes(j.phase))
+      details.push("Seit über 3 Minuten keine neue Meldung");
+    field("transfer").textContent = details.join(" · ");
+  } catch {
+    field("stage").textContent = "Status nicht verfügbar";
+    field("count").textContent = "–";
+    meter.removeAttribute("value");
+    field("transfer").textContent = "Nächste Abfrage in 5 Sekunden";
   }
 }
 refresh();

@@ -14,3 +14,8 @@
 #note{margin:16px 0 24px}
 #buffer{display:block;width:100%;height:7px;accent-color:var(--green)}
 .pilot a:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+
+#meter{display:block;width:100%;height:12px;accent-color:var(--green);margin:4px 0 10px}
+#stage{color:var(--green)}
+#count{font-size:clamp(17px,3vw,23px)}
+#transfer,#scope{font-size:13px;color:var(--soft)}
