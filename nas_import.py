@@ -106,11 +106,35 @@ def count(files, cache):
     return len(known), known.count(False)
 
 
-def inspect_files(files, cache):
+EARLY = PRIVATE/"early-v1.json"
+
+
+def interim(files, cache, selected, bad):
+    """Extend the first rotation in batches. Never shrink an established library."""
+    previous = read(EARLY)
+    size = max(20, 2*previous.get("n", 0))
+    if len(selected) < size or size >= len(files) or time.time()-previous.get("at", 0) < 300:
+        return
+    save(CACHE, cache)
+    try:
+        plan = publish(files, selected[:size], early=True, bad=bad)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print("Intermediate plan deferred:", type(error).__name__, flush=True)
+        return
+    save(EARLY, dict(n=size, revision=plan["revision"], at=time.time()))
+
+
+def inspect_files(files, cache, first=False):
     done, bad = count(files, cache)
     show("1/2 · MP3-Prüfung", done, len(files), bad)
-    for f, sig in files.items():
+    selected = []
+    # Resume with previously validated files before starting any new decodes.
+    for f, sig in sorted(files.items(), key=lambda pair: cache.get(pair[0], [None])[0] != pair[1]):
         if cache.get(f, [None])[0] == sig:
+            if cache[f][1]:
+                selected.append(Path(f))
+                if first and len(selected) % 20 == 0:
+                    interim(files, cache, selected, bad)
             continue
         path = Path(f)
         ok = 0 < sig[1] <= MAX and valid(path)
@@ -119,6 +143,10 @@ def inspect_files(files, cache):
         cache[f] = [sig, ok]
         done += 1
         bad += int(not ok)
+        if ok:
+            selected.append(path)
+            if first and len(selected) % 20 == 0:
+                interim(files, cache, selected, bad)
         if done % 20 == 0:
             save(CACHE, cache)
         show("1/2 · MP3-Prüfung", done, len(files), bad)
@@ -126,13 +154,14 @@ def inspect_files(files, cache):
     return [Path(f) for f in files if cache[f][1]]
 
 
-def publish(files, selected):
+def publish(files, selected, *, early=False, bad=0):
     status = dict(done=0, remaining=0, phase="Prüfen")
-    skipped = len(files) - len(selected)
+    skipped = bad if early else len(files) - len(selected)
+    label = "Zwischenplan · " if early else "2/2 · Import und Analyse · "
 
     def report(**fields):
         status.update(fields)
-        show("2/2 · Import und Analyse · " + status["phase"], status["done"],
+        show(label + status["phase"], status["done"],
              len(selected), skipped, status["remaining"])
 
     def guarded(method, url, *args, **kwargs):
@@ -141,7 +170,7 @@ def publish(files, selected):
                 raise ValueError("media changed during import")
         return radio.request(method, url, *args, **kwargs)
 
-    radio.build(MUSIC, guarded, report, selected=selected)
+    return radio.build(MUSIC, guarded, report, selected=selected, early=early)
 
 
 def watch():
@@ -170,7 +199,7 @@ def watch():
                 atomic_bytes(PRIVATE/"imported", b"ok")
             if files and stable >= 2:
                 if files != last.get("files") or time.time() - last.get("at", 0) >= 36*3600:
-                    selected = inspect_files(files, cache)
+                    selected = inspect_files(files, cache, first=not last.get("imported"))
                     if selected:
                         publish(files, selected)
                     last = dict(files=files, at=time.time(), imported=len(selected))
