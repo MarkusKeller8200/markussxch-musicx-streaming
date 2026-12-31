@@ -94,6 +94,11 @@ def check(compose, env_file):
         for path in ("/api/library","/api/status","/admin/","/accounts","/live","/api/relay-sources"):
             assert get(path).status==401
             assert get(path,18084).status in (403,404)
+        for path in ("/api/queue", "/api/workspace", "/api/services/player/restart", "/relay", "/adhoc"):
+            with get(path, body="") as anonymous:
+                assert anonymous.status == 401, path
+            with get(path, 18084, body="") as listener:
+                assert listener.status in (403, 404, 405, 501), path
         for path in ("/", "/embed"):
             with get(path, 18084) as public:
                 assert public.status == 200 and b'href="/info"' in public.read()

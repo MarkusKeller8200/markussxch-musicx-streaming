@@ -2083,3 +2083,44 @@ test("show voices stay local and a changed source invalidates approval",()=>{
  $("edSource").oninput();assert.ok($("edPlay").disabled);assert.equal($("edTrust").checked,false);
  voices.length=0;$("edListen").onclick();assert.match($("edStatus").textContent,/Stimme/);
 });
+
+test("player reconnects only on request and respects lock screen stop",async()=>{
+ const js=fs.readFileSync(path.join(__dirname,"../site/player.js"),"utf8");
+ const buttons={},events={},actions={},timers=new Map(),streams=[];
+ const mediaSession={setActionHandler:(name,fn)=>actions[name]=fn};
+ const env={navigator:{onLine:true,mediaSession},window:{addEventListener:(name,fn)=>events[name]=fn},
+  document:{body:{classList:{add(){},remove(){}}}},MediaMetadata:class{constructor(data){Object.assign(this,data)}},
+  Audio:class{constructor(){streams.push(this)}play(){this.onplaying()}pause(){}removeAttribute(){}load(){}},
+  setTimeout(fn,ms){timers.set(fn,ms);return fn},clearTimeout(fn){timers.delete(fn)},
+  player:null,meter:null,ctx:null,raf:0,volume(){},draw(){},cancelAnimationFrame(){},$:id=>buttons[id]??={}};
+ vm.runInNewContext(js.slice(js.indexOf("let retryTimer"),js.indexOf("let art;")),env);
+ events.online();
+ assert.equal(streams.length,0);
+ await buttons.play.onclick();
+ env.$("title").textContent="Pilot";
+ env.mediaTitle({live:true,cover:"https://example.org/art"});
+ assert.equal(mediaSession.metadata.title,"Pilot");
+ assert.equal(mediaSession.metadata.artwork[0].src,"/symbol.jpg");
+ env.navigator.onLine=false;events.offline();
+ assert.equal(timers.size,0);
+ env.navigator.onLine=true;events.online();
+ assert.equal(streams.length,2);
+ streams[0].onerror();
+ assert.equal(mediaSession.playbackState,"playing");
+ actions.pause();events.online();
+ assert.equal(mediaSession.metadata,null);
+ assert.equal(streams.length,2);
+ actions.play();
+ for(const delay of [10000,20000,40000]){
+  streams.at(-1).onerror();
+  assert.equal(timers.size,1);
+  const [[fn,ms]]=timers;
+  assert.equal(ms,delay);
+  timers.delete(fn);fn();
+ }
+ streams.at(-1).onended();
+ assert.equal(timers.size,0);
+ assert.equal(buttons.state.textContent,"Erneut starten");
+ events.online();
+ assert.equal(streams.length,6);
+});

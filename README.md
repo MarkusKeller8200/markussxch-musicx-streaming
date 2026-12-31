@@ -6,6 +6,8 @@
 
 **[Installation und Update](docs/INSTALLATION.md)** · Öffne «Hilfe zur Ansicht» im lokalen Dashboard oder die [Installationshilfe](http://127.0.0.1:18081/?hilfe=installation#info). Für Fehler oder Ideen kannst du [einen Bericht vorbereiten](http://127.0.0.1:18081/?hilfe=feedback#info). Der Text bleibt lokal, bis du ihn selbst weitergibst.
 
+**Studioportal** · [Konten, DJ-Sets und Wochenpläne getrennt wiederherstellen](docs/INSTALLATION.md#portal-getrennt-sichern)
+
 **Standalone-Testbetrieb** · [Verbindungen, Monitoring und Neustart prüfen](docs/plan/STANDALONE.md#betrieb-im-isolierten-testnetz)
 
 **Version 0.9.0 · KI-Moderation und Musikredaktion** · [Was ist neu?](https://markuskeller8200.github.io/markussxch-musicx-streaming/#v0.9.0)
@@ -228,3 +230,9 @@ Mit Docker Compose und Python 3 startet `python pilot.py up` den [lokalen Testst
 - [Beispielplan für den Integrationstest](examples/sendeplan.json)
 
 [Core](docs/CORE.md) plant das Programm. Der Streamingserver prüft, aktiviert und protokolliert die Ausspielung. Originale werden in [TagStudioSX](https://github.com/MarkusKeller8200/markussxch-tagstudio) gepflegt. Musik, Backups und Zugangsdaten gehören nicht ins Repository.
+
+### Mobiler Player und Einbettung
+
+Die Einbettung lässt sich in voller Breite, mit 375 und mit 320 Pixeln prüfen. Nach Netzverlust verbindet sich der Player wieder, wenn die Wiedergabe zuvor aktiv war. Unterstützte Geräte zeigen Titel und Interpret am Sperrbildschirm. [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63), [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64)
+
+Im Pilotbetrieb auf dem Telefon «Live hören» antippen, Bildschirm sperren und pausieren. Danach erneut starten und zwischen WLAN und Mobilfunk wechseln, sofern der Pilot über beide Netze erreichbar ist. Bei Fehlern folgen maximal drei Versuche nach 10, 20 und 40 Sekunden. Ein manueller Stopp beendet alle Versuche. Gerätetest und öffentliche Freigabe stehen aus.

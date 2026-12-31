@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Die Einbettung lässt sich in voller Breite, mit 375 und mit 320 Pixeln prüfen. Nach Netzverlust verbindet sich der Player wieder, wenn die Wiedergabe zuvor aktiv war. Unterstützte Geräte zeigen Titel und Interpret am Sperrbildschirm. [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63), [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64)
+- Das Studioportal lässt sich vor einem Update in einem neuen Ordner wiederherstellen. Das Werkzeug prüft Version, Datenbank und Prüfsummen. [#66](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/66), [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
+- Der HTTPS-Test prüft, dass anonyme Steuerbefehle am Portal und am Player scheitern. [#65](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/65)
 - Der Player plant vier Verbindungen für Quellen und Monitoring ein und weist zusätzliche Hörer bei voller Belegung ab. [#205](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/205)
 - Der Standalone-Test prüft die Planrevision nach einem Neustart und den Monitor bei voller Player-Belegung. [#61](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/61), [#206](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/206)
 - Die sieben Standalone-Images lassen sich für Linux auf x86-64 als geprüftes Paket übertragen. [#201](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/201)

@@ -70,6 +70,11 @@ class PortalTest(unittest.TestCase):
         self.assertIn("401 Unauthorized", self.request("/login", form=form))
         self.assertIn("401 Unauthorized", self.request("/api/status", "mxt_pilot=unknown"))
 
+    def test_anonymous_commands_refused(self):
+        for path in ("/api/queue", "/api/workspace", "/api/services/player/restart", "/relay", "/adhoc"):
+            with self.subTest(path=path):
+                self.assertIn("401 Unauthorized", self.request(path, form={}))
+
     def test_private_live_help(self):
         self.assertIn("401 Unauthorized",self.request("/live"))
         cookie = self.sign_in()
