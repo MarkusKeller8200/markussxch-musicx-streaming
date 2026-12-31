@@ -282,7 +282,15 @@ def source_lock(root):
         raise
 
 
+def output_rate():
+    rate = os.getenv("MXT_BITRATE", "192")
+    if rate not in ("128", "192", "256", "320"):
+        raise ValueError("Invalid MXT_BITRATE")
+    return rate
+
+
 def broadcast(node):
+    rate = output_rate()
     now = int(time.time()*1000)
     if now < (node.radio.state["next"] or 0):
         raise ValueError("not due")
@@ -290,12 +298,12 @@ def broadcast(node):
     with socket.create_connection(("icecast",8000),timeout=8) as sock:
         sock.sendall(("SOURCE /musicx.mp3 HTTP/1.0\r\nAuthorization: Basic "+key+
                       "\r\nContent-Type: audio/mpeg\r\nIce-Name: "+broadcast_name()+"\r\n"
-                      "Ice-Public: 0\r\nIce-Bitrate: 192\r\n\r\n").encode())
+                      f"Ice-Public: 0\r\nIce-Bitrate: {rate}\r\n\r\n").encode())
         with sock.makefile("rb") as reply:
             if b" 200 " not in reply.readline(512):
                 raise OSError("source rejected")
         cmd = [decoder(),"-v","error","-nostdin","-re","-f","s16le","-ar","44100","-ac","2",
-               "-i","pipe:0","-c:a","libmp3lame","-b:a","192k","-write_xing","0","-f","mp3","pipe:1"]
+               "-i","pipe:0","-c:a","libmp3lame","-b:a",rate+"k","-write_xing","0","-f","mp3","pipe:1"]
         with source_lock(node.root), subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE) as enc:
             def relay():
                 try:
@@ -352,6 +360,7 @@ def maintain_broadcast(node):
 
 
 if __name__=="__main__":
+    output_rate()
     sender = Sender("/data",os.environ["MXT_STATION"])
     data = Path("/emergency/backup.mp3").read_bytes()
     sha = digest(data)

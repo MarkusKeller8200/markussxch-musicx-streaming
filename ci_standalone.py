@@ -8,7 +8,7 @@ from pathlib import Path
 import secrets
 import shutil
 import subprocess
-import sys
+import os
 import tempfile
 import time
 from urllib.request import build_opener, ProxyHandler
@@ -52,10 +52,18 @@ def check_capacity(get, status):
 def check(root):
     project = "mxtci"+secrets.token_hex(8)
     env = ".env.standalone"
-    subprocess.run([sys.executable,"publish_plan.py","--keys",env],cwd=root,check=True)
+    def nas(action):
+        subprocess.run(["sh","ds918.sh",action],cwd=root,check=True,timeout=480,
+                       env=dict(os.environ,MXT_DS_PROJECT=project))
 
-    with (root/env).open("a", encoding="utf8") as out:
-        out.write("MXT_CLIENTS=14\n")
+    nas("init")
+    original = (root/env).read_bytes()
+    nas("init")
+    if original != (root/env).read_bytes():
+        raise AssertionError("Reinitialisation changed keys")
+    config = original.decode().replace("MXT_CLIENTS=12","MXT_CLIENTS=14").replace("MXT_BITRATE=192","MXT_BITRATE=256")
+    (root/env).write_text(config)
+    print("DS918 init and key preservation OK", flush=True)
 
     def compose(*args, data=None, capture=False, stream=False):
         cmd = ["docker","compose","-p",project,"--env-file",env,"-f","compose.standalone.yaml",*args]
@@ -79,8 +87,6 @@ def check(root):
                 time.sleep(.25)
 
     try:
-        (root/"music").mkdir()
-        (root/"emergency").mkdir()
         compose("up","-d","--build","--wait","core","icecast")
         # The runner may have no FFmpeg. Use the isolated image with the real decoder.
         for filename in ("test_sender_rejoin.py", "test_signal_watch.py", "test_live_input.py", "test_inserts.py"):
@@ -92,8 +98,8 @@ def check(root):
                           f"sine=frequency={hz}:duration={4 if hz==330 else 32}",
                           "-metadata",f"title=Tone{hz}","-f","mp3","pipe:1",capture=True)
             (root/(name+".mp3")).write_bytes(audio)
-        compose("up","-d","--build")
-        compose("build","import")
+        nas("build")
+        nas("start")
         import offline_images
         with tempfile.TemporaryDirectory() as tmp:
             package = Path(tmp)/"package"
@@ -110,8 +116,7 @@ def check(root):
         for service in ("core","sender"):
             compose("exec","-T",service,"python3","-c",isolated)
         compose("run","--rm","--no-deps","import","python3","-c",isolated)
-        compose("run","--rm","--no-deps","import","python3","setup_station.py","--check-import")
-        compose("run","--rm","--no-deps","import")
+        nas("import")
         for _ in range(60):
             time.sleep(2)
             s=status()
@@ -166,6 +171,12 @@ def check(root):
                         titles.add(json.load(r)["title"])
             assert {"Tone440","Tone660"}<=titles, "No metadata change"
             assert len(audio)>800000
+            def check_rate(data):
+                rate = compose("exec","-T","player","ffprobe","-v","error","-f","mp3",
+                               "-select_streams","a:0","-show_entries","stream=bit_rate",
+                               "-of","csv=p=0","pipe:0",data=data,capture=True)
+                assert rate.strip()==b"256000", rate
+            check_rate(audio)
             pcm=compose("exec","-T","player","ffmpeg","-v","error","-f","mp3","-i","pipe:0",
                         "-ac","1","-ar","8000","-f","s16le","pipe:1",data=audio,capture=True)
             assert len(pcm)>530000 and all(any(pcm[i:i+16000]) for i in range(0,len(pcm)-15999,16000))
@@ -176,7 +187,8 @@ def check(root):
         with get(18082,"/musicx.mp3") as reserve:
             assert reserve.read(4096)
             compose("stop","-t","2","sender")
-            backup=reserve.read(6*24000)
+            backup=reserve.read(6*32000)
+        check_rate(backup[-64000:])
         decoded=compose("exec","-T","player","ffmpeg","-v","error","-f","mp3","-i","pipe:0",
                         "-ac","1","-ar","8000","-f","s16le","pipe:1",data=backup,capture=True)
         samples=array.array("h",decoded)[-16000:]

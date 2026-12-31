@@ -14,6 +14,6 @@ CMD ["python3", "start.py", "icecast"]
 FROM base AS source
 RUN apt-get update && apt-get install -y --no-install-recommends liquidsoap ffmpeg \
     && rm -rf /var/lib/apt/lists/*
-COPY radio.liq .
+COPY radio.liq standalone.liq ./
 USER 10001:10001
 CMD ["python3", "start.py", "liquidsoap"]

@@ -45,7 +45,9 @@ def local_or_tls(handler):
 
 
 def request_host(handler):
-    return handler.tls_host if secure(handler) else f"{HOST}:{handler.server.server_port}"
+    if secure(handler):
+        return handler.tls_host
+    return getattr(type(handler), "monitor_host", f"{HOST}:{handler.server.server_port}")
 
 
 def request_origin(handler):

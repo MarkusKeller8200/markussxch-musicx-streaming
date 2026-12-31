@@ -31,7 +31,7 @@ radio -f compose.portal.yaml run --rm --no-deps --pull never web python3 setup_s
 
 E-Mail-Adresse, Passwort zweimal und einen aktuellen Einmalcode eingeben. Die Datenbank wird erst nach erfolgreicher Anmeldung übernommen. Bei Abbruch erneut starten. Für die nächste Anmeldung auf den nächsten Code warten. Das Konto hat die Rolle admin. Weitere Konten im Portal unter Konten mit der Rolle user anlegen. Den HTTPS-Betrieb mit derselben zusätzlichen Compose-Datei starten. Ein externer Proxy bleibt optional und darf keinen Studio- oder Verwaltungszugriff für Hörer öffnen.
 
-Die Sprachwahl gilt für den Einrichtungsdialog. Streamqualität und Auto-DJ-Parameter werden noch nicht im Dialog geändert. DSM, Proxy und die vollständige Offline-Installation auf einem zweiten Rechner sind noch zu prüfen.
+Die Sprachwahl gilt für den Einrichtungsdialog. MXT_BITRATE gilt für Sender und Reserve (128, 192, 256 oder 320 kbit/s). MXT_AUTODJ wählt smart für Tempo und Mixpunkte oder path für sortierte Dateipfade mit Standardblenden. Ohne Angaben gelten 192 und smart. Die [DS918-Anleitung](../DS918.md) beschreibt den Betrieb ohne lokales Python. DSM, Proxy und die vollständige Offline-Installation auf einem zweiten Rechner sind noch zu prüfen.
 
 ## Docker auf dem Linux-VPS
 

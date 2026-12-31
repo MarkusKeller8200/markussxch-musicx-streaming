@@ -1,0 +1,155 @@
+name: Docker Hub
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [codex/010-dockerhub, codex/010-nas-release]
+permissions:
+  contents: read
+concurrency:
+  group: dockerhub-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.path == '.github/workflows/release.yml' &&
+       github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "version=preview" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          api="repos/$GITHUB_REPOSITORY"
+          version=$(gh api "$api/contents/VERSION?ref=$SOURCE" --jq '.content' | base64 -d)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          tag="v$version"
+          if ! gh api "$api/releases/tags/$tag" > "$RUNNER_TEMP/release.json" 2>"$RUNNER_TEMP/api-error"; then
+            grep -q 'HTTP 404' "$RUNNER_TEMP/api-error" && exit 0
+            exit 1
+          fi
+          jq -e --arg tag "$tag" '.tag_name==$tag and .draft==false and .prerelease==false' "$RUNNER_TEMP/release.json" >/dev/null || exit 0
+          [[ "$(gh api "$api/commits/$tag" --jq .sha)" == "$SOURCE" ]] || exit 0
+          [[ "$(gh api "$api/compare/$SOURCE...main" --jq .merge_base_commit.sha)" == "$SOURCE" ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+  images:
+    needs: verify
+    if: needs.verify.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SOURCE: ${{ github.event.workflow_run.head_sha || github.sha }}
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - name: Linux amd64 bauen und exportieren
+        run: |
+          python3 build_info.py --stamp
+          python3 package_ds918.py "$RUNNER_TEMP/bundle" "$SOURCE"
+      - name: Ohne Build laden und mit Prüftönen testen
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          cp -a bundle trial
+          cd trial
+          mkdir music emergency
+          for hz in 330 440 660; do
+            file="music/$hz.mp3"
+            if [ "$hz" = 330 ]; then file=emergency/backup.mp3; fi
+            docker run --rm --network none -i "musicx918-app:${SOURCE:0:12}" ffmpeg -v error -f lavfi -i "sine=frequency=$hz:duration=32" -metadata title=Tone$hz -f mp3 pipe:1 > "$file"
+          done
+          docker image rm musicx918-{app,icecast,reserve}:"${SOURCE:0:12}"
+          sh install-ds918.sh
+          for attempt in {1..80}; do
+            if curl -fsS http://127.0.0.1:18081/api/status | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s.get("live") and s.get("title") in ("Tone440","Tone660")'; then
+              python3 -c 'from urllib.request import urlopen; assert len(urlopen("http://127.0.0.1:18082/musicx.mp3",timeout=10).read(16384))==16384'
+              exit 0
+            fi
+            sleep 2
+          done
+          sh ds918.sh logs
+          exit 1
+      - name: Drei versionierte Tags vorbereiten
+        run: |
+          set -euo pipefail
+          for role in app icecast reserve; do
+            docker tag "musicx918-$role:${SOURCE:0:12}" "make8180/musicxtream:$role-$VERSION"
+          done
+      - name: DSM-Projekt generieren und ohne Build testen
+        run: |
+          set -euo pipefail
+          node --check dashboard/standalone.js
+          mkdir "$RUNNER_TEMP/nas"
+          sed "s/-RELEASE/-$VERSION/g" compose.synology.yaml > "$RUNNER_TEMP/nas/docker-compose.yml"
+          cd "$RUNNER_TEMP/nas"
+          python3 "$GITHUB_WORKSPACE/ci_synology.py"
+      - name: Geprüfte Compose-Datei archivieren
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Synology-Compose-${{ env.VERSION }}
+          path: ${{ runner.temp }}/nas/docker-compose.yml
+          retention-days: 7
+          if-no-files-found: error
+      - name: Stabiles Release hochladen
+        if: github.event_name == 'workflow_run' && needs.verify.outputs.version != 'preview'
+        env:
+          USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$USERNAME" == make8180 && -n "$TOKEN" ]]
+          export DOCKER_CONFIG="$RUNNER_TEMP/hub"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$TOKEN" | docker login --username "$USERNAME" --password-stdin
+          unset TOKEN
+          for role in icecast reserve app; do
+            image="make8180/musicxtream:$role-$VERSION"
+            docker push "$image"
+            docker buildx imagetools inspect "$image"
+          done
+
+  attach:
+    needs: [verify, images]
+    if: github.event_name == 'workflow_run' && needs.verify.outputs.version != 'preview'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      SOURCE: ${{ github.event.workflow_run.head_sha }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Passende Compose-Datei zum geprüften Release hinzufügen
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          [[ "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" == "$SOURCE" ]]
+          gh release view "$tag" --json isDraft,isPrerelease | jq -e '(.isDraft or .isPrerelease) | not'
+          gh run download "$GITHUB_RUN_ID" -n "Synology-Compose-$VERSION"
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq docker-compose.yml; then
+            gh release download "$tag" -p docker-compose.yml -D existing
+            cmp existing/docker-compose.yml docker-compose.yml
+          else
+            gh release upload "$tag" docker-compose.yml
+          fi

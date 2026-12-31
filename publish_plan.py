@@ -27,7 +27,17 @@ def keys(path):
             print(name+"="+secrets.token_hex(24),file=f)
 
 
+def rotation_mode():
+    mode = os.getenv("MXT_AUTODJ", "smart")
+    if mode not in ("smart", "path"):
+        raise ValueError("Invalid MXT_AUTODJ")
+    return mode
+
+
 def arrange(pool):
+    if rotation_mode() == "path":
+        # Input order follows the sorted file paths. Keep standard fades and full cues.
+        return [item for item, _, _ in pool.values()]
     # Nearest tagged tempo first. The sender needs no access to the analysis cache.
     remaining=list(pool.values())
     ordered=[]
@@ -117,8 +127,10 @@ def publish(folder, fetch=request, *, block=None, inserts=None):
     return plan
 
 
-def build(folder, fetch, report, *, block=None, inserts=None):
-    files = sorted(p for p in folder.rglob("*") if p.suffix.lower()==".mp3" and p.is_file())
+def build(folder, fetch, report, *, block=None, inserts=None, selected=None):
+    rotation_mode()
+    candidates = folder.rglob("*") if selected is None else selected
+    files = sorted(p for p in candidates if p.suffix.lower()==".mp3" and p.is_file())
     insert_files = {}
     if inserts is not None:
         from inserts import sources, compile_plan
