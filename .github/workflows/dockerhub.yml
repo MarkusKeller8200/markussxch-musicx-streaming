@@ -5,7 +5,7 @@ on:
     types: [completed]
     branches: [main]
   push:
-    branches: [codex/010-dockerhub, codex/010-nas-release]
+    branches: [codex/010-dockerhub, codex/010-nas-release, codex/010-nas-early]
 permissions:
   contents: read
 concurrency:

@@ -53,16 +53,18 @@ def main():
             else:
                 raise AssertionError("Unexpected access")
         (folder/"broken.mp3").write_bytes(b"invalid")
-        for hz in (550, 770):
+        for hz in range(550,571):
             data = compose("exec", "-T", "library", "ffmpeg", "-v", "error", "-f", "lavfi",
-                           "-i", f"sine=frequency={hz}:duration=35", "-metadata", f"title=Auto{hz}",
+                           "-i", f"sine=frequency={hz}:duration=25", "-metadata", f"title=Auto{hz}",
                            "-f", "mp3", "pipe:1")
             (folder/f"{hz}.MP3").write_bytes(data)
-        wait("/api/transfer", lambda s: s.get("total")==3 and s.get("done")==0)
+        wait("/api/transfer", lambda s: s.get("total")==22 and s.get("done")==0)
         m = wait("/api/transfer", lambda s: s.get("phase")=="Abgeschlossen")
-        assert (m["done"],m["total"],m["errors"]) == (2,2,1)
+        assert (m["done"],m["total"],m["errors"]) == (21,21,1)
+        early = json.loads(compose("exec","-T","library","cat","/private/early-v1.json"))
+        assert early["n"] == 20
         assert set(m)=={"phase","done","total","remaining","errors","conflicts","at"}
-        wait("/api/status", lambda s: s.get("live") and s.get("title") in ("Auto550","Auto770"))
+        wait("/api/status", lambda s: s.get("live") and (s.get("title") or "").startswith("Auto"))
         with urlopen("http://127.0.0.1:19082/musicx.mp3",timeout=12) as stream:
             assert len(stream.read(16384)) == 16384
         before = compose("exec","-T","library","sha256sum","/private/keys","/private/auto-v1.json")

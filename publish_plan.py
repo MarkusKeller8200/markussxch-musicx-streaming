@@ -127,7 +127,7 @@ def publish(folder, fetch=request, *, block=None, inserts=None):
     return plan
 
 
-def build(folder, fetch, report, *, block=None, inserts=None, selected=None):
+def build(folder, fetch, report, *, block=None, inserts=None, selected=None, early=False):
     rotation_mode()
     candidates = folder.rglob("*") if selected is None else selected
     files = sorted(p for p in candidates if p.suffix.lower()==".mp3" and p.is_file())
@@ -167,7 +167,7 @@ def build(folder, fetch, report, *, block=None, inserts=None, selected=None):
         if not tags.get("bpm") and tags["grid"]:
             tags["bpm"] = tags["grid"]["bpm"]
         analysis = None
-        if ms>=30000:
+        if not early and ms>=30000:
             try:
                 analysis = worker_analysis.analyse(f,sha,tags)
             except (ValueError,KeyError,TypeError,OSError,subprocess.SubprocessError):
@@ -191,7 +191,7 @@ def build(folder, fetch, report, *, block=None, inserts=None, selected=None):
         pool.pop(sha)
     if not pool:
         raise ValueError("empty playlist")
-    sequence = arrange(pool)
+    sequence = [item for item, _, _ in pool.values()] if early else arrange(pool)
     for item,following in zip(sequence,sequence[1:]+sequence[:1]):
         item['overlap_next_ms'] = min(item['overlap_next_ms'], (following['out_ms']-following['in_ms'])//2)
     if inserts is not None:
