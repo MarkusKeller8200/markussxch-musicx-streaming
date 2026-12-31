@@ -1,0 +1,54 @@
+name: DS918 Importpaket
+on:
+  push:
+    branches: [codex/010-ds918-import]
+    paths:
+      - '.github/workflows/ds918-import.yml'
+      - 'package_ds918.py'
+      - 'install-ds918.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Linux amd64 bauen und exportieren
+        run: |
+          python3 build_info.py --stamp
+          python3 package_ds918.py "$RUNNER_TEMP/bundle" "$GITHUB_SHA"
+      - name: Ohne Build laden und mit Prüftönen testen
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          cp -a bundle trial
+          cd trial
+          mkdir music emergency
+          for hz in 330 440 660; do
+            file="music/$hz.mp3"
+            if [ "$hz" = 330 ]; then file=emergency/backup.mp3; fi
+            docker run --rm --network none -i "musicx918-app:${GITHUB_SHA:0:12}" ffmpeg -v error -f lavfi -i "sine=frequency=$hz:duration=32" -metadata title=Tone$hz -f mp3 pipe:1 > "$file"
+          done
+          docker image rm musicx918-{app,icecast,reserve}:"${GITHUB_SHA:0:12}"
+          sh install-ds918.sh
+          for attempt in {1..80}; do
+            if curl -fsS http://127.0.0.1:18081/api/status | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s.get("live") and s.get("title") in ("Tone440","Tone660")'; then
+              python3 -c 'from urllib.request import urlopen; assert len(urlopen("http://127.0.0.1:18082/musicx.mp3",timeout=10).read(16384))==16384'
+              exit 0
+            fi
+            sleep 2
+          done
+          sh ds918.sh logs
+          exit 1
+      - name: Importpaket sieben Tage bereitstellen
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: MusiCXtream-DS918-amd64
+          path: ${{ runner.temp }}/bundle/
+          retention-days: 7
+          compression-level: 1
+          if-no-files-found: error
