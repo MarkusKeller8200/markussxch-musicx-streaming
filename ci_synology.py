@@ -39,7 +39,7 @@ def main():
     assert len(compose("config", "--services").splitlines()) == 7
     compose("up", "-d", "--pull", "never")
     try:
-        wait("/api/status", lambda s: s.get("live") and "Pruefton" in s.get("title", ""))
+        wait("/api/status", lambda s: s.get("live") and "Pruefton" in (s.get("title") or ""))
         page = get("/")
         assert b"127.0.0.1:19082" in page and b"Musikimport" in page
         assert b"Fortschritt" in page

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import socket
 import subprocess
 import time
 
@@ -159,6 +160,12 @@ def watch():
             else:
                 stable += 1
             if not files and not last and not (PRIVATE/"imported").exists():
+                # Core depends on our ready marker and starts after this container.
+                try:
+                    socket.create_connection(("core", 8080), timeout=2).close()
+                except OSError:
+                    time.sleep(3)
+                    continue
                 radio.publish(PRIVATE/"tones")
                 atomic_bytes(PRIVATE/"imported", b"ok")
             if files and stable >= 2:
@@ -168,7 +175,8 @@ def watch():
                         publish(files, selected)
                     last = dict(files=files, at=time.time(), imported=len(selected))
                     save(STATE, last)
-                n = last.get("imported", count(files, cache)[0] - count(files, cache)[1])
+                known, skipped = count(files, cache)
+                n = last.get("imported", known - skipped)
                 show("Abgeschlossen" if n else "Keine gültigen MP3s", n, n or len(files), len(files)-n)
         except Exception as error:
             print("Import retry:", type(error).__name__, flush=True)
