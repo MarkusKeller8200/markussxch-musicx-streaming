@@ -116,3 +116,6 @@ body:not(.embed) #countdown{grid-column:1/-1;justify-self:center}
 footer{flex-wrap:wrap;gap:10px}
 .embed #stationInfo{display:block;position:absolute;top:6px;right:124px;color:var(--cyan);font-size:12px;padding:4px}
 @media(max-width:430px){.embed #stationInfo{top:3px}.embed .track .live{max-width:calc(100vw - 240px);overflow:hidden}}
+
+#preview{margin-inline:auto}
+#previewWidth{background:#12152a;color:white;border:1px solid var(--line);padding:8px;border-radius:8px;margin:6px}

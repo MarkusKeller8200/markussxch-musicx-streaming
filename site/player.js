@@ -57,19 +57,59 @@ function volume(){
 }
 $("level").oninput=volume;
 $("mute").onclick=()=>{$("level").value=+$("level").value?0:oldVolume;volume()};
-function stop(text="Live hören"){
+let retryTimer,stallTimer,retries=0,wanted=false,metadataKey="";
+function mediaState(value){
+ try{if(navigator.mediaSession)navigator.mediaSession.playbackState=value}catch{}
+}
+function mediaTitle(s){
+ if(!navigator.mediaSession||!player||!s.live)return;
+ const title=$("title").textContent,artist=$("artist").textContent;
+ const key=JSON.stringify([title,artist,s.cover]);
+ if(key===metadataKey)return;
+ try{
+  const src=/^[a-f0-9]{24}$/.test(s.cover)?"/cover/"+s.cover:"/symbol.jpg";
+  navigator.mediaSession.metadata=new MediaMetadata({title,artist,artwork:[{src}]});
+  metadataKey=key;
+ }catch{}
+}
+function disconnect(){
+ clearTimeout(retryTimer);clearTimeout(stallTimer);stallTimer=null;
  const a=player;
  player=null;meter=null;cancelAnimationFrame(raf);
  if(a){a.pause();a.removeAttribute("src");a.load()}
  if(ctx){ctx.close();ctx=null}
+}
+function stop(text="Live hören"){
+ wanted=false;retries=0;disconnect();metadataKey="";
+ mediaState("none");
+ try{if(navigator.mediaSession)navigator.mediaSession.metadata=null}catch{}
  document.body.classList.remove("playing");
  $("play").ariaLabel="Live hören";$("state").textContent=text;draw();
 }
-$("play").onclick=async()=>{
- if(player)return stop();
+function retry(){
+ if(!wanted)return;
+ disconnect();mediaState("paused");
+ if(navigator.onLine===false){$("state").textContent="Offline · warte auf Netz";return}
+ if(retries>=3)return stop("Erneut starten");
+ const delay=2**retries++*10000;
+ $("state").textContent="Neu verbinden · "+retries+"/3";
+ retryTimer=setTimeout(()=>{if(wanted)startListening()},delay);
+}
+function stalled(a){
+ if(a!==player||stallTimer!=null)return;
+ const at=a.currentTime;
+ stallTimer=setTimeout(()=>{
+  stallTimer=null;
+  if(a===player&&a.currentTime===at)retry();
+ },10000);
+}
+async function startListening(){
+ if(player)return;
+ wanted=true;
+ document.body.classList.add("playing");$("play").ariaLabel="Stoppen";
+ if(navigator.onLine===false)return retry();
  const a=player=new Audio();
  volume();$("state").textContent="Verbinde …";
- $("play").ariaLabel="Stoppen";document.body.classList.add("playing");
  try{
   if(window.AudioContext){
    ctx=new AudioContext();
@@ -78,15 +118,34 @@ $("play").onclick=async()=>{
    await ctx.resume();
   }
   if(a!==player)return;
-  a.onerror=a.onended=()=>{if(a===player)stop("Neu verbinden")};
-  a.onwaiting=()=>{if(a===player)$("state").textContent="Puffern …"};
-  a.onplaying=()=>{if(a===player)$("state").textContent="Live hören · aktiv"};
+  a.onerror=a.onended=()=>{if(a===player)retry()};
+  a.onwaiting=a.onstalled=()=>{if(a===player){$("state").textContent="Puffern …";stalled(a)}};
+  a.onplaying=()=>{
+   if(a!==player)return;
+   clearTimeout(stallTimer);stallTimer=null;
+   mediaState("playing");$("state").textContent="Live hören · aktiv";
+  };
+  a.ontimeupdate=()=>{if(a===player&&a.currentTime>=15)retries=0};
   a.src="/musicx.mp3";
+  stalled(a);
   await a.play();
   if(a===player){cancelAnimationFrame(raf);draw()}
- }catch{if(a===player)stop("Erneut starten")}
-};
+ }catch(error){
+  if(a!==player)return;
+  if(error?.name==="NotAllowedError")stop("Zum Starten tippen");
+  else retry();
+ }
+}
+$("play").onclick=()=>wanted?stop():startListening();
+window.addEventListener("offline",()=>{if(wanted)retry()});
+window.addEventListener("online",()=>{if(wanted&&!player){clearTimeout(retryTimer);startListening()}});
+if(navigator.mediaSession){
+ for(const action of ["play","pause","stop"]){
+  try{navigator.mediaSession.setActionHandler(action,action==="play"?()=>{clearTimeout(retryTimer);startListening()}:()=>stop())}catch{}
+ }
+}
 window.addEventListener("pagehide",()=>stop());
+
 let art;
 let timing;
 function stamp(seconds){
@@ -131,6 +190,7 @@ async function refresh(){
  $("title").textContent=s.title||$("stationName").textContent||"MusiCXtream Radio";
  $("artist").textContent=s.artist||(s.live?$("stationName").textContent||"Live Radio":"Der Sender ist gerade nicht erreichbar");
  $("rate").textContent=s.bitrate?s.bitrate+" kbit/s":"";
+ mediaTitle(s);
  if(s.cover!==art){
   art=s.cover;
   $("cover").onerror=()=>{$("cover").onerror=null;$("cover").src="/symbol.jpg";art=null};
@@ -152,8 +212,13 @@ if(!embed){
  const frame=document.createElement("iframe");
  frame.title="MusiCXtream Live Radio";frame.src=location.origin+"/embed";
  frame.width="100%";frame.height="192";frame.setAttribute("style","border:0;border-radius:16px");
+ frame.setAttribute("allow","autoplay 'none'");
+ frame.referrerPolicy="no-referrer";
  const code=frame.outerHTML;
  frame.removeAttribute("style");
+ $("previewWidth").onchange=()=>{
+  $("preview").style.maxWidth=$("previewWidth").value;
+ };
  $("code").onclick=()=>{
   $("dialog").showModal();$("html").value=code;
   $("preview").replaceChildren(frame);
