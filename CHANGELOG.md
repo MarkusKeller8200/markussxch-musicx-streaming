@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Der Synology-Download `docker-compose.yml` startet den Sender, prüft neue MP3s und zeigt den Fortschritt im Sendemonitor. [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289)
 - Nach einem stabilen Release prüft GitHub die Images und lädt sie als app-, icecast- und reserve-Tags mit Versionsnummer nach make8180/musicxtream. [#287](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/287)
 - Das DS918-Importpaket enthält alle drei Images für sieben Dienste. Ein lokaler Build entfällt. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284)
 - Die DS918+ erhält ein lokales Docker-Startskript. Bitrate und Auto-DJ lassen sich einstellen. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202)

@@ -2,6 +2,8 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
+Der Synology-Download `docker-compose.yml` startet den Sender, prüft neue MP3s und zeigt den Fortschritt im Sendemonitor. [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289) [Installation](DS918.md)
+
 Nach einem stabilen Release prüft GitHub die Images und lädt sie als app-, icecast- und reserve-Tags mit Versionsnummer nach make8180/musicxtream. [#287](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/287)
 
 Das DS918-Importpaket enthält alle drei Images für sieben Dienste. Ein lokaler Build entfällt. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284)

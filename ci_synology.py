@@ -1,0 +1,80 @@
+"""Exercise the release file using only locally tagged images, on alternate ports."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+
+def compose(*args):
+    return subprocess.check_output(["docker", "compose", "-p", "nascheck", "-f",
+                                    "docker-compose.yml", *args])
+
+
+def get(path):
+    with urlopen("http://127.0.0.1:19081"+path, timeout=5) as reply:
+        return reply.read()
+
+
+def wait(path, predicate):
+    last = None
+    for _ in range(125):
+        try:
+            last = json.loads(get(path))
+            if predicate(last):
+                return last
+        except (URLError, TimeoutError):
+            pass
+        time.sleep(2)
+    raise AssertionError((path, last))
+
+
+def main():
+    os.environ.update(MXT_MONITOR_PORT="19081", MXT_PLAYER_PORT="19082", MXT_MUSIC="./songs")
+    folder = Path("songs/nested")
+    folder.mkdir(parents=True)
+    assert len(compose("config", "--services").splitlines()) == 7
+    compose("up", "-d", "--pull", "never")
+    try:
+        wait("/api/status", lambda s: s.get("live") and "Pruefton" in s.get("title", ""))
+        page = get("/")
+        assert b"127.0.0.1:19082" in page and b"Musikimport" in page
+        assert b"Fortschritt" in page
+        assert b"api/transfer" in get("/standalone.js")
+        for request, expected in [(Request("http://127.0.0.1:19081/", data=b""),405),
+                                  (Request("http://127.0.0.1:19081/api/transfer", headers={"Host":"invalid.example"}),403)]:
+            try:
+                urlopen(request, timeout=5)
+            except HTTPError as e:
+                assert e.code == expected
+            else:
+                raise AssertionError("Unexpected access")
+        (folder/"broken.mp3").write_bytes(b"invalid")
+        for hz in (550, 770):
+            data = compose("exec", "-T", "library", "ffmpeg", "-v", "error", "-f", "lavfi",
+                           "-i", f"sine=frequency={hz}:duration=35", "-metadata", f"title=Auto{hz}",
+                           "-f", "mp3", "pipe:1")
+            (folder/f"{hz}.MP3").write_bytes(data)
+        wait("/api/transfer", lambda s: s.get("total")==3 and s.get("done")==0)
+        m = wait("/api/transfer", lambda s: s.get("phase")=="Abgeschlossen")
+        assert (m["done"],m["total"],m["errors"]) == (2,2,1)
+        assert set(m)=={"phase","done","total","remaining","errors","conflicts","at"}
+        wait("/api/status", lambda s: s.get("live") and s.get("title") in ("Auto550","Auto770"))
+        with urlopen("http://127.0.0.1:19082/musicx.mp3",timeout=12) as stream:
+            assert len(stream.read(16384)) == 16384
+        before = compose("exec","-T","library","sha256sum","/private/keys","/private/auto-v1.json")
+        compose("restart","library")
+        wait("/api/transfer", lambda s:s.get("phase")=="Warte auf stabile Dateien")
+        wait("/api/transfer", lambda s:s.get("phase")=="Abgeschlossen")
+        assert compose("exec","-T","library","sha256sum","/private/keys","/private/auto-v1.json")==before
+    except Exception:
+        sys.stderr.buffer.write(compose("ps","-a"))
+        sys.stderr.buffer.write(compose("logs","--tail","25","library","sender","web"))
+        raise
+
+
+if __name__ == "__main__":
+    main()
