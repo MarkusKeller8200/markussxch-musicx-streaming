@@ -64,12 +64,16 @@ def check(compose, env_file):
             ports=service.get("ports",[])
             expected={"web":18083,"player":18084}.get(name)
             assert [(p["host_ip"],int(p["published"])) for p in ports]==([("127.0.0.1",expected)] if expected else [])
+        admin_password = secrets.token_urlsafe(24)
+        create_admin = ("import json,sys,portal,setup_station;from pathlib import Path;"
+                        "setup_station.first_admin(portal.DB,Path('/access/admin-codes.json'),"
+                        "*json.load(sys.stdin))")
+        step = int(time.time())//30
+        secure("run","--rm","--no-deps","-T","web","python3","-c",create_admin,
+               data=json.dumps([operator,admin_password,totp(otp_key,step)]).encode())
         password=secrets.token_urlsafe(24)
         provision="import sys,portal;portal.Accounts(portal.DB).set_password('tester@radio.example','user',sys.stdin.read())"
         secure("run","--rm","--no-deps","-T","web","python3","-c",provision,data=password.encode())
-        admin_password = secrets.token_urlsafe(24)
-        create_admin = "import sys,portal;portal.Accounts(portal.DB).set_password('operator@radio.example','admin',sys.stdin.read())"
-        secure("run","--rm","--no-deps","-T","web","python3","-c",create_admin,data=admin_password.encode())
         sender=compose("ps","-q","sender",capture=True)
         studio("up","-d","--no-build","--no-deps","--force-recreate","web","player")
 
@@ -181,6 +185,8 @@ def check(compose, env_file):
                 time.sleep(1)
             else:
                 raise RuntimeError("portal unavailable")
+            # Setup consumed the previous code. Login requires a fresh one.
+            time.sleep(max(0, (step+1)*30 + .2 - time.time()))
             form = dict(email=operator,password=admin_password,code=totp(otp_key,int(time.time())//30))
             with get("/login",body=urlencode(form)) as login:
                 assert login.status==303

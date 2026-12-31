@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Der lokale Einrichtungsassistent prüft Musikordner und Speicher, setzt abgebrochene Eingaben fort und schützt das erste Administratorkonto mit einem Einmalcode. [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202)
 - Die Einbettung lässt sich in voller Breite, mit 375 und mit 320 Pixeln prüfen. Nach Netzverlust verbindet sich der Player wieder, wenn die Wiedergabe zuvor aktiv war. Unterstützte Geräte zeigen Titel und Interpret am Sperrbildschirm. [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63), [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64)
 - Das Studioportal lässt sich vor einem Update in einem neuen Ordner wiederherstellen. Das Werkzeug prüft Version, Datenbank und Prüfsummen. [#66](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/66), [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
 - Der HTTPS-Test prüft, dass anonyme Steuerbefehle am Portal und am Player scheitern. [#65](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/65)
