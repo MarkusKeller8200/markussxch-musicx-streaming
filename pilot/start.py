@@ -57,6 +57,8 @@ def icecast_config(key, adaptive=False):
 
 if __name__ == "__main__":
     os.umask(0o077)
+    if os.getenv("MXT_SOURCE_FILE"):
+        os.environ["MUSICX_SOURCE"] = Path(os.environ["MXT_SOURCE_FILE"]).read_text().strip()
     if sys.argv[1] == "icecast":
         config = Path("/tmp/musicx.xml")
         config.write_text(icecast_config(os.environ.pop("MUSICX_SOURCE"), os.getenv("MUSICX_ADAPTIVE") == "1"))

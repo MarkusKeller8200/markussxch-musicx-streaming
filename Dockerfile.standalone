@@ -7,5 +7,6 @@ COPY *.py *.cjs VERSION LICENSE CHANGELOG.md *.json ./
 COPY docs/third-party.json docs/INSTALLATION.md docs/
 COPY dashboard/ dashboard/
 COPY site/ site/
-RUN python3 build_info.py --check && mkdir /data && touch /data/.volume && chown -R 10001:10001 /data
+RUN python3 build_info.py --check && for dir in /data /private /coreauth /sourceauth /senderauth; do \
+    mkdir "$dir" && touch "$dir/.volume" && chown -R 10001:10001 "$dir" || exit 1; done
 USER 10001:10001
