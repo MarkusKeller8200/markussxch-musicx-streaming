@@ -1,5 +1,6 @@
 .env
 .env.standalone
+.env.setup-draft
 BUILD.json
 /music/
 /emergency/

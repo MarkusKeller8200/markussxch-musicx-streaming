@@ -11,6 +11,28 @@ Start-MusiCX.cmd
 ```
 Öffne http://127.0.0.1:18081/ und prüfe Bibliothek und Puffer. Der Stream läuft auf Port 18000 unter /musicx.mp3. Öffne den Player auf http://127.0.0.1:18082/ und drücke auf Wiedergabe. Prüfe Ton und Titelwechsel. Der Starter kann auch Messungen starten. Beende den verwalteten Pilotbetrieb mit Stop-MusiCX.cmd erst nach Ende der Messungen.
 
+## Lokale Ersteinrichtung
+
+Nur für ein neues Projekt mit einem eigenen, zugriffsgeschützten Verzeichnis und leeren Volumes. Arbeite in der lokalen Konsole. Der Assistent öffnet keinen Netzwerkport. Für den Assistenten sind weder DNS noch ein externer Kontodienst nötig. Der erstmalige Image-Build braucht Internet oder einen vorbereiteten Offline-Transfer.
+
+1. Unter Ubuntu den Projektordner öffnen. Auf DSM einen eigenen Projektordner und eine eigene Medienfreigabe vorbereiten. Die Befehle benötigen Python ab 3.11 und Docker Compose v2 in der lokalen Shell. Die DSM-Oberfläche allein führt den Python-Dialog nicht aus.
+2. Eigene MP3-Dateien nach music/ und eine unabhängige Ersatzaufnahme nach emergency/backup.mp3 legen. Der Import liest die Musik als UID 10001. Alternativ einen absoluten Linux-Pfad oder einen Projektpfad mit ./ angeben. Keine symbolischen Links verwenden.
+3. Statt des Befehls zur Schlüsselerzeugung einmal `python3 setup_station.py` ausführen. Sprache de oder en, Sender-ID und Musikordner bestätigen. Der Dialog prüft Lesbarkeit und Platz für mindestens eine Medienkopie. Zusätzlichen Platz für Datenbank, Puffer, Images und Sicherungen separat planen.
+4. Bei Abbruch denselben Befehl wiederholen. Eingaben bleiben lokal in .env.setup-draft. Erst die ausdrückliche Bestätigung erzeugt .env.standalone. Existiert diese Datei schon, bricht der Assistent ab. Bestehende Installationen über den Updateweg pflegen.
+5. Versionsstempel erstellen und die Funktion radio wie unten definieren. Bei lokalen Builds `radio --profile tools build` ausführen. Vor dem Start mit `radio run --rm --no-deps --pull never import python3 setup_station.py --check-import` die eingebundenen MP3-Dateien sowie Schreibrecht und Platz im Jobs-Volume prüfen. Erst dann Dienste starten und importieren. Der Import erstellt automatisch die Titelreihenfolge. Die Prüfung ersetzt keine Hörprobe.
+
+### Optionales lokales Administratorkonto
+
+Für das HTTPS-Portal müssen Zertifikate, getrennte Hostnamen und die persönliche TOTP-Zuordnung in accounts/admin-codes.json im geschützten Verzeichnis MXT_TLS_DIR bereits bereitliegen. Verwende Compose ab 2.24.4 und ein bereits gebautes Web-Image. Der folgende Schritt ist nur für ein leeres Portal-Volume vorgesehen.
+
+```sh
+radio -f compose.portal.yaml run --rm --no-deps --pull never web python3 setup_station.py --portal
+```
+
+E-Mail-Adresse, Passwort zweimal und einen aktuellen Einmalcode eingeben. Die Datenbank wird erst nach erfolgreicher Anmeldung übernommen. Bei Abbruch erneut starten. Für die nächste Anmeldung auf den nächsten Code warten. Das Konto hat die Rolle admin. Weitere Konten im Portal unter Konten mit der Rolle user anlegen. Den HTTPS-Betrieb mit derselben zusätzlichen Compose-Datei starten. Ein externer Proxy bleibt optional und darf keinen Studio- oder Verwaltungszugriff für Hörer öffnen.
+
+Die Sprachwahl gilt für den Einrichtungsdialog. Streamqualität und Auto-DJ-Parameter werden noch nicht im Dialog geändert. DSM, Proxy und die vollständige Offline-Installation auf einem zweiten Rechner sind noch zu prüfen.
+
 ## Docker auf dem Linux-VPS
 
 Nutze für den Standalone-Test einen getrennten Rechner mit Docker Engine, Compose v2, Git und Python ab 3.11. Arbeite im entpackten Projekt. Die Ports 18081 und 18082 müssen frei sein. Erzeuge die Schlüssel nur beim ersten Einrichten. Bewahre die erzeugte Datei geschützt auf.

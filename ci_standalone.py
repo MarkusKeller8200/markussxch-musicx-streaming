@@ -110,6 +110,7 @@ def check(root):
         for service in ("core","sender"):
             compose("exec","-T",service,"python3","-c",isolated)
         compose("run","--rm","--no-deps","import","python3","-c",isolated)
+        compose("run","--rm","--no-deps","import","python3","setup_station.py","--check-import")
         compose("run","--rm","--no-deps","import")
         for _ in range(60):
             time.sleep(2)
