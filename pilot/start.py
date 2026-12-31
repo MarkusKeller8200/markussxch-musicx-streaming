@@ -6,6 +6,7 @@ import secrets
 import struct
 import sys
 import wave
+import tempfile
 
 
 def write_audio(path):
@@ -60,6 +61,16 @@ if __name__ == "__main__":
         config = Path("/tmp/musicx.xml")
         config.write_text(icecast_config(os.environ.pop("MUSICX_SOURCE"), os.getenv("MUSICX_ADAPTIVE") == "1"))
         os.execl("/usr/bin/icecast2", "icecast2", "-c", str(config))
+    elif sys.argv[1] == "standalone":
+        rate = os.getenv("MXT_BITRATE", "192")
+        if rate not in ("128", "192", "256", "320"):
+            raise SystemExit("Invalid MXT_BITRATE")
+        template = Path("/opt/musicx/standalone.liq").read_text()
+        if template.count("bitrate=192,") != 1:
+            raise SystemExit("Unexpected reserve template")
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".liq", delete=False) as script:
+            script.write(template.replace("bitrate=192,", f"bitrate={rate},"))
+        os.execlp("liquidsoap", "liquidsoap", script.name)
     elif sys.argv[1] == "liquidsoap":
         write_audio("/tmp/musicx.wav")
         os.execlp("liquidsoap", "liquidsoap", "/opt/musicx/radio.liq")

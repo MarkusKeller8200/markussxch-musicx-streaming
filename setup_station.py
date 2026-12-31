@@ -96,13 +96,16 @@ def configure(root, ask=input):
         print(tr("Titel, Medienbytes, freie Projektbytes", "Tracks, media bytes, free project bytes"), count, needed, free)
         if free < needed:
             raise ValueError(tr("Platz für eine Medienkopie fehlt", "Insufficient room for a media copy"))
+        bitrate = field("bitrate", tr("MP3 in kbit/s", "MP3 kbps")+" (128/192/256/320)", "192", "128|192|256|320")
+        mode = field("autodj", tr("Auto-DJ nach Tempo (smart) oder Dateipfad (path)",
+                                   "Auto-DJ by tempo (smart) or file path (path)"), "smart", "smart|path")
         print(tr("Lokaler Monitor. Auto-DJ beim Import. Daten in Docker-Volumes.",
                  "Local monitor. Auto-DJ on import. Data in Docker volumes."))
         if ask(tr("Einrichtung speichern? [ja] ", "Save configuration? [yes] ")).strip().lower() != tr("ja", "yes"):
             return False
         candidate = Path(tmp)/"keys"
         keys(candidate)
-        payload = candidate.read_bytes() + f"MXT_STATION={station}\nMXT_MUSIC='{music}'\n".encode()
+        payload = candidate.read_bytes() + f"MXT_STATION={station}\nMXT_MUSIC='{music}'\nMXT_BITRATE={bitrate}\nMXT_AUTODJ={mode}\n".encode()
         publish(target, payload)
         draft.unlink(missing_ok=True)
         return True

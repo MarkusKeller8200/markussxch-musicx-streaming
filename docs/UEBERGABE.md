@@ -1,5 +1,7 @@
 # MusiCX Streaming · Übergabe vom 31.12.2026
 
+31.12.2026 · Die DS918+ erhält ein lokales Docker-Startskript. Bitrate und Auto-DJ lassen sich einstellen. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202) [Anleitung](../DS918.md). NAS-Test offen.
+
 31.12.2026 · Der lokale Einrichtungsassistent prüft Musikordner und Speicher, setzt abgebrochene Eingaben fort und schützt das erste Administratorkonto mit einem Einmalcode. [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202) Qualitätseinstellungen und Test auf fremdem DSM offen.
 
 31.12.2026 · Die Einbettung lässt sich in voller Breite, mit 375 und mit 320 Pixeln prüfen. Nach Netzverlust verbindet sich der Player wieder, wenn die Wiedergabe zuvor aktiv war. Unterstützte Geräte zeigen Titel und Interpret am Sperrbildschirm. [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63), [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64) Gerätetest offen.

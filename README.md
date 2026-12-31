@@ -2,6 +2,8 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
+[Synology DS918+ einrichten](DS918.md) · Die DS918+ erhält ein lokales Docker-Startskript. Bitrate und Auto-DJ lassen sich einstellen. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202)
+
 [Offline-Transfer](docs/INSTALLATION.md#offline-transfer-des-lokalen-builds) · Die sieben Standalone-Images lassen sich für Linux auf x86-64 als geprüftes Paket übertragen. [#201](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/201)
 
 [Lokale Ersteinrichtung](docs/INSTALLATION.md#lokale-ersteinrichtung) · Der lokale Einrichtungsassistent prüft Musikordner und Speicher, setzt abgebrochene Eingaben fort und schützt das erste Administratorkonto mit einem Einmalcode. [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202)

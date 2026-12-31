@@ -27,6 +27,7 @@ services:
     environment:
       MXT_STATION: ${MXT_STATION:-local}
       MXT_JOBS: /data
+      MXT_AUTODJ: "${MXT_AUTODJ-smart}"
       MXT_KIB_S: ${MXT_KIB_S:-0}
       MXT_WORKER: ${MXT_WORKER}
       MXT_ADMIN: ${MXT_ADMIN}
@@ -37,6 +38,7 @@ services:
     environment:
       MXT_STATION: ${MXT_STATION:-local}
       MXT_SENDER: ${MXT_SENDER}
+      MXT_BITRATE: "${MXT_BITRATE-192}"
       MUSICX_SOURCE: ${MUSICX_SOURCE:?Generate keys first}
     volumes: [sender-data:/data, "./emergency:/emergency:ro"]
     depends_on:
@@ -55,8 +57,8 @@ services:
     build: {context: ./pilot, target: source}
     restart: unless-stopped
     networks: [radio]
-    environment: {MUSICX_SOURCE: "${MUSICX_SOURCE}"}
-    command: ["liquidsoap","/opt/musicx/standalone.liq"]
+    environment: {MUSICX_SOURCE: "${MUSICX_SOURCE}", MXT_BITRATE: "${MXT_BITRATE-192}"}
+    command: ["python3","start.py","standalone"]
     volumes: ["./pilot/standalone.liq:/opt/musicx/standalone.liq:ro","./emergency:/emergency:ro"]
     depends_on:
       icecast: {condition: service_healthy}

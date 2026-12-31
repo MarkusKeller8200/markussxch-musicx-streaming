@@ -28,9 +28,11 @@ class StationSetup(unittest.TestCase):
         with self.assertRaises(StopIteration):
             self.run_setup("en", "pilot")
         self.assertFalse(self.config.exists())
-        self.assertTrue(self.run_setup("", "", "", "yes"))
+        self.assertTrue(self.run_setup("", "", "", "256", "path", "yes"))
         original = self.config.read_bytes()
         self.assertIn(b"MXT_STATION=pilot", original)
+        self.assertIn(b"MXT_BITRATE=256", original)
+        self.assertIn(b"MXT_AUTODJ=path", original)
         self.assertFalse((self.root/".env.setup-draft").exists())
         with self.assertRaises(FileExistsError):
             self.run_setup()
@@ -44,7 +46,7 @@ class StationSetup(unittest.TestCase):
             storage.return_value.free = 1
             with self.assertRaises(ValueError):
                 self.run_setup("de", "local", "./music")
-        self.assertFalse(self.run_setup("", "", "", "nein"))
+        self.assertFalse(self.run_setup("", "", "", "", "", "nein"))
         self.assertFalse(self.config.exists())
         (self.root/"emergency"/"backup.mp3").write_bytes(b"")
         with self.assertRaises(ValueError):
@@ -65,3 +67,16 @@ class StationSetup(unittest.TestCase):
         self.assertEqual(Accounts(db).lookup(operator)[0], "admin")
         with self.assertRaises(FileExistsError):
             setup.first_admin(db, codes, operator, password, code)
+
+    def test_rotation_and_bitrate(self):
+        import publish_plan
+        import station_node
+        with patch.dict("os.environ", MXT_AUTODJ="path", MXT_BITRATE="320"):
+            pool = {k: ({"id": k}, {"bpm": v}, None) for k, v in enumerate([110, 160, 111])}
+            self.assertEqual([x["id"] for x in publish_plan.arrange(pool)], [0, 1, 2])
+            self.assertEqual(station_node.output_rate(), "320")
+        with patch.dict("os.environ", MXT_AUTODJ="wrong", MXT_BITRATE="0"):
+            with self.assertRaises(ValueError):
+                publish_plan.arrange({})
+            with self.assertRaises(ValueError):
+                station_node.output_rate()
