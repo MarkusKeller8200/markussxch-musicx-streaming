@@ -11,7 +11,7 @@ class EarlyTests(unittest.TestCase):
     def test_resume_and_growth(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            files = {str(root/f"{i}.mp3"): [i] for i in range(60)}
+            files = {str(root/f"{i}.mp3"): [i, 1000, 0, 0] for i in range(60)}
             cache = {f: [s, s[0] != 1] for f, s in list(files.items())[1:45]}
             with (patch.object(nas, "CACHE", root/"checks"),
                   patch.object(nas, "METER", root/"progress"),
