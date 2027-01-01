@@ -117,7 +117,8 @@ class SessionFeed(Feed):
                 elif (os.getenv("MXT_SCHEDULED")=="1" and not self.playing
                       and self.buffer.empty() and self.overlay is None):
                     scheduled.poll(self,remote,Announcement)
-            except INVALID+(queue.Full,sqlite3.Error):
+            except INVALID+(queue.Full,sqlite3.Error) as error:
+                print("DJ session failed:",type(error).__name__,flush=True)
                 self.label = "Abgelehnt – Quelle, Zeiten und Jingles prüfen"
             finally:
                 self.busy = False
@@ -176,6 +177,7 @@ class SessionFeed(Feed):
                                     abort,result.append,live=True,overlay=overlay):
                 self.label = "Auf Sendung"
                 self.buffer.put(block,timeout=2)
+            print("DJ session ended:",*result,flush=True)
             self.label = "Rückkehr zum Auto-DJ"
             self.pending = None
             done.set()

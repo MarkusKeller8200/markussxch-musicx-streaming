@@ -21,6 +21,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - Der Standalone-Test prüft die Planrevision nach einem Neustart und den Monitor bei voller Player-Belegung. [#61](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/61), [#206](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/206)
 - Die sieben Standalone-Images lassen sich für Linux auf x86-64 als geprüftes Paket übertragen. [#201](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/201)
 
+### Geändert
+
+- Das Protokoll des Senders nennt den Grund, wenn eine DJ-Session endet oder scheitert.
+
 ## [0.9.0] – 2026-12-30
 
 ### In Kürze
