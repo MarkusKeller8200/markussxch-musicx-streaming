@@ -44,6 +44,7 @@ def trial(secure,get,env_file,root,secret,operator,password,otp_key):
     for name,hz in (("intro",820),("outro",1540)):
         write_clip(clips/(name+".wav"),generate(hz,3,"s16le"))
     live = generate(1250,10,"mp3")
+    before = int(time.time()*1000)
     run("up","-d","--no-build","--no-deps","--force-recreate","web","sender","dj-bridge")
     for _ in range(45):
         try:
@@ -66,6 +67,16 @@ def trial(secure,get,env_file,root,secret,operator,password,otp_key):
         time.sleep(1)
     else:
         raise RuntimeError("DJ session feed not ready")
+    # The recreated sender stays silent until its next planned boundary.
+    # Without it nothing consumes the DJ input, and the upload is dropped after two seconds.
+    for _ in range(45):
+        current = run("exec","-T","sender","python3","-c",
+            "import json; print(json.load(open('/data/status.json'))['started_ms'])",capture=True)
+        if int(current)>before:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("primary sender did not restart")
     marker = re.search(rb'name="session" value="([0-9a-f]+)"',page)[1].decode()
     start = dict(session=marker,version="none",action="start",source="dj",
                  minutes="15",bank="default",duck="24")
