@@ -1,5 +1,7 @@
 # MusiCXtream
 
+[DS918+ mit HTTPS](docs/pruefung/DS918-HTTPS.md) · Installation, Netzwerkkonfiguration, Wiederanlauf und Hörtest. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#62](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/62)
+
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
 Auf der Synology startet die erste Musikrotation ab 20 geprüften, gültigen Titeln. Der Import läuft weiter. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291)
