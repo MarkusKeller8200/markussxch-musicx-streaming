@@ -134,7 +134,7 @@ def check(root):
     try:
         compose("up","-d","--build","--wait","core","icecast")
         # The runner may have no FFmpeg. Use the isolated image with the real decoder.
-        for filename in ("test_sender_rejoin.py", "test_signal_watch.py", "test_live_input.py", "test_inserts.py"):
+        for filename in ("test_sender_rejoin.py", "test_signal_watch.py", "test_signal_alarm.py", "test_live_input.py", "test_inserts.py"):
             suite = (root/"tests"/filename).read_bytes()
             compose("exec", "-T", "core", "python3", "-",
                     data=suite+b"\nfrom radio_files import decoder\nassert decoder()\nunittest.main(verbosity=2)\n")
@@ -198,6 +198,8 @@ def check(root):
         with get(18082,"/embed") as r:
             assert r.status == 200
         import ci_core_link
+        initial = status()["services"]
+        assert initial["reserve_ms"] >= 48*3600000
         ci_core_link.trial(project, compose, get)
         with get(18082,"/musicx.mp3") as listener:
             compose("stop","-t","2","core","web")
@@ -228,6 +230,11 @@ def check(root):
             compose("start","core","web")
             resumed=status()
             assert resumed["live"] and listener.read(4096)
+            services = resumed["services"]
+            assert services["revision"] == initial["revision"]
+            assert 0 < services["reserve_ms"] <= initial["reserve_ms"]
+            print("Independent playout during management outage, remaining ms:",
+                  services["reserve_ms"], flush=True)
         before=resumed["services"]["next_at"]
         with get(18082,"/musicx.mp3") as reserve:
             assert reserve.read(4096)
