@@ -127,7 +127,22 @@ def publish(folder, fetch=request, *, block=None, inserts=None):
     return plan
 
 
-def build(folder, fetch, report, *, block=None, inserts=None, selected=None, early=False):
+def rotation_plan(sequence, plan, extend):
+    """Prefer a longer NAS rotation without breaking short or metadata-heavy libraries."""
+    for hours in ((96, 72, 58, 49) if extend else (49,)):
+        try:
+            entries, elapsed = schedule(sequence, hours*3600000)
+        except ValueError:
+            if hours == 49:
+                raise
+            continue
+        if len(encode(dict(plan, entries=entries))) <= 4*1024*1024:
+            return entries, elapsed
+    raise ValueError("plan exceeds 4 MiB, use longer tracks or shorter metadata")
+
+
+def build(folder, fetch, report, *, block=None, inserts=None, selected=None, early=False,
+          nas_rotation=False):
     rotation_mode()
     candidates = folder.rglob("*") if selected is None else selected
     files = sorted(p for p in candidates if p.suffix.lower()==".mp3" and p.is_file())
@@ -202,7 +217,6 @@ def build(folder, fetch, report, *, block=None, inserts=None, selected=None, ear
             print(json.dumps(dict(event="spot_skipped",number=number,reason=reason)),file=sys.stderr,flush=True)
         entries,elapsed = compile_plan(sequence,material,inserts,start,missed)
     elif block is None:
-        entries,elapsed = schedule(sequence)
         start = (datetime.now(timezone.utc)+timedelta(seconds=30)).isoformat(timespec="seconds")
     else:
         entries,elapsed = with_set(block, catalog, sequence)
@@ -212,7 +226,10 @@ def build(folder, fetch, report, *, block=None, inserts=None, selected=None, ear
     station = os.environ.get("MXT_STATION","local")
     plan = dict(schema_version="0.1",station_id=station,revision=int(time.time()*1000),
                 starts_at=start,
-                entries=entries)
+                entries=[])
+    if block is None and inserts is None:
+        entries,elapsed = rotation_plan(sequence, plan, nas_rotation)
+    plan["entries"] = entries
     if inserts is not None:
         durations = {v["sha256"]:v["out_ms"] for v in catalog.values()}
         durations.update({v["sha256"]:v["out_ms"] for v in material.values()})

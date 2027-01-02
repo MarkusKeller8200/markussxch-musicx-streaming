@@ -10,6 +10,8 @@ Der isolierte Docker-Test prüft 1, 10, 50 und 100 Hörer, die Ablehnung des 101
 
 [Importprüfung](tests/test_nas_early.py) · Der NAS-Test prüft die Zwischenpläne mit 20 und 40 Titeln und die Übergabe aller 45 Testtitel an den Auto-DJ. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291) · [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289)
 
+Der NAS-Auto-DJ plant bis zu 96 Stunden im Voraus. Bei kurzen Titeln erneuert er den Plan früher, damit möglichst 48 Stunden übrig bleiben. [#300](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/300)
+
 Auf der Synology startet die erste Musikrotation ab 20 geprüften, gültigen Titeln. Der Import läuft weiter. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291)
 
 Der Synology-Download `docker-compose.yml` startet den Sender, prüft neue MP3s und zeigt den Fortschritt im Sendemonitor. [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289) [Installation](DS918.md)
@@ -209,6 +211,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) · [Repository-Einstellungen](https://markuskeller8200.github.io/markussxch-musicx-streaming/einstellungen.html)
 
 [Portal vor dem Update prüfen](tests/test_portal_backup.py) · Der Wiederherstellungstest prüft Version und Datenbankschema vor dem Update. Nach einer inkompatiblen Änderung an einer Testkopie funktionieren Anmeldung und Planung mit der ursprünglichen Version wieder. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
+
+Der isolierte Sendertest prüft die Rückkehr zum bisherigen Container nach einem MP3-Decodierfehler. Zwei Testhörer messen Datenlücken und Stille. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
 
 ## Einstieg
 

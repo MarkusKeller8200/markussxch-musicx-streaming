@@ -64,6 +64,20 @@ def verify(compose, recording, number):
     assert len(matched) == len(stages), "missing standby or recovered primary audio"
 
 
+def reject_bad_audio(compose):
+    # The candidate must decode before it can replace the stopped sender.
+    probe = b"""
+import subprocess
+result = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-f", "mp3",
+                         "-i", "pipe:0", "-map", "0:a:0", "-f", "null", "-"],
+                        input=b"invalid audio fixture", stderr=subprocess.PIPE, timeout=10)
+if result.returncode <= 0 or b"mp3" not in result.stderr.lower():
+    raise RuntimeError("Expected a decoder rejection", result.stderr)
+"""
+    compose("exec", "-T", "player", "python3", "-", data=probe)
+    print("Undecodable candidate rejected, returning to original sender", flush=True)
+
+
 def trial(compose, get, status, root, before):
     # ci_standalone stopped the primary and verified the independent Liquidsoap reserve.
     if compose("ps", "--status", "running", "-q", "sender", capture=True).strip():
@@ -82,12 +96,19 @@ def trial(compose, get, status, root, before):
                     "sender", "python3", "-", data=(root/"tests/standby_sender.py").read_bytes())
             # The one-shot process has exited, releasing its connection before the primary starts.
             time.sleep(3)
+            original = compose("ps", "-a", "-q", "sender", capture=True).strip()
+            assert original
+            failure = time.monotonic()
+            reject_bad_audio(compose)
             start = time.monotonic()
             compose("start", "sender")
+            assert compose("ps", "-q", "sender", capture=True).strip() == original
             for _ in range(35):
                 time.sleep(2)
                 s = status()
-                if s.get("title") in ("Tone440", "Tone660") and s["services"]["next_at"] > before:
+                if (s.get("live") and not s.get("fallback") and
+                        s.get("title") in ("Tone440", "Tone660") and s["services"]["next_at"] > before):
+                    print(f"Rollback from invalid audio to primary: {time.monotonic()-failure:.2f} s", flush=True)
                     print(f"Primary visible after {time.monotonic()-start:.2f} s", flush=True)
                     time.sleep(7)
                     break
