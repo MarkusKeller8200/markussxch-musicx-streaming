@@ -64,7 +64,10 @@ def main():
         early = json.loads(compose("exec","-T","library","cat","/private/early-v1.json"))
         assert early["n"] == 20
         assert set(m)=={"phase","done","total","remaining","errors","conflicts","at"}
-        wait("/api/status", lambda s: s.get("live") and (s.get("title") or "").startswith("Auto"))
+        wait("/api/status", lambda s: s.get("live") and (s.get("title") or "").startswith("Auto")
+             and s.get("reserve_ms", 0) >= 48*3600000)
+        state = json.loads(compose("exec","-T","library","cat","/private/auto-v1.json"))
+        assert 0 < state["renew_after"] < 10*3600  # short tones, capped at 10,000 entries
         with urlopen("http://127.0.0.1:19082/musicx.mp3",timeout=12) as stream:
             assert len(stream.read(16384)) == 16384
         before = compose("exec","-T","library","sha256sum","/private/keys","/private/auto-v1.json")
