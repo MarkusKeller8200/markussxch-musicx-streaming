@@ -15,24 +15,69 @@ from urllib.request import build_opener, ProxyHandler
 
 
 def check_capacity(get, status):
-    """Isolated stack with MXT_CLIENTS=14 only, synthetic audio and fixed loopback destinations."""
-    with ExitStack() as stack:
-        streams = []
-        for _ in range(10):
-            stream = stack.enter_context(get(18082, "/musicx.mp3"))
-            assert len(stream.read(4096)) == 4096
-            streams.append(stream)
+    """Fixed loopback player on the disposable 104-slot synthetic stack only."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from pilot_measure import cpu, usage
+
+    stop = Event()
+
+    def read_audio(stream):
+        previous = time.monotonic()
+        total = 0
+        gap = 0
+        while not stop.is_set():
+            chunk = stream.read(4096)
+            now = time.monotonic()
+            gap = max(gap, now-previous)
+            if not chunk or gap > 2:
+                stop.set()
+                raise RuntimeError("Listener disconnected or stalled")
+            total += len(chunk)
+            previous = now
+        return total, gap
+
+    with ExitStack() as stack, ThreadPoolExecutor(max_workers=100) as pool:
+        jobs = []
         try:
-            with get(18082, "/musicx.mp3"):
-                raise AssertionError("Player exceeded ten listener slots")
-        except HTTPError as error:
-            with error:
-                assert error.code == 503 and error.headers.get("Retry-After") == "10"
-        with get(18081, "/musicx.mp3") as monitor:
-            assert len(monitor.read(4096)) == 4096
-            assert status()["live"]
-            for stream in streams:
-                assert len(stream.read(8192)) == 8192
+            for target in (1, 10, 50, 100):
+                baseline = cpu()
+                while len(jobs) < target:
+                    if stop.is_set():
+                        raise RuntimeError("Audio interrupted during ramp")
+                    stream = stack.enter_context(get(18082, "/musicx.mp3"))
+                    if len(stream.read(4096)) != 4096:
+                        raise RuntimeError("Missing audio")
+                    jobs.append(pool.submit(read_audio, stream))
+                if stop.wait(5):
+                    raise RuntimeError("Audio interruption at target load")
+                with get(18081, "/musicx.mp3") as monitor:
+                    assert len(monitor.read(4096)) == 4096
+                service = status()
+                assert service["live"] and not service.get("fallback")
+                memory = {line.split(":")[0]:int(line.split()[1])
+                          for line in Path("/proc/meminfo").read_text().splitlines()
+                          if line.startswith(("MemAvailable:", "MemTotal:"))}
+                free = 100*memory["MemAvailable"]/memory["MemTotal"]
+                load = usage(baseline, cpu())["cpu"]
+                print(f"Listeners={target} cpu={load}% available={free:.1f}% "
+                      f"reserve_ms={service['services']['reserve_ms']}", flush=True)
+                if free < 20 or load > 80:
+                    raise RuntimeError("Insufficient runner headroom")
+            try:
+                with get(18082, "/musicx.mp3"):
+                    raise AssertionError("Player exceeded 100 listener slots")
+            except HTTPError as error:
+                with error:
+                    assert error.code == 503 and error.headers.get("Retry-After") == "10"
+            if stop.wait(2):
+                raise RuntimeError("Existing streams interrupted at capacity")
+        finally:
+            stop.set()
+        results = [job.result() for job in jobs]
+        assert all(size >= 8192 for size, _ in results)
+        print(f"Received bytes={sum(n for n, _ in results)} "
+              f"max_gap_s={max(g for _, g in results):.3f}", flush=True)
     # A closed socket is noticed on the next write, not when the client exits.
     deadline = time.monotonic() + 5
     while True:
@@ -46,7 +91,7 @@ def check_capacity(get, status):
                 if error.code != 503 or time.monotonic() >= deadline:
                     raise
             time.sleep(.2)
-    print("Ten listeners, controlled rejection, monitor and reconnect OK", flush=True)
+    print("100 listeners, controlled rejection, monitor and reconnect OK", flush=True)
 
 
 def check(root):
@@ -61,7 +106,7 @@ def check(root):
     nas("init")
     if original != (root/env).read_bytes():
         raise AssertionError("Reinitialisation changed keys")
-    config = original.decode().replace("MXT_CLIENTS=12","MXT_CLIENTS=14").replace("MXT_BITRATE=192","MXT_BITRATE=256")
+    config = original.decode().replace("MXT_CLIENTS=12","MXT_CLIENTS=104").replace("MXT_BITRATE=192","MXT_BITRATE=256")
     (root/env).write_text(config)
     print("DS918 init and key preservation OK", flush=True)
 
