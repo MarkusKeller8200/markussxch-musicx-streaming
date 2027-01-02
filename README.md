@@ -6,6 +6,8 @@
 
 [Releaseplan 0.10.0 und 0.11.0](docs/plan/RELEASEPLAN-010-011.md) · Der Player prüft beim Puffern erneut, ob die Musik weiterläuft. Nach einem Netzwechsel lädt er die Titelanzeige neu. Tests am Mobilgerät und in der Einbettung stehen aus. [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64), [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63)
 
+Der isolierte Docker-Test prüft 1, 10, 50 und 100 Hörer, die Ablehnung des 101. Hörers und den Zugriff auf den Monitor. [#205](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/205)
+
 [Importprüfung](tests/test_nas_early.py) · Der NAS-Test prüft die Zwischenpläne mit 20 und 40 Titeln und die Übergabe aller 45 Testtitel an den Auto-DJ. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291) · [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289)
 
 Der NAS-Auto-DJ plant bis zu 96 Stunden im Voraus. Bei kurzen Titeln erneuert er den Plan früher, damit möglichst 48 Stunden übrig bleiben. [#300](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/300)

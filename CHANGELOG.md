@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Der isolierte Docker-Test prüft 1, 10, 50 und 100 Hörer, die Ablehnung des 101. Hörers und den Zugriff auf den Monitor. [#205](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/205)
 - Der NAS-Auto-DJ plant bis zu 96 Stunden im Voraus. Bei kurzen Titeln erneuert er den Plan früher, damit möglichst 48 Stunden übrig bleiben. [#300](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/300)
 - Der NAS-Test prüft die Zwischenpläne mit 20 und 40 Titeln und die Übergabe aller 45 Testtitel an den Auto-DJ. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291) · [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289)
 - Der Player erkennt, wenn die Musik beim Puffern stehen bleibt. Nach einem Netzwechsel lädt er den aktuellen Titel neu. [Releaseplan](docs/plan/RELEASEPLAN-010-011.md) · [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64), [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63)
