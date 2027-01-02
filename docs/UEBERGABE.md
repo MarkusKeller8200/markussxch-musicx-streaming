@@ -22,7 +22,9 @@ Der Synology-Download `docker-compose.yml` startet den Sender, prüft neue MP3s 
 
 31.12.2026 · Die Einbettung lässt sich in voller Breite, mit 375 und mit 320 Pixeln prüfen. Nach Netzverlust verbindet sich der Player wieder, wenn die Wiedergabe zuvor aktiv war. Unterstützte Geräte zeigen Titel und Interpret am Sperrbildschirm. [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63), [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64) Gerätetest offen.
 
-02.01.2027 · Der Wiederherstellungstest prüft Version und Datenbankschema vor dem Update. Nach einer inkompatiblen Änderung an einer Testkopie funktionieren Anmeldung und Planung mit der ursprünglichen Version wieder. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203) Sender-Image, Core-Volumes und Ausfallzeit separat prüfen.
+02.01.2027 · Der Wiederherstellungstest prüft Version und Datenbankschema vor dem Update. Nach einer inkompatiblen Änderung an einer Testkopie funktionieren Anmeldung und Planung mit der ursprünglichen Version wieder. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
+
+Der isolierte Sendertest prüft die Rückkehr zum bisherigen Container nach einem MP3-Decodierfehler. Zwei Testhörer messen Datenlücken und Stille. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
 
 31.12.2026 · **Portal und Wiederherstellung** · [#61](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/61) ist nach Kaltstart und Wiederanlauf mit derselben Planrevision abgeschlossen. Für [#65](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/65) werden anonyme Schreibzugriffe auch über HTTPS geprüft. [#66](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/66) und [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203) erhalten eine isolierte Portalwiederherstellung mit Versions- und Integritätsprüfung. Die vollständige Sicherung der Sender- und Core-Volumes sowie der Rückweg nach einem fehlerhaften Image bleiben separat zu prüfen.
 
