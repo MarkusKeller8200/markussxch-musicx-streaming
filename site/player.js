@@ -61,8 +61,13 @@ let retryTimer,stallTimer,retries=0,wanted=false,metadataKey="";
 function mediaState(value){
  try{if(navigator.mediaSession)navigator.mediaSession.playbackState=value}catch{}
 }
+function clearTitle(){
+ metadataKey="";
+ try{if(navigator.mediaSession)navigator.mediaSession.metadata=null}catch{}
+}
 function mediaTitle(s){
- if(!navigator.mediaSession||!player||!s.live)return;
+ if(!s.live)return clearTitle();
+ if(!navigator.mediaSession||!player)return;
  const title=$("title").textContent,artist=$("artist").textContent;
  const key=JSON.stringify([title,artist,s.cover]);
  if(key===metadataKey)return;
@@ -74,15 +79,15 @@ function mediaTitle(s){
 }
 function disconnect(){
  clearTimeout(retryTimer);clearTimeout(stallTimer);stallTimer=null;
+ clearTitle();
  const a=player;
  player=null;meter=null;cancelAnimationFrame(raf);
  if(a){a.pause();a.removeAttribute("src");a.load()}
  if(ctx){ctx.close();ctx=null}
 }
 function stop(text="Live hören"){
- wanted=false;retries=0;disconnect();metadataKey="";
+ wanted=false;retries=0;disconnect();
  mediaState("none");
- try{if(navigator.mediaSession)navigator.mediaSession.metadata=null}catch{}
  document.body.classList.remove("playing");
  $("play").ariaLabel="Live hören";$("state").textContent=text;draw();
 }
@@ -100,7 +105,9 @@ function stalled(a){
  const at=a.currentTime;
  stallTimer=setTimeout(()=>{
   stallTimer=null;
-  if(a===player&&a.currentTime===at)retry();
+  if(a!==player)return;
+  if(a.currentTime===at)retry();
+  else stalled(a);
  },10000);
 }
 async function startListening(){
@@ -179,9 +186,18 @@ function paintTime(){
  $("countdown").textContent=(pos===null?"Mix ab "+stamp(mix):pos>=mix?"Im Mix":"Mix in ≈ "+stamp(Math.ceil(mix-pos)))+" · "+t.fade.toFixed(1)+" s";
 }
 setInterval(paintTime,500);
+let refreshTimer,refreshId=0;
 async function refresh(){
+ clearTimeout(refreshTimer);
+ const id=++refreshId;
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),8000);
  let s={};
- try{const response=await fetch("/now",{cache:"no-store"});s=await response.json()}catch{}
+ try{
+  const response=await fetch("/now",{cache:"no-store",signal:controller.signal});
+  if(response.ok)s=await response.json()||{};
+ }catch{}finally{clearTimeout(timeout)}
+ if(id!==refreshId)return;
  if(!s.live||s.title!==words.title||s.artist!==words.artist){words={};showWords(null)}
  document.body.classList.toggle("offline",!s.live);
  timing=s.live&&s.timing?{...s.timing,at:performance.now()}:null;
@@ -201,12 +217,14 @@ async function refresh(){
   try{
    const r=await fetch("/lyrics",{cache:"no-store",signal:AbortSignal.timeout(2500)});
    const w=await r.json();
-   if(w.title===s.title&&w.artist===s.artist)words=w;
+   if(id===refreshId&&w.title===s.title&&w.artist===s.artist)words=w;
   }catch{}
  }
  paintTime();
- setTimeout(refresh,3000);
+ if(id!==refreshId)return;
+ refreshTimer=setTimeout(refresh,3000);
 }
+window.addEventListener("online",refresh);
 refresh();
 if(!embed){
  const frame=document.createElement("iframe");

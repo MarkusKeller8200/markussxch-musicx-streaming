@@ -2103,13 +2103,30 @@ test("player reconnects only on request and respects lock screen stop",async()=>
  assert.equal(mediaSession.metadata.artwork[0].src,"/symbol.jpg");
  env.navigator.onLine=false;events.offline();
  assert.equal(timers.size,0);
+ assert.equal(mediaSession.metadata,null);
  env.navigator.onLine=true;events.online();
  assert.equal(streams.length,2);
  streams[0].onerror();
+ const active=streams[1];
+ active.currentTime=1;active.onwaiting();
+ active.currentTime=1.2;
+ const fire=()=>{
+  assert.equal(timers.size,1);
+  const [[fn,ms]]=timers;
+  assert.equal(ms,10000);
+  timers.delete(fn);fn();
+ };
+ fire();
+ assert.equal(streams.length,2);
+ fire();
+ assert.equal(mediaSession.playbackState,"paused");
+ fire();
+ assert.equal(streams.length,3);
+ streams[2].currentTime=16;streams[2].ontimeupdate();
  assert.equal(mediaSession.playbackState,"playing");
  actions.pause();events.online();
  assert.equal(mediaSession.metadata,null);
- assert.equal(streams.length,2);
+ assert.equal(streams.length,3);
  actions.play();
  for(const delay of [10000,20000,40000]){
   streams.at(-1).onerror();
@@ -2122,5 +2139,34 @@ test("player reconnects only on request and respects lock screen stop",async()=>
  assert.equal(timers.size,0);
  assert.equal(buttons.state.textContent,"Erneut starten");
  events.online();
- assert.equal(streams.length,6);
+ assert.equal(streams.length,7);
+});
+
+test("radio refresh ignores old responses and recovers from a hanging request",async()=>{
+ const js=fs.readFileSync(path.join(__dirname,"../site/player.js"),"utf8");
+ const timers=new Map(),requests=[],fields={};
+ const env={AbortController,embed:true,art:null,words:{},timing:null,
+  document:{body:{classList:{toggle(){}}}},$:id=>fields[id]??={},
+  mediaTitle(){},paintTime(){},showWords(){},
+  setTimeout(fn,ms){timers.set(fn,ms);return fn},clearTimeout(fn){timers.delete(fn)},
+  fetch:(url,{signal})=>new Promise((resolve,reject)=>{
+   signal.addEventListener("abort",()=>reject(signal.reason));
+   requests.push(title=>resolve({ok:true,json:async()=>({live:true,title})}));
+  })};
+ vm.runInNewContext(js.slice(js.indexOf("let refreshTimer"),js.indexOf('window.addEventListener("online",refresh)')),env);
+ const old=env.refresh(),current=env.refresh();
+ requests[1]("Neu");await current;
+ requests[0]("Alt");await old;
+ assert.equal(fields.title.textContent,"Neu");
+ assert.deepEqual([...timers.values()],[3000]);
+ const stuck=env.refresh();
+ const [[expire,delay]]=timers;
+ assert.equal(delay,8000);
+ expire();await stuck;
+ assert.equal(fields.live.textContent,"OFFLINE");
+ assert.deepEqual([...timers.values()],[3000]);
+ const recovered=env.refresh();
+ requests[3]("Zurück");await recovered;
+ assert.equal(fields.title.textContent,"Zurück");
+ assert.deepEqual([...timers.values()],[3000]);
 });

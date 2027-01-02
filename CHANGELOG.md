@@ -8,6 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- Der Player erkennt, wenn die Musik beim Puffern stehen bleibt. Nach einem Netzwechsel lädt er den aktuellen Titel neu. [Releaseplan](docs/plan/RELEASEPLAN-010-011.md) · [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64), [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63)
 - [DS918+ mit HTTPS](docs/pruefung/DS918-HTTPS.md) · Installation, Netzwerkkonfiguration, Wiederanlauf und Hörtest. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#62](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/62)
 - Auf der Synology startet die erste Musikrotation ab 20 geprüften, gültigen Titeln. Der Import läuft weiter. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291)
 - Der Synology-Download `docker-compose.yml` startet den Sender, prüft neue MP3s und zeigt den Fortschritt im Sendemonitor. [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289)

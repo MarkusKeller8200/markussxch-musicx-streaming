@@ -4,6 +4,8 @@
 
 [![MusiCXtream – Musik planen. Radio senden.](site/social-preview.jpg)](https://markuskeller8200.github.io/markussxch-musicx-streaming/)
 
+[Releaseplan 0.10.0 und 0.11.0](docs/plan/RELEASEPLAN-010-011.md) · Der Player prüft beim Puffern erneut, ob die Musik weiterläuft. Nach einem Netzwechsel lädt er die Titelanzeige neu. Tests am Mobilgerät und in der Einbettung stehen aus. [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64), [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63)
+
 Auf der Synology startet die erste Musikrotation ab 20 geprüften, gültigen Titeln. Der Import läuft weiter. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291)
 
 Der Synology-Download `docker-compose.yml` startet den Sender, prüft neue MP3s und zeigt den Fortschritt im Sendemonitor. [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289) [Installation](DS918.md)
