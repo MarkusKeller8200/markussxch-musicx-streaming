@@ -204,6 +204,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 [Projektseite](https://markuskeller8200.github.io/markussxch-musicx-streaming/) · [Repository-Einstellungen](https://markuskeller8200.github.io/markussxch-musicx-streaming/einstellungen.html)
 
+[Portal vor dem Update prüfen](tests/test_portal_backup.py) · Der Wiederherstellungstest prüft Version und Datenbankschema vor dem Update. Nach einer inkompatiblen Änderung an einer Testkopie funktionieren Anmeldung und Planung mit der ursprünglichen Version wieder. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
+
 ## Einstieg
 
 [DJ-Set starten, Ansagen vorhören und Musikabsenkung speichern](Jingles/README.md)
