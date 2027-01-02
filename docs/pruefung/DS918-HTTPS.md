@@ -13,7 +13,7 @@ Auf der DS918+ läuft ein eigener Sender mit Musik aus dem NAS-Ordner. Der Betre
 | Player über die Docker-Bridge | Bestanden | HTTPS mit Zertifikatsprüfung, GET /embed und GET /musicx.mp3 lieferten HTTP 200 mit text/html und audio/mpeg. |
 | Öffentlicher HTTPS-Zugriff | Bestanden | Swisscom-Messungen aus Luzern und Zürich lieferten HTTP 200 für /embed und /now. Der Betreiber bestätigte die externe Audiowiedergabe. |
 | Interner Zugang | Lokal bestätigt | Der HTTP-Player funktionierte. Der Browser-Test über den internen HTTPS-Port endete mit einem Timeout. Die spätere Rückmeldung zum internen Betrieb nannte kein Protokoll. |
-| DSM-Neustart | Offen | Der Neustart beider Docker-Projekte belegt keinen Neustart des gesamten NAS. |
+| DSM-Neustart | Bestätigt | Am 02.01.2027 bestätigte der Betreiber den automatischen Wiederanlauf mit eigener Musik nach dem Neustart des NAS. |
 
 ## Aufbau der geprüften Installation
 
@@ -49,6 +49,6 @@ Auf der DS918+ läuft ein eigener Sender mit Musik aus dem NAS-Ordner. Der Betre
 
 ## Abgrenzung
 
-Die technische Erreichbarkeit ist bestätigt. Die Prüfung der 17 [Betreiber-, Datenschutz- und Rechteangaben](../SENDERANGABEN.md) für den öffentlichen Betrieb ist in [#62](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/62) offen. Die Bestätigung aus [#187](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/187) gilt nur lokal.
+Die technische Erreichbarkeit ist bestätigt. Der Betreiber bestätigte am 02.01.2027 die vollständige Prüfung der 17 [Betreiber-, Datenschutz- und Rechteangaben](../SENDERANGABEN.md) und gab diese Installation für den öffentlichen Betrieb frei. Siehe [#62](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/62). Die Bestätigung aus [#187](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/187) gilt nur lokal.
 
 Der [Hardwarevergleich](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/196) und der [48-Stunden-Test](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/67) sind separate Prüfungen. Die automatische Erneuerung wurde eingerichtet. Ein abgeschlossener Erneuerungszyklus wurde hier nicht beobachtet.
