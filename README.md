@@ -208,6 +208,8 @@ Die Dokumente beschreiben den geplanten Betrieb. Der [interne Teststream](docs/T
 
 [Portal vor dem Update prüfen](tests/test_portal_backup.py) · Der Wiederherstellungstest prüft Version und Datenbankschema vor dem Update. Nach einer inkompatiblen Änderung an einer Testkopie funktionieren Anmeldung und Planung mit der ursprünglichen Version wieder. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
 
+Der isolierte Sendertest prüft die Rückkehr zum bisherigen Container nach einem MP3-Decodierfehler. Zwei Testhörer messen Datenlücken und Stille. [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203)
+
 ## Einstieg
 
 [DJ-Set starten, Ansagen vorhören und Musikabsenkung speichern](Jingles/README.md)
