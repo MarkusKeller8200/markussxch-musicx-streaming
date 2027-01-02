@@ -69,7 +69,7 @@ Im Testprojekt zuerst 1 und 8 Hörer prüfen. Für 10 Hörer das Limit auf 14 se
 
 Der lokale Monitor ist nur über Loopback oder einen geschützten Tunnel vorgesehen. Auf dem Host mit `curl --fail --max-time 5 http://127.0.0.1:18081/api/status` prüfen. Bei HTTPS das angemeldete Portal verwenden. Keine Zugangsdaten oder vollständigen Statusantworten ins Protokoll übernehmen. Nur Zeitpunkt, `live`, `fallback`, `services.revision`, `services.reserve_ms` und `services.free_percent` erfassen. Unter 48 Stunden Reserve eine Warnung auslösen. Die Höreroberfläche liefert keinen Verwaltungsstatus.
 
-Der isolierte Linux-Test in `ci_standalone.py` startet mit leeren Volumes und Prüftönen. Mit einem Testlimit von 14 prüft er zehn Hörer, die Ablehnung der elften Anfrage und die Monitorverbindung. Nach dem Ausfall und dem Neustart des Senders müssen dieselbe Planrevision und eine fortgeschrittene nächste Titelzeit erscheinen. Die Audioprüfung läuft unabhängig von der Titelliste. Externe Alarmierung, Wiederherstellung und Lastmessungen auf Zielhardware sind noch offen.
+Der isolierte Linux-Test in `ci_standalone.py` startet mit leeren Volumes und Prüftönen. Mit einem Testlimit von 104 prüft er bis zu 100 Hörer, die Ablehnung der 101. Anfrage und die Monitorverbindung. Nach dem Ausfall und dem Neustart des Senders müssen dieselbe Planrevision und eine fortgeschrittene nächste Titelzeit erscheinen. Die Audioprüfung läuft unabhängig von der Titelliste. Externe Alarmierung, Wiederherstellung und Lastmessungen auf Zielhardware sind noch offen.
 
 ## Messprotokoll für NAS und VPS
 
