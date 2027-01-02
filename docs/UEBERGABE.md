@@ -1,6 +1,6 @@
 # MusiCX Streaming · Übergabe vom 02.01.2027
 
-02.01.2027 · [DS918+ mit HTTPS](pruefung/DS918-HTTPS.md) · Installation, Netzwerkkonfiguration, Wiederanlauf und Hörtest. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#62](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/62) Der Sender spielt nach dem Neustart beider Docker-Projekte wieder eigene Musik. Webplayer und Direktstream wurden extern bestätigt. Den Stand der Betreiberfreigabe und des DSM-Neustarts hält der Prüfbericht fest.
+02.01.2027 · [DS918+ mit HTTPS](pruefung/DS918-HTTPS.md) · Installation, Netzwerkkonfiguration, Wiederanlauf und Hörtest. [#284](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/284), [#62](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/62) Der Sender spielt nach dem Neustart beider Docker-Projekte wieder eigene Musik. Webplayer und Direktstream wurden extern bestätigt. Der Betreiber bestätigte den Wiederanlauf nach dem DSM-Neustart und die Prüfung aller 17 Angaben. Er gab diese Installation für den öffentlichen Betrieb frei.
 
 31.12.2026 · Auf der Synology startet die erste Musikrotation ab 20 geprüften, gültigen Titeln. Der Import läuft weiter. [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291)
 
