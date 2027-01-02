@@ -92,3 +92,35 @@ class RestoreTest(unittest.TestCase):
         token = accounts.login(self.owner, self.password)
         self.assertEqual(accounts.workspace(token), {"revision":2, "values":self.values})
         self.assertEqual(self.before, {p.name:backup.digest(p) for p in self.source.iterdir()})
+
+    def test_encrypted_offsite_restore(self):
+        # Only a disposable fixture. The test key never enters the snapshot.
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+            from cryptography.exceptions import InvalidTag
+        except ImportError:
+            self.skipTest("optional cryptography package required")
+        import base64
+
+        cipher = AESGCM(AESGCM.generate_key(bit_length=256))
+        payload = json.dumps({p.name: base64.b64encode(p.read_bytes()).decode("ascii")
+                              for p in self.copy.iterdir()}).encode()
+        aad = b"musicx-portal-test-v1"
+        nonce = secrets.token_bytes(12)
+        offsite = self.root/"remote.bin"
+        offsite.write_bytes(nonce + cipher.encrypt(nonce, payload, aad))
+        blob = offsite.read_bytes()
+        with self.assertRaises(InvalidTag):
+            cipher.decrypt(blob[:12], blob[12:-1]+bytes([blob[-1]^1]), aad)
+        received = json.loads(cipher.decrypt(blob[:12], blob[12:], aad))
+        restored = self.root/"decrypted"
+        restored.mkdir()
+        for name, data in received.items():
+            self.assertIn(name, backup.FILES | {"manifest.json"})
+            (restored/name).write_bytes(base64.b64decode(data, validate=True))
+        self.assertEqual(backup.verify(self.copy), backup.verify(restored))
+        backup.transfer(restored, self.target, restore=True)
+        accounts = Accounts(self.target/backup.DB)
+        token = accounts.login(self.owner, self.password)
+        self.assertEqual(accounts.workspace(token), {"revision": 2, "values": self.values})
+        self.assertEqual(json.loads((self.target/"station.json").read_bytes()), {"name": "Pilot"})

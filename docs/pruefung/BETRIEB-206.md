@@ -1,0 +1,9 @@
+# Betriebsprüfung [#206](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/206)
+
+Nur mit Testdaten und einem eigenen Docker-Projekt ausführen. Keine produktiven Zugangsdaten, Musikdateien oder VPN-Einstellungen nötig.
+
+1. Mit Python ab 3.11 und FFmpeg im Suchpfad `python -m unittest discover -s tests -p test_signal_alarm.py -v` ausführen. Aus synthetischen MP3-Blöcken entstehen nacheinander die Zustände quiet, silent (ab zehn Sekunden) und sound. Der Test liest das atomar geschriebene Statusprotokoll zurück.
+2. Für `python -m unittest discover -s tests -p test_portal_backup.py -v` muss für den Verschlüsselungstest das optionale Python-Paket cryptography installiert sein. Ein übersprungener Test zählt nicht als Nachweis. Der Test schützt die Testkopie mit AES-GCM, verwirft beschädigte Daten und prüft nach der Rücksicherung Anmeldung, Arbeitsstand und Senderkonfiguration. Der Einmalschlüssel bleibt nur im Arbeitsspeicher. Das Beispiel ersetzt keine produktive Schlüsselverwaltung. Das normale Sicherungsprogramm erzeugt weiterhin Klartext und benötigt verschlüsselten Speicher.
+3. Auf einem isolierten Linux-Testhost mit Docker Compose `python3 ci_standalone.py` ausführen. Ein Hörer ausserhalb der Container liest den Player über den lokalen HTTP-Port. Der Ausfall der VPN-Strecke wird durch Trennen des Core vom internen Testnetz nachgebildet. Zwei Prüftöne müssen hörbar bleiben. Maximal zwei Sekunden Datenlücke sind zulässig. Nach der Rückkehr müssen ausstehende Ereignisse bestätigt werden. Anschliessend fallen Core und Monitor gemeinsam 37 Sekunden aus. Der Test prüft Titelwechsel, dekodiertes Audio, unveränderte Planrevision und verbleibende Reserve. Eine echte VPN-Verbindung wird dabei nicht verändert.
+
+Die simulierte Stille betrifft nur den Test des Beobachters. Der Live-Sender wird dafür nicht stummgeschaltet.

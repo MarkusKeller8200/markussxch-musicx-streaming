@@ -1,5 +1,7 @@
 # MusiCX Streaming · Projektstand
 
+02.01.2027 · [#206](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/206) Sechs lokale Tests bestanden. Der Signalwächter meldet nach zehn Sekunden Stille Alarm und erkennt die Rückkehr des Tons. Eine verschlüsselte Testsicherung liess sich inklusive Anmeldung und Arbeitsstand wiederherstellen. Der isolierte Docker-Test simuliert den Ausfall der Verwaltungsverbindung und stoppt Core und Monitor bei laufendem Player.
+
 02.01.2027 · Der isolierte Docker-Test prüft 1, 10, 50 und 100 Hörer, die Ablehnung des 101. Hörers und den Zugriff auf den Monitor. [#205](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/205) Eine Freigabe für höhere Last am NAS erfordert Messungen am Zielsystem.
 
 02.01.2027 · Der NAS-Auto-DJ plant bis zu 96 Stunden im Voraus. Bei kurzen Titeln erneuert er den Plan früher, damit möglichst 48 Stunden übrig bleiben. [#300](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/300) Bei der Prüfung um 18.36 Uhr meldete der laufende Sender 27 h 23 min. Der bisherige Plan reichte für 49 Stunden und wurde nach 36 Stunden erneuert. Fünf lokale Tests bestanden. Übernahme auf dem NAS und Dauertest stehen aus.
