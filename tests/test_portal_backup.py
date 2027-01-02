@@ -65,3 +65,30 @@ class RestoreTest(unittest.TestCase):
             backup.verify(self.copy)
         with self.assertRaises(ValueError):
             backup.transfer(self.source, self.source/"nested")
+
+    def test_restore_after_incompatible_migration(self):
+        import sqlite3
+        from contextlib import closing
+        from unittest.mock import patch
+
+        baseline = backup.verify(self.copy)
+        self.assertEqual(baseline["version"], backup.VERSION)
+        self.assertEqual(baseline["database"], backup.inspect_db(self.source/backup.DB))
+        candidate = self.root/"candidate"
+        backup.transfer(self.copy, candidate, restore=True)
+        with closing(sqlite3.connect(candidate/backup.DB)) as db:
+            db.execute("ALTER TABLE accounts RENAME TO accounts_next")
+            db.execute("PRAGMA user_version=999")
+            db.commit()
+        with self.assertRaisesRegex(ValueError, "Portal accounts missing"):
+            backup.inspect_db(candidate/backup.DB)
+        with patch.object(backup, "VERSION", "incompatible"):
+            with self.assertRaisesRegex(ValueError, "incompatible"):
+                backup.transfer(self.copy, self.target, restore=True)
+        self.assertFalse(self.target.exists())
+        restored = backup.transfer(self.copy, self.target, restore=True)
+        self.assertEqual(restored, baseline)
+        accounts = Accounts(self.target/backup.DB)
+        token = accounts.login(self.owner, self.password)
+        self.assertEqual(accounts.workspace(token), {"revision":2, "values":self.values})
+        self.assertEqual(self.before, {p.name:backup.digest(p) for p in self.source.iterdir()})
