@@ -4,11 +4,12 @@ Stand 02.01.2027 · Zuletzt veröffentlicht wurde 0.9.0. Für die DS918+ sind Wi
 
 ## [0.10.0 – Serverbetrieb, Sicherheit und Webradio](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/milestone/13)
 
-10 offene Issues. Ziel ist eine Installation, die sich auf einem zweiten System wiederholen, überwachen und bei Problemen zurücksetzen lässt.
+11 offene Issues. Ziel ist eine Installation, die sich auf einem zweiten System wiederholen, überwachen und bei Problemen zurücksetzen lässt.
 
 | Reihenfolge | Arbeit | Nachweis |
 | --- | --- | --- |
 | 1 | Mobiler Player [#64](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/64) und Einbettung [#63](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/63) | Netzwechsel, Sperrbildschirm und Offline-Anzeige nach dem Prüfablauf unten protokollieren. |
+| 2 | Programmreserve [#300](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/300) | Auf dem NAS nach Übernahme mindestens 48 Stunden bestätigen. Der Dauertest bleibt in 0.11.0. |
 | 2 | Import [#291](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/291) und Compose [#289](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/289) | Import abgenommen. Der [Test](../../tests/test_nas_early.py) kontrolliert die Erweiterung und die vollständige Übergabe. Den Compose-Anhang beim stabilen Release prüfen. |
 | 3 | Build [#287](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/287), Images [#201](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/201) und Einrichtung [#202](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/202) | Veröffentlichung auf bestätigten stabilen Commit von main begrenzen. Auf leerem x86-64-System anonym nach Version und Digest starten. Zweite Person prüft die Anleitung einschliesslich DSM und Offline-Import. |
 | 4 | Updates [#203](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/203) und Überwachung [#206](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/206) | Sicherung an Testdaten wiederherstellen. Fehlerhaftes Update und Audioausfall auslösen, Rückkehr messen. Alarm und unabhängigen Betrieb bei Ausfall der Verwaltung prüfen. |

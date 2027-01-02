@@ -170,7 +170,24 @@ def publish(files, selected, *, early=False, bad=0):
                 raise ValueError("media changed during import")
         return radio.request(method, url, *args, **kwargs)
 
-    return radio.build(MUSIC, guarded, report, selected=selected, early=early)
+    return radio.build(MUSIC, guarded, report, selected=selected, early=early, nas_rotation=True)
+
+
+def renewal_seconds(plan):
+    # Use actual net duration including cues and overlaps. Leave a quarter of the
+    # surplus for processing, synchronisation and delayed track handover.
+    duration = sum(e["out_ms"] - e["in_ms"] - e["overlap_next_ms"]
+                   for e in plan["entries"]) // 1000
+    return min(36*3600, max(0, (duration - 48*3600) * 3 // 4))
+
+
+def due(last, files, now):
+    if files != last.get("files"):
+        return True
+    # Upgrade a legacy 49 h plan once, even when the library is unchanged.
+    interval = last.get("renew_after", 0 if last.get("imported") else 36*3600)
+    age = now - last.get("at", 0)
+    return age < 0 or age >= interval
 
 
 def watch():
@@ -198,12 +215,13 @@ def watch():
                 radio.publish(PRIVATE/"tones")
                 atomic_bytes(PRIVATE/"imported", b"ok")
             if files and stable >= 2:
-                if files != last.get("files") or time.time() - last.get("at", 0) >= 36*3600:
+                if due(last, files, time.time()):
                     selected = inspect_files(files, cache, first=not last.get("imported"))
-                    if selected:
-                        publish(files, selected)
-                    last = dict(files=files, at=time.time(), imported=len(selected))
-                    save(STATE, last)
+                    interval = renewal_seconds(publish(files, selected)) if selected else 36*3600
+                    updated = dict(files=files, at=time.time(), imported=len(selected),
+                                   renew_after=interval)
+                    save(STATE, updated)
+                    last = updated
                 known, skipped = count(files, cache)
                 n = last.get("imported", known - skipped)
                 show("Abgeschlossen" if n else "Keine gültigen MP3s", n, n or len(files), len(files)-n)
