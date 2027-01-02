@@ -51,6 +51,8 @@ Bei Updates vor dem Build den Stempel erneuern. Vor Rückbau beide Volumes konsi
 
 ### Verbindungen und Abbruchgrenzen
 
+Der isolierte Docker-Test prüft 1, 10, 50 und 100 Hörer, die Ablehnung des 101. Hörers und den Zugriff auf den Monitor. [#205](https://github.com/MarkusKeller8200/markussxch-musicx-streaming/issues/205) Nur die temporäre CI-Installation verwendet 104 Plätze. Je Stufe laufen die Verbindungen mindestens fünf Sekunden. Der Kurztest bricht bei über 80 % CPU im Messintervall, unter 20 % verfügbarem Arbeitsspeicher, Abbruch, fehlendem Monitor oder mehr als zwei Sekunden Datenlücke ab. Die Bytezahl ist die Summe der laufenden Lesevorgänge nach dem Verbindungsaufbau. Der Test ermittelt keine WAN-Kapazität. Stufen mit 250 oder 500 Hörern erst nach separater Prüfung der Reserven auf dem Zielsystem durchführen.
+
 In `.env.standalone` kann `MXT_CLIENTS=12` gesetzt werden. Ohne Eintrag gilt ebenfalls 12. Zulässig sind ganze Zahlen von 5 bis 512 ohne Vorzeichen, Leerzeichen oder führende Nullen. Player und Icecast gemeinsam neu erstellen. Dafür ein Wartungsfenster vorsehen. Bei der Portalvariante die bisherige Compose-Kombination beibehalten.
 
 Der Player zieht vier Plätze für beide Quellen, den Monitor und Statusabfragen ab. Bei zwölf Plätzen können acht Personen gleichzeitig über den Player hören. Die nächste Anfrage erhält HTTP 503 und eine Warteempfehlung von zehn Sekunden. Ein direkter Zugriff auf Icecast oder weitere Player-Instanzen umgehen diese Aufteilung. Deshalb Icecast im internen Netz belassen. Die Reserve ist keine Garantie gegen zusätzliche interne Verbindungen.
